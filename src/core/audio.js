@@ -610,4 +610,26 @@ export class SoundEngine {
     osc.start(now);
     osc.stop(now + 0.34);
   }
+
+  playNitroPickup() {
+    if (!this.started) return;
+    const now = this.ctx.currentTime;
+    const freqs = [520, 780, 1040];
+    freqs.forEach((f, idx) => {
+      const osc = this.ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(f, now + idx * 0.045);
+      osc.frequency.exponentialRampToValueAtTime(f * 1.25, now + idx * 0.045 + 0.12);
+
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now + idx * 0.045);
+      gain.gain.linearRampToValueAtTime(0.14, now + idx * 0.045 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.045 + 0.16);
+
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now + idx * 0.045);
+      osc.stop(now + idx * 0.045 + 0.18);
+    });
+  }
 }

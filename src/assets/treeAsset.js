@@ -104,7 +104,7 @@ export function createTreeAsset(scene, barkPBR) {
     const side = i % 2 === 0 ? -1 : 1;
     const roll = Math.random();
     const tree = roll < 0.28 ? buildShrub() : roll < 0.64 ? buildBroadleafTree() : buildConiferTree();
-    const xDist = roll < 0.28 ? 17.5 + Math.random() * 5 : 20 + Math.random() * 14;
+    const xDist = roll < 0.28 ? 22.8 + Math.random() * 5 : 25.2 + Math.random() * 14;
     const offsetX = side * xDist;
     const z = -i * SPACING;
     tree.rotation.y = Math.random() * Math.PI * 2;

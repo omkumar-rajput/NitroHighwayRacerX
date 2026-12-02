@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { getRoadFrame } from '../core/roadSpline.js';
+import { ROAD_HALF_WIDTH } from '../config/cars.js';
 
 const SLICE_COUNT = 150;
 const SLICE_STEP = 20; // covers +60 to -2940m
+const RAIL_X = ROAD_HALF_WIDTH + 0.55;
+const POST_X = ROAD_HALF_WIDTH + 0.7;
 
 /**
  * 120Hz-optimized curved W-beam highway guardrails using continuous 3D ribbon geometry
@@ -93,8 +96,8 @@ export function createGuardrailAsset(scene) {
   function updateBeam(geo, sideSign, i, z, f) {
     const pos = geo.attributes.position.array;
     const base = i * 6;
-    const x = f.x + sideSign * 14.55;
-    const yBase = f.y - sideSign * 14.55 * f.bank;
+    const x = f.x + sideSign * RAIL_X;
+    const yBase = f.y - sideSign * RAIL_X * f.bank;
     pos[base] = x;
     pos[base + 1] = yBase + 0.52;
     pos[base + 2] = z;
@@ -124,7 +127,7 @@ export function createGuardrailAsset(scene) {
       const z = postZs[i];
       const f = getRoadFrame(roadDistance, z);
 
-      for (const side of [-14.7, 14.7]) {
+      for (const side of [-POST_X, POST_X]) {
         const inward = side < 0 ? 1 : -1;
         const yBase = f.y - side * f.bank;
 

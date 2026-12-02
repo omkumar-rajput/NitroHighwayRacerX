@@ -53,23 +53,36 @@ function extrudeCenteredProfile(shape, depth, bevelSize = 0.08, bevelThickness =
 }
 
 /**
- * Hyper-detailed "Nitro X-GT" Supercar with true hollow driver cockpit,
+ * Hyper-detailed customizable Supercar/Hypercar with true hollow driver cockpit,
  * animated rotating racing steering wheel, front windshield glass,
- * sculpted hood + mirrors visible from Driver & Bonnet views, and V12 bay.
+ * sculpted hood + mirrors visible from Driver & Bonnet views, V12 bay,
+ * and live-switchable 5-car body & aero kits (`applyCarConfig`).
  */
-export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture) {
+export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carConfig = null, isRival = false) {
   const carGroup = new THREE.Group();
   const bodySuspGroup = new THREE.Group();
   carGroup.add(bodySuspGroup);
 
+  const initPaint = carConfig ? carConfig.paintHex : 0xb91c1c;
+  const initAccent = carConfig ? carConfig.accentHex : 0xf97316;
+  const initCaliper = carConfig ? carConfig.caliperHex : 0xf59e0b;
+
   const paintMat = new THREE.MeshPhysicalMaterial({
-    color: 0xb91c1c,
+    color: initPaint,
     metalness: 0.82,
     roughness: 0.14,
     clearcoat: 1.0,
     clearcoatRoughness: 0.05,
     envMap,
     envMapIntensity: 1.75,
+  });
+
+  const accentMat = new THREE.MeshStandardMaterial({
+    color: initAccent,
+    emissive: initAccent,
+    emissiveIntensity: 0.45,
+    roughness: 0.25,
+    metalness: 0.5,
   });
 
   const windshieldMat = new THREE.MeshPhysicalMaterial({
@@ -105,7 +118,7 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture) {
   const tireMat = new THREE.MeshStandardMaterial({ color: 0x111214, roughness: 0.88 });
   const rimMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.94, roughness: 0.14, envMap });
   const rotorMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.9, roughness: 0.3 });
-  const caliperMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.5, roughness: 0.25 });
+  const caliperMat = new THREE.MeshStandardMaterial({ color: initCaliper, metalness: 0.5, roughness: 0.25 });
 
   // 1. Main sculpted aerodynamic body
   const bodyShape = new THREE.Shape();
@@ -130,8 +143,8 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture) {
     hoodVent.rotation.x = -0.14;
     bodySuspGroup.add(hoodVent);
   }
-  const hoodCenterCrease = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 1.75), paintMat);
-  hoodCenterCrease.position.set(0, 0.93, -2.0);
+  const hoodCenterCrease = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.03, 1.75), accentMat);
+  hoodCenterCrease.position.set(0, 0.935, -2.0);
   hoodCenterCrease.rotation.x = -0.12;
   bodySuspGroup.add(hoodCenterCrease);
 
@@ -154,6 +167,10 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture) {
     const sideIntake = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.38, 1.05), carbonMat);
     sideIntake.position.set(fx * 1.07, 0.74, 0.55);
     bodySuspGroup.add(sideIntake);
+
+    const sideBlade = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, 2.95), accentMat);
+    sideBlade.position.set(fx * 1.18, 0.3, 0.0);
+    bodySuspGroup.add(sideBlade);
 
     const handle = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.24), carbonMat);
     handle.position.set(fx * 1.04, 0.94, 0.1);
@@ -312,22 +329,44 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture) {
     bodySuspGroup.add(fin);
   }
 
+  // Variant Wing & Aero Assemblies
+  const lipWingGroup = new THREE.Group();
+  const lipSpoiler = new THREE.Mesh(new THREE.BoxGeometry(2.38, 0.12, 0.34), carbonMat);
+  lipSpoiler.position.set(0, 1.07, 2.84);
+  lipSpoiler.rotation.x = 0.25;
+  lipWingGroup.add(lipSpoiler);
+  bodySuspGroup.add(lipWingGroup);
+
+  const gtWingGroup = new THREE.Group();
   const wing = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.08, 0.56), carbonMat);
   wing.position.set(0, 1.58, 2.82);
   wing.rotation.x = 0.1;
   wing.castShadow = true;
-  bodySuspGroup.add(wing);
+  gtWingGroup.add(wing);
 
   for (const wx of [-1.42, 1.42]) {
-    const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.68), carbonMat);
+    const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.68), accentMat);
     endplate.position.set(wx, 1.56, 2.82);
-    bodySuspGroup.add(endplate);
+    gtWingGroup.add(endplate);
   }
   for (const sx of [-0.82, 0.82]) {
     const strut = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 0.28), carbonMat);
     strut.position.set(sx, 1.3, 2.75);
-    bodySuspGroup.add(strut);
+    gtWingGroup.add(strut);
   }
+  bodySuspGroup.add(gtWingGroup);
+
+  const hyperFinGroup = new THREE.Group();
+  const upperHyperWing = new THREE.Mesh(new THREE.BoxGeometry(2.96, 0.07, 0.42), accentMat);
+  upperHyperWing.position.set(0, 1.76, 2.94);
+  upperHyperWing.rotation.x = 0.12;
+  hyperFinGroup.add(upperHyperWing);
+
+  const centerFin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.62, 1.55), paintMat);
+  centerFin.position.set(0, 1.62, 1.68);
+  centerFin.rotation.x = -0.18;
+  hyperFinGroup.add(centerFin);
+  bodySuspGroup.add(hyperFinGroup);
 
   // 5. Quad Titanium Exhausts
   const exhaustMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.95, roughness: 0.15, envMap });
@@ -423,12 +462,14 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture) {
     drl.position.set(hx, 0.56, -3.11);
     bodySuspGroup.add(drl);
 
-    const spot = new THREE.SpotLight(0xf0f7ff, 0.4, 240, Math.PI / 5, 0.52, 1.2);
-    spot.position.set(hx, 0.72, -3.0);
-    spot.target.position.set(hx * 1.25, 0.0, -70);
-    carGroup.add(spot);
-    carGroup.add(spot.target);
-    headSpotLights.push(spot);
+    if (!isRival) {
+      const spot = new THREE.SpotLight(0xf0f7ff, 0.4, 240, Math.PI / 5, 0.52, 1.2);
+      spot.position.set(hx, 0.72, -3.0);
+      spot.target.position.set(hx * 1.25, 0.0, -70);
+      carGroup.add(spot);
+      carGroup.add(spot.target);
+      headSpotLights.push(spot);
+    }
 
     if (glowTexture) {
       const sprite = new THREE.Sprite(
@@ -470,6 +511,20 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture) {
     }
   }
 
+  function applyCarConfig(cfg) {
+    if (!cfg) return;
+    paintMat.color.setHex(cfg.paintHex);
+    accentMat.color.setHex(cfg.accentHex);
+    accentMat.emissive.setHex(cfg.accentHex);
+    caliperMat.color.setHex(cfg.caliperHex);
+    roofScoop.visible = !!cfg.roofScoop;
+    lipWingGroup.visible = cfg.wingStyle === 'lip';
+    gtWingGroup.visible = cfg.wingStyle !== 'lip';
+    hyperFinGroup.visible = cfg.wingStyle === 'hyper' || !!cfg.twinFin;
+  }
+
+  if (carConfig) applyCarConfig(carConfig);
+
   return {
     carGroup,
     bodySuspGroup,
@@ -479,5 +534,6 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture) {
     frontSteerPivots,
     tailLightMat,
     headSpotLights,
+    applyCarConfig,
   };
 }

@@ -88,7 +88,7 @@ export function createRoadsidePropsAsset(scene) {
     face.position.set(0, 9.6, 0.25);
     g.add(face);
 
-    g.userData = { offsetX: side * 24.5, z: -320 - i * BILLBOARD_SPACING, baseYaw: side < 0 ? 0.24 : -0.24 };
+    g.userData = { offsetX: side * 29.5, z: -320 - i * BILLBOARD_SPACING, baseYaw: side < 0 ? 0.24 : -0.24 };
     scene.add(g);
     billboards.push(g);
   }
@@ -158,7 +158,7 @@ export function createRoadsidePropsAsset(scene) {
     screen.position.set(0, 4.4, 0.16);
     g.add(screen);
 
-    g.userData = { offsetX: 17.2, z: -520 - i * RADAR_SPACING };
+    g.userData = { offsetX: 22.2, z: -520 - i * RADAR_SPACING };
     scene.add(g);
     radarSigns.push(g);
   }
@@ -179,7 +179,7 @@ export function createRoadsidePropsAsset(scene) {
     const sz = 1.1 + Math.random() * 1.8;
     rock.scale.set(sx, sy, sz);
     rock.userData = {
-      offsetX: side * (19.5 + Math.random() * 14),
+      offsetX: side * (24.5 + Math.random() * 14),
       baseY: sy * 0.35,
       z: -60 - i * (ROCK_SPAN / ROCK_COUNT),
     };

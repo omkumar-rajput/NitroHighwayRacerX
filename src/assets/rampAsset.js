@@ -1,72 +1,171 @@
 import * as THREE from 'three';
 import { getRoadFrame } from '../core/roadSpline.js';
+import { CHALLENGE_LANES, MEGA_RAMP_LANES } from '../config/cars.js';
 
-function createRampChevronTexture(primaryColor, secondaryColor, labelText) {
+function createRampChevronTexture(bgColor, primaryColor, secondaryColor, labelText, glowBg = false) {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 1024;
   const ctx = canvas.getContext('2d');
 
-  ctx.fillStyle = '#18181b';
+  ctx.fillStyle = bgColor;
   ctx.fillRect(0, 0, 512, 1024);
 
-  // Caution edge stripes
-  for (let y = 0; y < 1024; y += 64) {
-    ctx.fillStyle = y % 128 === 0 ? primaryColor : '#111111';
-    ctx.fillRect(0, y, 36, 64);
-    ctx.fillRect(476, y, 36, 64);
+  if (glowBg) {
+    const grad = ctx.createLinearGradient(0, 0, 512, 0);
+    grad.addColorStop(0, 'rgba(0, 245, 255, 0.35)');
+    grad.addColorStop(0.5, 'rgba(56, 189, 248, 0.08)');
+    grad.addColorStop(1, 'rgba(0, 245, 255, 0.35)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 512, 1024);
   }
 
-  // Glowing forward chevrons
+  for (let y = 0; y < 1024; y += 64) {
+    ctx.fillStyle = y % 128 === 0 ? primaryColor : '#09090b';
+    ctx.fillRect(0, y, 38, 64);
+    ctx.fillRect(474, y, 38, 64);
+  }
+
   ctx.strokeStyle = secondaryColor;
-  ctx.lineWidth = 28;
+  ctx.lineWidth = 30;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  for (let y = 120; y < 960; y += 160) {
+  for (let y = 100; y < 920; y += 160) {
     ctx.beginPath();
-    ctx.moveTo(110, y + 65);
+    ctx.moveTo(105, y + 70);
     ctx.lineTo(256, y);
-    ctx.lineTo(402, y + 65);
+    ctx.lineTo(407, y + 70);
     ctx.stroke();
   }
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 48px Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillText(labelText, 256, 985);
+  if (labelText) {
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 46px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(labelText, 256, 985);
+  }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
   tex.anisotropy = 8;
   return tex;
 }
 
+function createHazardStripeTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+
+  ctx.fillStyle = '#dc2626';
+  ctx.fillRect(0, 0, 512, 256);
+
+  ctx.fillStyle = '#f8fafc';
+  for (let x = -256; x < 768; x += 96) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x + 48, 0);
+    ctx.lineTo(x + 144, 256);
+    ctx.lineTo(x + 96, 256);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+  ctx.fillRect(96, 74, 320, 108);
+  ctx.strokeStyle = '#ef4444';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(96, 74, 320, 108);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 48px Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('⛔ BLOCKED', 256, 145);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createNitroCylinderTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d');
+
+  const grad = ctx.createLinearGradient(0, 0, 256, 0);
+  grad.addColorStop(0, '#0284c7');
+  grad.addColorStop(0.5, '#22d3ee');
+  grad.addColorStop(1, '#0284c7');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 512);
+
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(0, 155, 256, 200);
+
+  ctx.fillStyle = '#f97316';
+  ctx.fillRect(0, 145, 256, 14);
+  ctx.fillRect(0, 355, 256, 14);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 56px Arial, sans-serif';
+  ctx.fillText('N₂O', 128, 245);
+  ctx.fillStyle = '#38bdf8';
+  ctx.font = 'bold 34px Arial, sans-serif';
+  ctx.fillText('NITRO', 128, 305);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /**
- * Highway lane challenges:
+ * Highway lane challenges & collectibles:
  * - Launch Ramps (single-lane stunt jumps)
  * - Mega Ramps (massive dual-lane airborne jumps)
- * - Turbo Boost Pads (instant speed & nitro recharge strips)
- * - Roadwork Construction Barricades & Cones (active lane hazards)
+ * - Holographic Cyan/Magenta Turbo Boost Pads (speed burst ONLY - no nitro gain!)
+ * - High-contrast Red/White Roadwork Barriers + Strobe Beacons (hazards!)
+ * - Animated Rotating & Floating N2O Nitro Cylinders (refills nitro!)
  */
 export function createRampAsset(scene) {
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.35 });
-  const coneMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.45 });
-  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.4 });
-  const beaconMat = new THREE.MeshStandardMaterial({
+  const coneMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.42 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
+  const beaconRedMat = new THREE.MeshStandardMaterial({
+    color: 0xff2222,
+    emissive: 0xff1111,
+    emissiveIntensity: 3.4,
+  });
+  const beaconAmberMat = new THREE.MeshStandardMaterial({
     color: 0xfbbf24,
     emissive: 0xf59e0b,
-    emissiveIntensity: 2.5,
+    emissiveIntensity: 2.8,
   });
 
-  const launchTex = createRampChevronTexture('#facc15', '#38bdf8', 'LAUNCH');
-  const megaTex = createRampChevronTexture('#f97316', '#22d3ee', 'MEGA RAMP');
-  const boostTex = createRampChevronTexture('#0ea5e9', '#fde047', 'TURBO BOOST');
+  const launchTex = createRampChevronTexture('#18181b', '#facc15', '#38bdf8', 'LAUNCH');
+  const megaTex = createRampChevronTexture('#18181b', '#f97316', '#22d3ee', 'MEGA RAMP');
+  const boostTex = createRampChevronTexture('#020617', '#00f5ff', '#e879f9', 'SPEED BOOST', true);
+  const hazardTex = createHazardStripeTexture();
+  const nitroCylTex = createNitroCylinderTexture();
 
   function buildWedgeRamp(width, length, height, tex, glowHex) {
     const group = new THREE.Group();
     const halfLen = length / 2;
 
-    // 2D side profile: entry lip at +halfLen (y=0), launch lip at -halfLen (y=height)
     const shape = new THREE.Shape();
     shape.moveTo(-halfLen, 0);
     shape.lineTo(halfLen, 0);
@@ -85,15 +184,14 @@ export function createRampAsset(scene) {
     body.receiveShadow = true;
     group.add(body);
 
-    // Textured glowing chevron deck aligned right on top of the slope
     const slopeLen = Math.hypot(length, height);
     const slopeAngle = Math.atan2(height, length);
     const deckMat = new THREE.MeshStandardMaterial({
       map: tex,
       emissiveMap: tex,
       emissive: 0xffffff,
-      emissiveIntensity: 0.45,
-      roughness: 0.35,
+      emissiveIntensity: 0.55,
+      roughness: 0.32,
     });
     const deck = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.96, slopeLen), deckMat);
     deck.rotation.order = 'YXZ';
@@ -101,14 +199,13 @@ export function createRampAsset(scene) {
     deck.position.set(0, height * 0.5 + 0.04, 0);
     group.add(deck);
 
-    // Neon edge rails
     const railMat = new THREE.MeshStandardMaterial({
       color: glowHex,
       emissive: glowHex,
-      emissiveIntensity: 2.2,
+      emissiveIntensity: 2.4,
     });
     for (const rx of [-width * 0.48, width * 0.48]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, slopeLen), railMat);
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, slopeLen), railMat);
       rail.position.set(rx, height * 0.5 + 0.14, 0);
       rail.rotation.x = slopeAngle;
       group.add(rail);
@@ -123,87 +220,208 @@ export function createRampAsset(scene) {
       map: boostTex,
       emissiveMap: boostTex,
       emissive: 0xffffff,
-      emissiveIntensity: 0.85,
-      roughness: 0.2,
+      emissiveIntensity: 1.25,
+      roughness: 0.16,
     });
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.08, 14), padMat);
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.08, 15.0), padMat);
     pad.position.y = 0.05;
     group.add(pad);
+
+    // Distinct glowing cyan holographic side rails & corner pylons (flat ground pad aesthetic)
+    const cyanGlowMat = new THREE.MeshStandardMaterial({
+      color: 0x00f5ff,
+      emissive: 0x00f5ff,
+      emissiveIntensity: 2.8,
+      transparent: true,
+      opacity: 0.88,
+    });
+    for (const sx of [-2.65, 2.65]) {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 15.2), cyanGlowMat);
+      strip.position.set(sx, 0.12, 0);
+      group.add(strip);
+
+      for (const pz of [-6.0, 0, 6.0]) {
+        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.36), cyanGlowMat);
+        fin.position.set(sx, 0.36, pz);
+        group.add(fin);
+      }
+    }
     return group;
   }
 
   function buildRoadworkHazard() {
     const group = new THREE.Group();
 
-    // Jersey barrier block
-    const barrier = new THREE.Mesh(new THREE.BoxGeometry(3.8, 1.05, 0.85), whiteMat);
-    barrier.position.y = 0.52;
+    const hazardMat = new THREE.MeshStandardMaterial({
+      map: hazardTex,
+      emissiveMap: hazardTex,
+      emissive: 0x550000,
+      emissiveIntensity: 0.45,
+      roughness: 0.42,
+    });
+
+    // High-contrast red/white jersey barrier + tall warning board (clearly blocking the lane!)
+    const barrier = new THREE.Mesh(new THREE.BoxGeometry(4.4, 1.15, 0.95), hazardMat);
+    barrier.position.y = 0.58;
     barrier.castShadow = true;
     group.add(barrier);
 
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(3.82, 0.28, 0.87), coneMat);
-    stripe.position.y = 0.72;
-    group.add(stripe);
+    const signPost = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.78, 0.14), hazardMat);
+    signPost.position.set(0, 1.56, 0);
+    signPost.castShadow = true;
+    group.add(signPost);
 
-    // Blinking amber beacons
+    // Twin alternating red & amber warning strobe domes
     const beacons = [];
-    for (const bx of [-1.4, 1.4]) {
-      const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 8, 8), beaconMat);
-      b.position.set(bx, 1.18, 0);
+    for (const [bx, bMat] of [[-1.75, beaconRedMat], [1.75, beaconAmberMat]]) {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), bMat);
+      b.position.set(bx, 1.4, 0);
       group.add(b);
       beacons.push(b);
     }
 
-    // 3 lead-in traffic cones ahead of barrier
-    for (let c = 0; c < 3; c++) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.8, 10), coneMat);
-      cone.position.set((c - 1) * 1.15, 0.4, 2.5 + c * 1.2);
+    // Reflective safety cones with bright white collars leading up to the barricade
+    for (let c = 0; c < 4; c++) {
+      const cx = (c - 1.5) * 1.15;
+      const cz = 2.4 + (c % 2) * 1.6;
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.92, 10), coneMat);
+      cone.position.set(cx, 0.46, cz);
       cone.castShadow = true;
       group.add(cone);
+
+      const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.23, 0.22, 10), whiteMat);
+      collar.position.set(cx, 0.52, cz);
+      group.add(collar);
     }
 
     group.userData.beacons = beacons;
     return group;
   }
 
-  const LANES = [-10.0, -3.5, 3.5, 10.0];
-  const MEGA_LANES = [-6.5, 0.0, 6.5];
+  function buildNitroCylinder() {
+    const group = new THREE.Group();
+
+    // Ground holographic pickup target ring so high-speed lane alignment is obvious
+    const groundRingMat = new THREE.MeshBasicMaterial({
+      color: 0x22d3ee,
+      transparent: true,
+      opacity: 0.72,
+      side: THREE.DoubleSide,
+    });
+    const groundRing = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.55, 28), groundRingMat);
+    groundRing.rotation.x = -Math.PI / 2;
+    groundRing.position.y = 0.06;
+    group.add(groundRing);
+
+    const spinner = new THREE.Group();
+    spinner.position.y = 1.68;
+
+    const tankMat = new THREE.MeshStandardMaterial({
+      map: nitroCylTex,
+      emissiveMap: nitroCylTex,
+      emissive: 0x22d3ee,
+      emissiveIntensity: 0.55,
+      metalness: 0.65,
+      roughness: 0.22,
+    });
+    const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.95, roughness: 0.14 });
+    const ringCyanMat = new THREE.MeshStandardMaterial({
+      color: 0x22d3ee,
+      emissive: 0x22d3ee,
+      emissiveIntensity: 3.0,
+    });
+    const ringOrangeMat = new THREE.MeshStandardMaterial({
+      color: 0xf97316,
+      emissive: 0xf97316,
+      emissiveIntensity: 2.8,
+    });
+
+    const bottleGroup = new THREE.Group();
+    bottleGroup.rotation.z = 0.32;
+
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.54, 1.75, 20), tankMat);
+    cyl.castShadow = true;
+    bottleGroup.add(cyl);
+
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.54, 16, 12, 0, Math.PI * 2, 0, Math.PI / 2), chromeMat);
+    dome.position.y = 0.875;
+    bottleGroup.add(dome);
+
+    const baseCap = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.52, 0.18, 20), chromeMat);
+    baseCap.position.y = -0.92;
+    bottleGroup.add(baseCap);
+
+    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 0.34, 12), ringOrangeMat);
+    nozzle.position.y = 1.38;
+    bottleGroup.add(nozzle);
+
+    spinner.add(bottleGroup);
+
+    // Counter-rotating neon energy halo rings around the floating cylinder
+    const outerHalo = new THREE.Mesh(new THREE.TorusGeometry(1.18, 0.065, 10, 32), ringCyanMat);
+    outerHalo.rotation.x = Math.PI / 3;
+    spinner.add(outerHalo);
+
+    const innerHalo = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.05, 10, 28), ringOrangeMat);
+    innerHalo.rotation.y = Math.PI / 3;
+    spinner.add(innerHalo);
+
+    group.add(spinner);
+    group.userData = { spinner, outerHalo, innerHalo, groundRing, phase: Math.random() * Math.PI * 2 };
+    return group;
+  }
+
+  let rng = mulberry32(421337);
+  function nextRand() {
+    return rng();
+  }
+
   const challenges = [];
 
   const items = [
-    { kind: 'launch', z: -260, width: 5.2, length: 16, height: 3.0 },
-    { kind: 'boost', z: -480, width: 4.8, length: 14, height: 0 },
-    { kind: 'hazard', z: -700, width: 3.9, length: 4.2, height: 1.05 },
-    { kind: 'mega', z: -960, width: 9.2, length: 34, height: 7.8 },
-    { kind: 'boost', z: -1320, width: 4.8, length: 14, height: 0 },
-    { kind: 'launch', z: -1580, width: 5.2, length: 16, height: 3.0 },
-    { kind: 'hazard', z: -1860, width: 3.9, length: 4.2, height: 1.05 },
-    { kind: 'mega', z: -2220, width: 9.2, length: 34, height: 7.8 },
+    { kind: 'nitro', z: -180, width: 2.8, length: 3.0, height: 2.5 },
+    { kind: 'launch', z: -290, width: 5.4, length: 16, height: 3.0 },
+    { kind: 'boost', z: -480, width: 5.2, length: 15, height: 0 },
+    { kind: 'nitro', z: -610, width: 2.8, length: 3.0, height: 2.5 },
+    { kind: 'hazard', z: -740, width: 4.4, length: 4.5, height: 1.5 },
+    { kind: 'mega', z: -980, width: 9.6, length: 34, height: 7.8 },
+    { kind: 'nitro', z: -1190, width: 2.8, length: 3.0, height: 2.5 },
+    { kind: 'boost', z: -1350, width: 5.2, length: 15, height: 0 },
+    { kind: 'launch', z: -1590, width: 5.4, length: 16, height: 3.0 },
+    { kind: 'nitro', z: -1750, width: 2.8, length: 3.0, height: 2.5 },
+    { kind: 'hazard', z: -1900, width: 4.4, length: 4.5, height: 1.5 },
+    { kind: 'boost', z: -2080, width: 5.2, length: 15, height: 0 },
+    { kind: 'mega', z: -2290, width: 9.6, length: 34, height: 7.8 },
+    { kind: 'nitro', z: -2490, width: 2.8, length: 3.0, height: 2.5 },
   ];
 
-  const TOTAL_CYCLE = 2500;
+  const TOTAL_CYCLE = 2640;
+
+  function pickLaneForKind(kind) {
+    const pool = kind === 'mega' ? MEGA_RAMP_LANES : CHALLENGE_LANES;
+    return pool[Math.floor(nextRand() * pool.length)];
+  }
 
   for (const cfg of items) {
     let mesh;
-    let laneX;
+    const laneX = pickLaneForKind(cfg.kind);
     if (cfg.kind === 'launch') {
       mesh = buildWedgeRamp(cfg.width, cfg.length, cfg.height, launchTex, 0x38bdf8);
-      laneX = LANES[Math.floor(Math.random() * LANES.length)];
     } else if (cfg.kind === 'mega') {
       mesh = buildWedgeRamp(cfg.width, cfg.length, cfg.height, megaTex, 0xf97316);
-      laneX = MEGA_LANES[Math.floor(Math.random() * MEGA_LANES.length)];
     } else if (cfg.kind === 'boost') {
       mesh = buildBoostPad();
-      laneX = LANES[Math.floor(Math.random() * LANES.length)];
+    } else if (cfg.kind === 'nitro') {
+      mesh = buildNitroCylinder();
     } else {
       mesh = buildRoadworkHazard();
-      laneX = LANES[Math.floor(Math.random() * LANES.length)];
     }
 
     scene.add(mesh);
     challenges.push({
       mesh,
       kind: cfg.kind,
+      baseZ: cfg.z,
       z: cfg.z,
       laneX,
       halfWidth: cfg.width * 0.5,
@@ -213,19 +431,30 @@ export function createRampAsset(scene) {
     });
   }
 
+  function resetWithSeed(seed = 421337) {
+    rng = mulberry32(seed);
+    for (const c of challenges) {
+      c.z = c.baseZ;
+      c.laneX = pickLaneForKind(c.kind);
+      c.triggered = false;
+      c.mesh.visible = true;
+    }
+  }
+
   let timeAcc = 0;
 
   function update(roadDistance, worldAdvance, dt) {
     timeAcc += dt;
-    const blinkOn = Math.sin(timeAcc * 10) > 0;
+    const blinkOn = Math.sin(timeAcc * 11) > 0;
+    boostTex.offset.y = -(timeAcc * 3.6) % 1;
 
     for (const c of challenges) {
       c.z += worldAdvance;
       if (c.z > 80) {
         c.z -= TOTAL_CYCLE;
         c.triggered = false;
-        const pool = c.kind === 'mega' ? MEGA_LANES : LANES;
-        c.laneX = pool[Math.floor(Math.random() * pool.length)];
+        c.mesh.visible = true;
+        c.laneX = pickLaneForKind(c.kind);
       }
 
       const f = getRoadFrame(roadDistance, c.z);
@@ -233,7 +462,16 @@ export function createRampAsset(scene) {
       c.mesh.rotation.set(f.pitch, f.yaw, -f.bank);
 
       if (c.kind === 'hazard' && c.mesh.userData.beacons) {
-        for (const b of c.mesh.userData.beacons) b.visible = blinkOn;
+        c.mesh.userData.beacons[0].visible = blinkOn;
+        c.mesh.userData.beacons[1].visible = !blinkOn;
+      } else if (c.kind === 'nitro' && !c.triggered && c.mesh.userData.spinner) {
+        const ud = c.mesh.userData;
+        ud.spinner.rotation.y += dt * 3.4;
+        ud.spinner.position.y = 1.68 + Math.sin(timeAcc * 4.0 + ud.phase) * 0.36;
+        ud.outerHalo.rotation.z += dt * 4.5;
+        ud.innerHalo.rotation.x -= dt * 5.2;
+        const pulse = 1.0 + Math.sin(timeAcc * 6.0 + ud.phase) * 0.14;
+        ud.groundRing.scale.set(pulse, pulse, 1);
       }
     }
   }
@@ -246,10 +484,8 @@ export function createRampAsset(scene) {
       if (c.kind !== 'launch' && c.kind !== 'mega') continue;
       if (Math.abs(playerLaneX - c.laneX) > c.halfWidth + 0.85) continue;
 
-      // Local Z relative to ramp center: entry lip at +halfLen, launch lip at -halfLen
       const relZ = sampleZ - c.z;
       if (relZ <= c.halfLen && relZ >= -c.halfLen) {
-        // t = 0 at entry (+halfLen), t = 1 at launch (-halfLen)
         const t = (c.halfLen - relZ) / (2 * c.halfLen);
         const surfaceY = t * c.height + 0.05;
         if (playerRelY <= surfaceY + 1.4 && surfaceY > bestY) {
@@ -263,8 +499,7 @@ export function createRampAsset(scene) {
   }
 
   /**
-   * 2-Axle ramp sampling (front wheels z=-1.85, rear wheels z=+1.85) so the nose
-   * climbs smoothly onto the ramp with zero clipping, plus boost pads & hazards.
+   * 2-Axle ramp sampling plus speed-only Boost Pads, floating Nitro Cylinders, and Hazards.
    */
   function evaluatePlayerInteraction(playerLaneX, playerRelY) {
     const front = sampleRampSurface(playerLaneX, -1.85, playerRelY);
@@ -272,52 +507,103 @@ export function createRampAsset(scene) {
 
     let groundHeight = 0;
     let rampSlope = 0;
-    let onRamp = front.ramp || rear.ramp;
+    const onRamp = front.ramp || rear.ramp;
 
     if (front.ramp && rear.ramp) {
       groundHeight = (front.y + rear.y) * 0.5;
       rampSlope = Math.atan2(front.y - rear.y, 3.7);
     } else if (front.ramp) {
-      // Front axle climbing entry lip while rear is still on flat road
       groundHeight = front.y * 0.5;
       rampSlope = Math.atan2(front.y, 3.7);
     } else if (rear.ramp) {
-      // Front axle just cleared launch lip — keep support until launch triggers!
       groundHeight = rear.y;
       rampSlope = Math.atan2(rear.ramp.height, rear.ramp.halfLen * 2);
     }
 
     let boostTriggered = false;
+    let nitroPickup = false;
     let hazardHit = false;
 
     for (const c of challenges) {
-      if (Math.abs(c.z) > c.halfLen + 3.0) continue;
-      if (Math.abs(playerLaneX - c.laneX) > c.halfWidth + 0.9) continue;
+      if (Math.abs(c.z) > c.halfLen + 4.0) continue;
 
       if (c.kind === 'boost') {
-        if (!c.triggered && Math.abs(c.z) < c.halfLen && playerRelY < 0.7) {
+        if (!c.triggered && Math.abs(c.z) < c.halfLen && Math.abs(playerLaneX - c.laneX) < c.halfWidth + 0.9 && playerRelY < 0.75) {
           c.triggered = true;
           boostTriggered = true;
         }
+      } else if (c.kind === 'nitro') {
+        if (!c.triggered && Math.abs(c.z) < 3.6 && Math.abs(playerLaneX - c.laneX) < 2.65 && playerRelY < 3.8) {
+          c.triggered = true;
+          c.mesh.visible = false;
+          nitroPickup = true;
+        }
       } else if (c.kind === 'hazard') {
-        if (Math.abs(c.z) < 2.2 && Math.abs(playerLaneX - c.laneX) < 2.35 && playerRelY < 1.25) {
+        if (Math.abs(c.z) < 2.35 && Math.abs(playerLaneX - c.laneX) < 2.65 && playerRelY < 1.65) {
           hazardHit = true;
         }
       }
     }
 
-    return { groundHeight, rampSlope, onRamp, frontOnRamp: !!front.ramp, rearOnRamp: !!rear.ramp, boostTriggered, hazardHit };
+    return {
+      groundHeight,
+      rampSlope,
+      onRamp,
+      frontOnRamp: !!front.ramp,
+      rearOnRamp: !!rear.ramp,
+      boostTriggered,
+      nitroPickup,
+      hazardHit,
+    };
   }
 
+  /**
+   * Computes a safe escape lane ahead of ramps/hazards (+Z approach side up to 145m before ramp entry!)
+   * and returns immediate lateral clamp bounds if a traffic car ever gets close to overlapping a ramp.
+   */
   function getClearLaneForTraffic(laneX, z) {
     for (const c of challenges) {
-      if (c.kind === 'boost') continue;
-      if (Math.abs(z - c.z) < c.halfLen + 28 && Math.abs(laneX - c.laneX) < c.halfWidth + 2.2) {
-        return laneX >= 0 ? Math.max(-11.5, c.laneX - c.halfWidth - 2.8) : Math.min(11.5, c.laneX + c.halfWidth + 2.8);
+      if (c.kind === 'boost' || c.kind === 'nitro') continue;
+
+      // Traffic drives toward -Z relative to stationary ramps, approaching from +Z!
+      const inApproachZone = z >= c.z - c.halfLen - 12 && z <= c.z + c.halfLen + 145;
+      const clearance = c.halfWidth + 2.85;
+      if (inApproachZone && Math.abs(laneX - c.laneX) < clearance) {
+        const rightEscape = c.laneX + c.halfWidth + 3.4;
+        const leftEscape = c.laneX - c.halfWidth - 3.4;
+        const preferRight = laneX >= c.laneX;
+        let escapeX;
+        if (preferRight) {
+          escapeX = rightEscape <= 15.6 ? rightEscape : leftEscape;
+        } else {
+          escapeX = leftEscape >= -15.6 ? leftEscape : rightEscape;
+        }
+        return {
+          escapeX: Math.max(-15.6, Math.min(15.6, escapeX)),
+          inOverlapZone: z >= c.z - c.halfLen - 4 && z <= c.z + c.halfLen + 5,
+        };
       }
     }
     return null;
   }
 
-  return { update, evaluatePlayerInteraction, getClearLaneForTraffic };
+  function isBlockedForTrafficSpawn(candidateX, candidateZ) {
+    for (const c of challenges) {
+      if (c.kind === 'boost' || c.kind === 'nitro') continue;
+      if (candidateZ >= c.z - c.halfLen - 28 && candidateZ <= c.z + c.halfLen + 90) {
+        if (Math.abs(candidateX - c.laneX) < c.halfWidth + 3.1) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  return {
+    update,
+    resetWithSeed,
+    evaluatePlayerInteraction,
+    getClearLaneForTraffic,
+    isBlockedForTrafficSpawn,
+  };
 }

@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { createHighwaySignTexture } from '../textures/pbrGenerator.js';
 import { getRoadFrame } from '../core/roadSpline.js';
+import { ROAD_HALF_WIDTH } from '../config/cars.js';
 
 const SLICE_COUNT = 165;
 const SLICE_STEP = 18; // spans z = +54 down to z = -2916
+const MARKER_LANES = [-9.5, 0, 9.5]; // 3 lane divider strips -> broad 4-lane highway
 
 /**
  * Creates an infinite dynamic 3D curved, banked, and elevated highway ribbon:
@@ -100,7 +102,7 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
   const markerInstanced = new THREE.InstancedMesh(
     new THREE.BoxGeometry(0.36, 0.04, 7.2),
     markerMat,
-    MARKER_COUNT
+    MARKER_COUNT * MARKER_LANES.length
   );
   markerInstanced.frustumCulled = false;
   scene.add(markerInstanced);
@@ -131,7 +133,8 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
   const GANTRY_SPACING = 950;
   for (let i = 0; i < signConfigs.length; i++) {
     const g = new THREE.Group();
-    for (const sx of [-15.6, 15.6]) {
+    const gSide = ROAD_HALF_WIDTH + 1.6;
+    for (const sx of [-gSide, gSide]) {
       const footing = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.4, 1.3), curbMat);
       footing.position.set(sx, 0.2, 0);
       footing.castShadow = true;
@@ -143,17 +146,18 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
       g.add(col);
     }
 
-    const upperBeam = new THREE.Mesh(new THREE.BoxGeometry(31.8, 0.28, 0.4), trussMat);
+    const spanW = gSide * 2 + 0.8;
+    const upperBeam = new THREE.Mesh(new THREE.BoxGeometry(spanW, 0.28, 0.4), trussMat);
     upperBeam.position.set(0, 9.2, 0);
     upperBeam.castShadow = true;
     g.add(upperBeam);
 
-    const lowerBeam = new THREE.Mesh(new THREE.BoxGeometry(31.8, 0.28, 0.4), trussMat);
+    const lowerBeam = new THREE.Mesh(new THREE.BoxGeometry(spanW, 0.28, 0.4), trussMat);
     lowerBeam.position.set(0, 8.0, 0);
     lowerBeam.castShadow = true;
     g.add(lowerBeam);
 
-    for (let bx = -14; bx <= 14; bx += 2.8) {
+    for (let bx = -ROAD_HALF_WIDTH; bx <= ROAD_HALF_WIDTH; bx += 3.1) {
       const strut = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.2, 0.14), trussMat);
       strut.position.set(bx, 8.6, 0);
       g.add(strut);
@@ -169,7 +173,7 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
       roughness: 0.35,
       metalness: 0.1,
     });
-    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(12.5, 4.2, 0.25), signMat);
+    const signBoard = new THREE.Mesh(new THREE.BoxGeometry(14.5, 4.5, 0.25), signMat);
     signBoard.position.set(0, 8.4, 0.38);
     signBoard.castShadow = true;
     g.add(signBoard);
@@ -185,8 +189,8 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
     const base = i * 12;
     const uBase = i * 8;
 
-    const innerX = sideSign * 13.9;
-    const outerX = sideSign * 14.55;
+    const innerX = sideSign * (ROAD_HALF_WIDTH - 0.1);
+    const outerX = sideSign * (ROAD_HALF_WIDTH + 0.55);
     const yBot = frame.y - 0.1;
     const yTop = frame.y + 0.19;
     const bankInner = -innerX * frame.bank;
@@ -229,16 +233,16 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
       const pIdx = i * 6;
       const uIdx = i * 4;
 
-      const bankLeft = 14 * frame.bank;
-      const bankRight = -14 * frame.bank;
+      const bankLeft = ROAD_HALF_WIDTH * frame.bank;
+      const bankRight = -ROAD_HALF_WIDTH * frame.bank;
 
-      // Left edge (-14)
-      roadPos[pIdx] = frame.x - 14;
+      // Left edge (-19)
+      roadPos[pIdx] = frame.x - ROAD_HALF_WIDTH;
       roadPos[pIdx + 1] = frame.y + bankLeft;
       roadPos[pIdx + 2] = z;
 
-      // Right edge (+14)
-      roadPos[pIdx + 3] = frame.x + 14;
+      // Right edge (+19)
+      roadPos[pIdx + 3] = frame.x + ROAD_HALF_WIDTH;
       roadPos[pIdx + 4] = frame.y + bankRight;
       roadPos[pIdx + 5] = z;
 
@@ -276,6 +280,7 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
       rightCurbGeo.computeVertexNormals();
     }
 
+    let markerIdx = 0;
     let studIdx = 0;
     for (let i = 0; i < MARKER_COUNT; i++) {
       markerZs[i] += worldAdvance;
@@ -283,14 +288,16 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
 
       const mz = markerZs[i];
       const f = getRoadFrame(roadDistance, mz);
-      dummy.position.set(f.x, f.y + 0.025, mz);
-      dummy.rotation.set(f.pitch, f.yaw, -f.bank);
-      dummy.updateMatrix();
-      markerInstanced.setMatrixAt(i, dummy.matrix);
+      for (const mx of MARKER_LANES) {
+        dummy.position.set(f.x + mx, f.y + 0.025 - mx * f.bank, mz);
+        dummy.rotation.set(f.pitch, f.yaw, -f.bank);
+        dummy.updateMatrix();
+        markerInstanced.setMatrixAt(markerIdx++, dummy.matrix);
+      }
 
       const sz = mz + 9;
       const fs = getRoadFrame(roadDistance, sz);
-      for (const sx of [-7.0, 0, 7.0]) {
+      for (const sx of MARKER_LANES) {
         dummy.position.set(fs.x + sx, fs.y + 0.03 - sx * fs.bank, sz);
         dummy.rotation.set(fs.pitch, fs.yaw, -fs.bank);
         dummy.updateMatrix();

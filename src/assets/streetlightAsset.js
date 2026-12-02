@@ -34,7 +34,7 @@ export function createStreetlightAsset(scene, concretePBR) {
 
   for (let i = 0; i < PAIR_COUNT; i++) {
     const z = -i * POLE_SPACING;
-    for (const side of [-16.2, 16.2]) {
+    for (const side of [-21.2, 21.2]) {
       const inward = side < 0 ? 1 : -1;
       const group = new THREE.Group();
 
@@ -48,17 +48,17 @@ export function createStreetlightAsset(scene, concretePBR) {
       shaft.castShadow = true;
       group.add(shaft);
 
-      const arm = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.16, 0.16), poleMat);
-      arm.position.set(inward * 1.85, 10.55, 0);
+      const arm = new THREE.Mesh(new THREE.BoxGeometry(4.4, 0.16, 0.16), poleMat);
+      arm.position.set(inward * 2.15, 10.55, 0);
       arm.rotation.z = inward * 0.08;
       group.add(arm);
 
       const housing = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.22, 0.62), fixtureMat);
-      housing.position.set(inward * 3.6, 10.68, 0);
+      housing.position.set(inward * 4.2, 10.68, 0);
       group.add(housing);
 
       const bulb = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.08, 0.46), lampBulbMat);
-      bulb.position.set(inward * 3.6, 10.54, 0);
+      bulb.position.set(inward * 4.2, 10.54, 0);
       group.add(bulb);
 
       group.userData = { side, z, whooshed: false };

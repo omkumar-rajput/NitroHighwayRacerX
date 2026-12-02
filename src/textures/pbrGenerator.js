@@ -170,12 +170,7 @@ export function createAsphaltPBR(anisotropy = 16) {
   actx.fillRect(48, 0, 10, size);
   actx.fillRect(size - 58, 0, 10, size);
 
-  // Crisp dashed lane dividers (lanes 1-2 and 3-4)
-  actx.fillStyle = 'rgba(241, 245, 249, 0.9)';
-  for (let y = 0; y < size; y += 128) {
-    actx.fillRect(284, y + 12, 8, 56);
-    actx.fillRect(732, y + 12, 8, 56);
-  }
+  // Dashed dividers are rendered cleanly as 3D InstancedMesh strips & studs in roadAsset.js
 
   const map = new THREE.CanvasTexture(albedoCanvas);
   map.wrapS = THREE.ClampToEdgeWrapping;

@@ -55,14 +55,17 @@ Press **`T`** anytime while driving to seamlessly switch atmospheric scattering,
 - **Real-Time Reflections (`PMREMGenerator` + Physical `Sky`)**: Physical `Sky` shader baked into `scene.environment` and reflected across clearcoat car paint, windshield glass, and wet asphalt.
 - **Procedural PBR Material Suite**: `1024x1024` / `512x512` Albedo, Sobel Normal, and Roughness maps generated in memory for asphalt tarmac (with tire-track polish & tar cracks), mountain terrain, 2x2 twill carbon fiber, concrete, and furrowed tree bark.
 
-### Fully 3D Highway, Ramps & Drifting Physics
-- **Continuous 3D Highway Spline**: Sweeping horizontal S-curves, rolling hills & valleys, tangent pitch/yaw, and super-elevation curve banking (`roadSpline.js`), with dynamic highway ribbons, curbs, and mountain terrain hugging every curve seamlessly.
-- **Launch Ramps, Mega Ramps & Challenges**:
-  - **Launch Ramps** (`3.0m`) & **Mega Ramps** (`7.8m`) with parabolic jump physics, spring-damped landing suspension, spark bursts, air-time bonuses, and clearance to fly straight **over** traffic and barriers.
-  - **Turbo Boost Pads** for instant velocity surges and Nitro refills.
-  - **Roadwork Hazards** with blinking amber beacons and lead-in traffic cones.
-- **Power Drifting & Skidmarks**: Slide into corners with counter-steering front wheels, rear tire smoke plumes, persistent dark rubber skidmarks pinned to the 3D road, Nitro recharge, and live drift combo multipliers.
-- **Anti-AFK Randomized Traffic Fleet**: 26 detailed vehicles (Sports Coupes, Sedans, Luxury SUVs, and 18-Wheeler Semi Trucks) across 9 lateral corridors with active lane-changing AI, blinking amber turn signals, and ramp-avoidance steering.
+### Fully 3D Broad Highway, Ramps, Pickups & Multiplayer
+- **Broad 38m 4-Lane 3D Expressway**: Continuous horizontal S-curves, rolling hills, super-elevation banking (`roadSpline.js`), 3 symmetrical lane dividers, and elevated jump-landing camera angles for clear forward vision.
+- **Pre-Game Garage & 5 Selectable Machines**: Pick from **Apex Street RS** (`320 km/h`), **Viper GT-R** (`355 km/h`), **Solaris V10** (`390 km/h`), **Nitro X-GT** (`420 km/h`), and **Hyperion X-450** (**`450 km/h`** on Boost) with distinct custom aero wings and stats (`src/config/cars.js`).
+- **Online 1v1 Multiplayer (Cross-Device WebRTC P2P)**: Create a 6-character Room Code or shareable `?room=` invite link (`src/core/multiplayer.js`) to race a friend from two different devices with **no bot traffic**, synced track seed, 5km/10km Sprint or Endless Duel modes, live gap HUD, and floating rival nameplate.
+- **Launch Ramps, Mega Ramps & Distinct Road Elements**:
+  - **Launch Ramps** (`3.0m`) & **Mega Ramps** (`7.8m`) with 2-axle smooth climbing physics, spring-damped landing suspension, aerial landing camera visibility, and bot ramp-avoidance AI.
+  - **Holographic Cyan Speed Boost Pads**: Pure velocity surge up to your car's boost cap (no Nitro refill).
+  - **Floating Rotating N₂O Cylinders**: Spinning 3D nitro canisters with dual orbiting energy halos that refill **+50% Nitro**.
+  - **High-Contrast Red/White Roadwork Barricades**: Alternating red/amber strobe beacons & reflective cones for unmistakable hazard visibility.
+- **Power Drifting & Skidmarks**: Slide into corners with counter-steering front wheels, rear tire smoke plumes, persistent dark rubber skidmarks, and live drift combo multipliers.
+- **Anti-AFK Randomized Traffic Fleet (Solo)**: 28 detailed vehicles (Sports Coupes, Sedans, Luxury SUVs, and 18-Wheeler Semi Trucks) across 10 lateral corridors with active lane-changing AI, turn signals, and ramp-avoidance steering.
 
 ### Hyper-Detailed Cars & Living World Assets
 - **Nitro X-GT Supercar**: Sculpted widebody aerodynamics, hood vents, honeycombed front nose, A-pillars, carbon roof scoop, visible cockpit (steering wheel, bucket seats, glowing digital cluster), **V12 twin-turbo engine bay under louvered glass**, quad titanium exhausts, dual-blade LED taillights, and F1-style diffuser brake light.
@@ -85,11 +88,12 @@ Press **`T`** anytime while driving to seamlessly switch atmospheric scattering,
 
 | Key | Action |
 | :--- | :--- |
+| **`1`** – **`5`** | Select Car in Garage (`320` to `450 km/h` Boost) |
 | **`W`** / **`↑`** | Accelerate |
 | **`S`** / **`↓`** | Brake (or Brake + Steer to initiate Drift) |
 | **`A`** / **`D`** or **`←`** / **`→`** | Steer Left / Right |
-| **`Shift`** + Steer | Power Drift (builds Drift Combo &amp; refills Nitro) |
-| **`Space`** | Nitro Boost (345 km/h max + plasma flames) |
+| **`Shift`** + Steer | Power Drift (builds Drift Combo) |
+| **`Space`** | Nitro Boost (up to `450 km/h` + plasma flames) |
 | **`C`** | Cycle Camera (`Chase`, `Far Chase`, `Driver`, `Bonnet`) |
 | **`T`** | Cycle Sky / Weather (`Clear Day`, `Golden Sunset`, `Midnight Neon`, `Rainstorm`) |
 | **`B`** | Toggle Post-FX Bloom (`120Hz Direct Render` / `Bloom ON`) |
@@ -104,12 +108,14 @@ Press **`T`** anytime while driving to seamlessly switch atmospheric scattering,
 
 ```mermaid
 flowchart TD
-    Main["main.js (Game Loop, Drift, 3D Jump Physics & Collision)"]
+    Main["main.js (Game Loop, Garage, 1v1 Sync & 3D Physics)"]
+    Main --> Config["src/config/cars.js (5 Cars up to 450 km/h & Highway Constants)"]
     Main --> Core["src/core/"]
     Main --> Textures["src/textures/"]
     Main --> Assets["src/assets/"]
 
     Core --> Renderer["renderer.js (120Hz Direct Render + Optional Bloom)"]
+    Core --> Multiplayer["multiplayer.js (WebRTC P2P 1v1 Room Sync)"]
     Core --> Lighting["lighting.js (Physical Sky + PMREM + Shadows)"]
     Core --> Spline["roadSpline.js (3D Curves, Hills & Banking)"]
     Core --> Audio["audio.js (MP3s + 3D Spatial Web Audio)"]

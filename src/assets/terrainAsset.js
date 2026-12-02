@@ -101,9 +101,9 @@ export function createTerrainAsset(scene, terrainTextures) {
 
       for (let c = 0; c < cols; c++) {
         const dist = LATERAL_STEPS[c];
-        const lx = sideSign * (14.4 + dist);
+        const lx = sideSign * (19.4 + dist);
         const h = ridgedTerrainHeight(dist, s, sideSign);
-        const bankY = dist < 12 ? -sideSign * 14 * f.bank : 0;
+        const bankY = dist < 12 ? -sideSign * 19.0 * f.bank : 0;
 
         const vIdx = (r * cols + c) * 3;
         const uIdx = (r * cols + c) * 2;
