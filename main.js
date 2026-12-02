@@ -46,10 +46,9 @@ camera.position.set(0, 3.4, 10.2);
 
 const {
   renderer,
-  composer,
   bloomPass,
-  cubeRenderTarget,
-  cubeCamera,
+  renderFrame,
+  toggleBloom,
   resize,
 } = createRenderPipeline(scene, camera);
 
@@ -109,18 +108,20 @@ const skyCloudAsset = createSkyCloudAsset(scene, cloudTexture);
 const weatherAsset = createWeatherAsset(scene);
 const birdAsset = createBirdAsset(scene);
 const scenicSkyAsset = createScenicSkyAsset(scene);
-const helicopterAsset = createHelicopterAsset(scene, cubeRenderTarget.texture);
+const helicopterAsset = createHelicopterAsset(scene, null);
 const roadsidePropsAsset = createRoadsidePropsAsset(scene);
 const rampAsset = createRampAsset(scene);
 
 const {
   carGroup,
   bodySuspGroup,
+  roofGroup,
+  steeringWheelGroup,
   spinWheels,
   frontSteerPivots,
   tailLightMat,
   headSpotLights,
-} = createPlayerSupercarAsset(cubeRenderTarget.texture, carbonPBR, glowTexture);
+} = createPlayerSupercarAsset(null, carbonPBR, glowTexture);
 carGroup.rotation.order = 'YXZ';
 scene.add(carGroup);
 
@@ -184,7 +185,7 @@ function resetTrafficPosition(car, minDist, maxDist, playerLaneX = 0, forceNearP
 }
 
 for (let i = 0; i < 26; i++) {
-  const t = createTrafficVehicle(cubeRenderTarget.texture);
+  const t = createTrafficVehicle(null);
   const forceTargetX = i === 0 ? 0 : i === 2 ? -7.0 : i === 4 ? 7.0 : i === 6 ? -3.5 : i === 7 ? 3.5 : 0;
   const force = i === 0 || i === 2 || i === 4 || i === 6 || i === 7;
   resetTrafficPosition(t, 260 + i * 98, 330 + i * 102, forceTargetX, force);
@@ -292,12 +293,15 @@ function setEnvironmentMode(idx) {
 setEnvironmentMode(0);
 
 const CAMERA_VIEWS = [
-  { name: '📷 CHASE', height: 3.35, dist: 10.2, lookAhead: 48, baseFov: 68 },
-  { name: '📷 FAR CHASE', height: 4.8, dist: 14.2, lookAhead: 52, baseFov: 72 },
-  { name: '📷 HOOD', height: 1.56, dist: 0.25, lookAhead: 65, baseFov: 76 },
-  { name: '📷 BUMPER', height: 0.85, dist: -3.2, lookAhead: 70, baseFov: 80 },
+  { name: '📷 CHASE', mode: 'chase', height: 3.35, dist: 10.2, lookAhead: 48, baseFov: 68 },
+  { name: '📷 FAR CHASE', mode: 'chase', height: 4.8, dist: 14.2, lookAhead: 52, baseFov: 72 },
+  { name: '📷 DRIVER', mode: 'cockpit', baseFov: 76 },
+  { name: '📷 BONNET', mode: 'bonnet', baseFov: 84 },
 ];
 let camViewIdx = 0;
+
+const _cockpitCamPos = new THREE.Vector3();
+const _cockpitCamLook = new THREE.Vector3();
 
 // ======================
 // GAME STATE, DRIFT & 3D JUMP PHYSICS
@@ -387,6 +391,12 @@ document.addEventListener('keydown', (e) => {
     soundBadgeUI.innerText = muted ? '🔇 MUTED' : '🔊 AUDIO ON';
   }
 
+  if (e.key === 'b' || e.key === 'B') {
+    const on = toggleBloom();
+    sound.playUIClick();
+    showStuntBanner(on ? '✨ POST-FX BLOOM ON' : '⚡ 120Hz DIRECT RENDER', 1.2);
+  }
+
   if (gameOver && e.key === 'Enter') {
     location.reload();
   }
@@ -437,7 +447,7 @@ function animate() {
       paused: true,
       gameOver,
     });
-    composer.render();
+    renderFrame();
     return;
   }
 
@@ -462,7 +472,7 @@ function animate() {
     }
     finalStatsUI.innerText = `Score: ${Math.floor(score)}  |  Best: ${bestScore}`;
     gameOverUI.style.display = 'block';
-    composer.render();
+    renderFrame();
     return;
   }
 
@@ -566,11 +576,22 @@ function animate() {
     }
   } else {
     if (rampEval.onRamp) {
+      // Smoothly ride up the 2-axle ramp surface
       playerRelY = rampEval.groundHeight;
       lastRamp = rampEval.onRamp;
+
+      // Launch right as the front wheels clear the launch lip while climbing!
+      if (!rampEval.frontOnRamp && rampEval.rearOnRamp && playerRelY > 0.55) {
+        const isMega = lastRamp.kind === 'mega';
+        playerVelY = (isMega ? 20.5 : 12.2) * Math.max(0.48, speed);
+        airborne = true;
+        airTime = 0.02;
+        sound.playRampLaunch(isMega);
+        showStuntBanner(isMega ? '🔥 MEGA RAMP LAUNCH!' : '⚡ LAUNCH JUMP!', 1.5);
+        lastRamp = null;
+      }
     } else {
-      // Just exited the launch tip of a ramp!
-      if (lastRamp && playerRelY > 0.65) {
+      if (lastRamp && playerRelY > 0.55) {
         const isMega = lastRamp.kind === 'mega';
         playerVelY = (isMega ? 20.5 : 12.2) * Math.max(0.48, speed);
         airborne = true;
@@ -581,7 +602,7 @@ function animate() {
         playerRelY = 0;
       }
       lastRamp = null;
-      playerVelY = 0;
+      if (!airborne) playerVelY = 0;
     }
   }
 
@@ -630,6 +651,7 @@ function animate() {
   for (const pivot of frontSteerPivots) {
     pivot.rotation.y = currentSteerAngle;
   }
+  steeringWheelGroup.rotation.z = currentSteerAngle * 2.8;
 
   // Road clamping & off-road grass penalty
   playerLaneX = Math.max(-13.6, Math.min(13.6, playerLaneX));
@@ -769,33 +791,53 @@ function animate() {
   }
 
   // ======================
-  // 3D CAMERA FOLLOW (TRACKS ROAD CURVE, HILLS & JUMPS!)
+  // 3D CAMERA FOLLOW (ZERO-CLIPPING DRIVER & BONNET + CHASE MODES)
   // ======================
   const camCfg = CAMERA_VIEWS[camViewIdx];
-  const targetFov = camCfg.baseFov + (speed / nitroMaxSpeed) * 20 + (nitroPressed ? 5 : 0) + (airborne ? 4 : 0);
+  const targetFov = camCfg.baseFov + (speed / nitroMaxSpeed) * 18 + (nitroPressed ? 5 : 0) + (airborne ? 3 : 0);
   camera.fov += (targetFov - camera.fov) * 0.08 * step;
   camera.updateProjectionMatrix();
 
-  const shake = (nitroPressed ? 0.045 : 0) + (onGrass ? 0.095 : 0) + (isDrifting ? 0.025 : 0);
+  const shake = (nitroPressed ? 0.035 : 0) + (onGrass ? 0.08 : 0) + (isDrifting ? 0.018 : 0);
   const shakeX = shake ? (Math.random() - 0.5) * shake : 0;
   const shakeY = shake ? (Math.random() - 0.5) * shake : 0;
 
-  const camDist = camCfg.dist - (nitroPressed && camViewIdx < 2 ? 0.85 : 0);
-  const desiredCamX = f0.x + playerLaneX - Math.sin(f0.yaw) * camDist;
-  const desiredCamY = f0.y + playerRelY * 0.72 + camCfg.height - Math.sin(f0.pitch) * camDist * 0.6;
-  const desiredCamZ = Math.cos(f0.yaw) * camDist;
+  // Hide roof only in Driver view so upward pitch on ramps never clips the roof underside
+  roofGroup.visible = camCfg.mode !== 'cockpit';
 
-  const camFollowRate = camViewIdx >= 2 ? 0.6 : 0.16;
-  camera.position.x += (desiredCamX - camera.position.x) * camFollowRate * step + shakeX;
-  camera.position.y += (desiredCamY - camera.position.y) * 0.22 * step + shakeY;
-  camera.position.z = desiredCamZ;
+  if (camCfg.mode === 'cockpit') {
+    carGroup.updateMatrixWorld(true);
+    _cockpitCamPos.set(-0.42 + shakeX * 0.25, 1.48 + shakeY * 0.25, -0.02);
+    _cockpitCamLook.set(-0.42, 1.24, -36);
+    carGroup.localToWorld(_cockpitCamPos);
+    carGroup.localToWorld(_cockpitCamLook);
+    camera.position.copy(_cockpitCamPos);
+    camera.lookAt(_cockpitCamLook);
+  } else if (camCfg.mode === 'bonnet') {
+    carGroup.updateMatrixWorld(true);
+    _cockpitCamPos.set(shakeX * 0.25, 1.36 + shakeY * 0.25, -1.24);
+    _cockpitCamLook.set(0, 1.02, -40);
+    carGroup.localToWorld(_cockpitCamPos);
+    carGroup.localToWorld(_cockpitCamLook);
+    camera.position.copy(_cockpitCamPos);
+    camera.lookAt(_cockpitCamLook);
+  } else {
+    const camDist = camCfg.dist - (nitroPressed ? 0.85 : 0);
+    const desiredCamX = f0.x + playerLaneX - Math.sin(f0.yaw) * camDist;
+    const desiredCamY = f0.y + playerRelY * 0.72 + camCfg.height - Math.sin(f0.pitch) * camDist * 0.6;
+    const desiredCamZ = Math.cos(f0.yaw) * camDist;
 
-  const fLook = getRoadFrame(roadDistance, -camCfg.lookAhead);
-  camera.lookAt(
-    fLook.x + playerLaneX * (camViewIdx >= 2 ? 0.9 : 0.5),
-    fLook.y + 1.2 + playerRelY * 0.4,
-    -camCfg.lookAhead
-  );
+    camera.position.x += (desiredCamX - camera.position.x) * 0.16 * step + shakeX;
+    camera.position.y += (desiredCamY - camera.position.y) * 0.22 * step + shakeY;
+    camera.position.z = desiredCamZ;
+
+    const fLook = getRoadFrame(roadDistance, -camCfg.lookAhead);
+    camera.lookAt(
+      fLook.x + playerLaneX * 0.5,
+      fLook.y + 1.2 + playerRelY * 0.4,
+      -camCfg.lookAhead
+    );
+  }
 
   speedVignetteUI.style.opacity = nitroPressed ? '0.65' : (speed / nitroMaxSpeed > 0.78 ? '0.28' : '0');
 
@@ -938,16 +980,7 @@ function animate() {
 
   lighting.updateShadowTarget(carGroup.position.x);
 
-  // Real-time 128px CubeCamera reflections (every 6 frames for locked 60 FPS)
-  frameCount++;
-  if (frameCount % 6 === 0) {
-    carGroup.visible = false;
-    cubeCamera.position.set(carGroup.position.x, carGroup.position.y + 1.45, 0);
-    cubeCamera.update(renderer, scene);
-    carGroup.visible = true;
-  }
-
-  composer.render();
+  renderFrame();
 }
 
 window.addEventListener('resize', resize);

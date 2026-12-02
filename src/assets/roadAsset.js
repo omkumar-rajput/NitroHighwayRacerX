@@ -84,12 +84,8 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
   const leftCurbGeo = createCurbRibbon();
   const rightCurbGeo = createCurbRibbon();
 
-  // Curve-aligned center dashed lane markers & reflective cat's-eye studs
-  const laneMarkers = [];
-  const roadStuds = [];
-  const markerGeo = new THREE.BoxGeometry(0.36, 0.04, 7.2);
+  // Curve-aligned center dashed lane markers & reflective cat's-eye studs (2 InstancedMesh draw calls!)
   const markerMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45 });
-  const studBodyGeo = new THREE.BoxGeometry(0.24, 0.06, 0.28);
   const studMat = new THREE.MeshStandardMaterial({
     color: 0xfbbf24,
     emissive: 0xf59e0b,
@@ -101,21 +97,27 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
   const MARKER_SPACING = 18;
   const MARKER_TOTAL = MARKER_COUNT * MARKER_SPACING;
 
-  for (let i = 0; i < MARKER_COUNT; i++) {
-    const z = 54 - i * MARKER_SPACING;
-    const marker = new THREE.Mesh(markerGeo, markerMat);
-    marker.userData = { z };
-    marker.receiveShadow = true;
-    scene.add(marker);
-    laneMarkers.push(marker);
+  const markerInstanced = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.36, 0.04, 7.2),
+    markerMat,
+    MARKER_COUNT
+  );
+  markerInstanced.frustumCulled = false;
+  scene.add(markerInstanced);
 
-    for (const sx of [-7.0, 0, 7.0]) {
-      const stud = new THREE.Mesh(studBodyGeo, studMat);
-      stud.userData = { z: z + 9, laneX: sx };
-      scene.add(stud);
-      roadStuds.push(stud);
-    }
+  const studInstanced = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.24, 0.06, 0.28),
+    studMat,
+    MARKER_COUNT * 3
+  );
+  studInstanced.frustumCulled = false;
+  scene.add(studInstanced);
+
+  const markerZs = [];
+  for (let i = 0; i < MARKER_COUNT; i++) {
+    markerZs.push(54 - i * MARKER_SPACING);
   }
+  const dummy = new THREE.Object3D();
 
   // Overhead Steel Truss Highway Gantries
   const gantries = [];
@@ -269,24 +271,35 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
     leftCurbGeo.attributes.uv.needsUpdate = true;
     rightCurbGeo.attributes.position.needsUpdate = true;
     rightCurbGeo.attributes.uv.needsUpdate = true;
-    leftCurbGeo.computeVertexNormals();
-    rightCurbGeo.computeVertexNormals();
-
-    for (const m of laneMarkers) {
-      m.userData.z += worldAdvance;
-      if (m.userData.z > 60) m.userData.z -= MARKER_TOTAL;
-      const f = getRoadFrame(roadDistance, m.userData.z);
-      m.position.set(f.x, f.y + 0.025, m.userData.z);
-      m.rotation.set(f.pitch, f.yaw, -f.bank);
+    if (!leftCurbGeo.attributes.normal) {
+      leftCurbGeo.computeVertexNormals();
+      rightCurbGeo.computeVertexNormals();
     }
 
-    for (const st of roadStuds) {
-      st.userData.z += worldAdvance;
-      if (st.userData.z > 60) st.userData.z -= MARKER_TOTAL;
-      const f = getRoadFrame(roadDistance, st.userData.z);
-      st.position.set(f.x + st.userData.laneX, f.y + 0.03 - st.userData.laneX * f.bank, st.userData.z);
-      st.rotation.set(f.pitch, f.yaw, -f.bank);
+    let studIdx = 0;
+    for (let i = 0; i < MARKER_COUNT; i++) {
+      markerZs[i] += worldAdvance;
+      if (markerZs[i] > 60) markerZs[i] -= MARKER_TOTAL;
+
+      const mz = markerZs[i];
+      const f = getRoadFrame(roadDistance, mz);
+      dummy.position.set(f.x, f.y + 0.025, mz);
+      dummy.rotation.set(f.pitch, f.yaw, -f.bank);
+      dummy.updateMatrix();
+      markerInstanced.setMatrixAt(i, dummy.matrix);
+
+      const sz = mz + 9;
+      const fs = getRoadFrame(roadDistance, sz);
+      for (const sx of [-7.0, 0, 7.0]) {
+        dummy.position.set(fs.x + sx, fs.y + 0.03 - sx * fs.bank, sz);
+        dummy.rotation.set(fs.pitch, fs.yaw, -fs.bank);
+        dummy.updateMatrix();
+        studInstanced.setMatrixAt(studIdx++, dummy.matrix);
+      }
     }
+
+    markerInstanced.instanceMatrix.needsUpdate = true;
+    studInstanced.instanceMatrix.needsUpdate = true;
 
     const totalGantrySpan = signConfigs.length * GANTRY_SPACING;
     for (const g of gantries) {

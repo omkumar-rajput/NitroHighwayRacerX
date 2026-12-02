@@ -51,8 +51,8 @@ Press **`T`** anytime while driving to seamlessly switch atmospheric scattering,
 ## Key Features
 
 ### Real-Time 3D Graphics & Post-Processing
-- **Post-Processing Pipeline (`EffectComposer`)**: `RenderPass`, `UnrealBloomPass` (LED taillights, cat's-eye road studs, Nitro plasma flames, streetlights), and `OutputPass` with `ACESFilmicToneMapping`.
-- **Real-Time Reflections (`CubeCamera` + `PMREMGenerator`)**: Physical `Sky` shader baked into `scene.environment` plus live cubemap updates reflected across clearcoat car paint and tinted glass.
+- **120Hz-Ready Rendering & Optional Bloom (`B`)**: Direct hardware-accelerated `WebGLRenderer` with `ACESFilmicToneMapping`, instanced road markers & guardrail geometry, and on-demand `EffectComposer` + `UnrealBloomPass` toggled via `B`.
+- **Real-Time Reflections (`PMREMGenerator` + Physical `Sky`)**: Physical `Sky` shader baked into `scene.environment` and reflected across clearcoat car paint, windshield glass, and wet asphalt.
 - **Procedural PBR Material Suite**: `1024x1024` / `512x512` Albedo, Sobel Normal, and Roughness maps generated in memory for asphalt tarmac (with tire-track polish & tar cracks), mountain terrain, 2x2 twill carbon fiber, concrete, and furrowed tree bark.
 
 ### Fully 3D Highway, Ramps & Drifting Physics
@@ -90,8 +90,9 @@ Press **`T`** anytime while driving to seamlessly switch atmospheric scattering,
 | **`A`** / **`D`** or **`←`** / **`→`** | Steer Left / Right |
 | **`Shift`** + Steer | Power Drift (builds Drift Combo &amp; refills Nitro) |
 | **`Space`** | Nitro Boost (345 km/h max + plasma flames) |
-| **`C`** | Cycle Camera (`Chase`, `Far Chase`, `Hood`, `Bumper`) |
+| **`C`** | Cycle Camera (`Chase`, `Far Chase`, `Driver`, `Bonnet`) |
 | **`T`** | Cycle Sky / Weather (`Clear Day`, `Golden Sunset`, `Midnight Neon`, `Rainstorm`) |
+| **`B`** | Toggle Post-FX Bloom (`120Hz Direct Render` / `Bloom ON`) |
 | **`H`** | Car Horn |
 | **`M`** | Mute / Unmute Audio |
 | **`Q`** | Pause / Resume |
@@ -108,7 +109,7 @@ flowchart TD
     Main --> Textures["src/textures/"]
     Main --> Assets["src/assets/"]
 
-    Core --> Renderer["renderer.js (EffectComposer + Bloom + CubeCamera)"]
+    Core --> Renderer["renderer.js (120Hz Direct Render + Optional Bloom)"]
     Core --> Lighting["lighting.js (Physical Sky + PMREM + Shadows)"]
     Core --> Spline["roadSpline.js (3D Curves, Hills & Banking)"]
     Core --> Audio["audio.js (MP3s + 3D Spatial Web Audio)"]

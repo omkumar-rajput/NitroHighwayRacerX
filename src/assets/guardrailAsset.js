@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import { getRoadFrame } from '../core/roadSpline.js';
 
+const SLICE_COUNT = 150;
+const SLICE_STEP = 20; // covers +60 to -2940m
+
 /**
- * Curve-aligned galvanized steel W-beam highway guardrails with I-beam posts,
- * offset spacer blocks, and retroreflective orange tabs.
+ * 120Hz-optimized curved W-beam highway guardrails using continuous 3D ribbon geometry
+ * + InstancedMesh I-beam posts and retroreflectors (4 draw calls total).
  */
 export function createGuardrailAsset(scene) {
   const steelMat = new THREE.MeshStandardMaterial({
@@ -19,66 +22,127 @@ export function createGuardrailAsset(scene) {
   const reflectorMat = new THREE.MeshStandardMaterial({
     color: 0xf97316,
     emissive: 0xea580c,
-    emissiveIntensity: 1.4,
+    emissiveIntensity: 1.5,
     roughness: 0.2,
   });
 
-  const SEG_LEN = 20;
-  const SEG_COUNT = 150;
-  const TOTAL_SPAN = SEG_LEN * SEG_COUNT;
+  const rows = SLICE_COUNT + 1;
 
-  const upperRibGeo = new THREE.BoxGeometry(0.14, 0.15, SEG_LEN + 0.35);
-  const lowerRibGeo = new THREE.BoxGeometry(0.14, 0.15, SEG_LEN + 0.35);
-  const postGeo = new THREE.BoxGeometry(0.18, 1.0, 0.18);
-  const spacerGeo = new THREE.BoxGeometry(0.22, 0.28, 0.22);
-  const reflectorGeo = new THREE.BoxGeometry(0.08, 0.12, 0.22);
-
-  const segments = [];
-
-  for (let i = 0; i < SEG_COUNT; i++) {
-    const z = 48 - i * SEG_LEN;
-    for (const side of [-14.7, 14.7]) {
-      const group = new THREE.Group();
-      const inward = side < 0 ? 1 : -1;
-
-      const topRail = new THREE.Mesh(upperRibGeo, steelMat);
-      topRail.position.set(inward * 0.16, 0.82, 0);
-      topRail.receiveShadow = true;
-      group.add(topRail);
-
-      const botRail = new THREE.Mesh(lowerRibGeo, steelMat);
-      botRail.position.set(inward * 0.16, 0.62, 0);
-      botRail.receiveShadow = true;
-      group.add(botRail);
-
-      const post = new THREE.Mesh(postGeo, postMat);
-      post.position.set(0, 0.5, 0);
-      group.add(post);
-
-      const spacer = new THREE.Mesh(spacerGeo, postMat);
-      spacer.position.set(inward * 0.08, 0.72, 0);
-      group.add(spacer);
-
-      const refl = new THREE.Mesh(reflectorGeo, reflectorMat);
-      refl.position.set(inward * 0.24, 0.88, 0);
-      group.add(refl);
-
-      group.userData = { side, z };
-      scene.add(group);
-      segments.push(group);
+  function createBeamRibbon(sideSign) {
+    const geo = new THREE.BufferGeometry();
+    const pos = new Float32Array(rows * 2 * 3);
+    const norm = new Float32Array(rows * 2 * 3);
+    const nx = sideSign < 0 ? 0.92 : -0.92;
+    const ny = 0.38;
+    for (let i = 0; i < rows * 2; i++) {
+      norm[i * 3] = nx;
+      norm[i * 3 + 1] = ny;
+      norm[i * 3 + 2] = 0;
     }
+    const idx = [];
+    for (let i = 0; i < SLICE_COUNT; i++) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      idx.push(a, b, c, b, d, c);
+    }
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+    geo.setIndex(idx);
+    const mat = steelMat.clone();
+    mat.side = THREE.DoubleSide;
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    return geo;
+  }
+
+  const leftBeamGeo = createBeamRibbon(-1);
+  const rightBeamGeo = createBeamRibbon(1);
+
+  // Instanced I-beam posts & orange retroreflectors (150 pairs = 300 instances in 2 draw calls!)
+  const POST_COUNT = 150;
+  const POST_SPACING = 20;
+  const TOTAL_SPAN = POST_COUNT * POST_SPACING;
+
+  const postInstanced = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.18, 1.0, 0.18),
+    postMat,
+    POST_COUNT * 2
+  );
+  postInstanced.frustumCulled = false;
+  scene.add(postInstanced);
+
+  const reflInstanced = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.08, 0.12, 0.24),
+    reflectorMat,
+    POST_COUNT * 2
+  );
+  reflInstanced.frustumCulled = false;
+  scene.add(reflInstanced);
+
+  const postZs = [];
+  for (let i = 0; i < POST_COUNT; i++) {
+    postZs.push(48 - i * POST_SPACING);
+  }
+
+  const dummy = new THREE.Object3D();
+
+  function updateBeam(geo, sideSign, i, z, f) {
+    const pos = geo.attributes.position.array;
+    const base = i * 6;
+    const x = f.x + sideSign * 14.55;
+    const yBase = f.y - sideSign * 14.55 * f.bank;
+    pos[base] = x;
+    pos[base + 1] = yBase + 0.52;
+    pos[base + 2] = z;
+    pos[base + 3] = x;
+    pos[base + 4] = yBase + 0.92;
+    pos[base + 5] = z;
   }
 
   function update(roadDistance, worldAdvance) {
-    for (const seg of segments) {
-      seg.userData.z += worldAdvance;
-      if (seg.userData.z > 60) {
-        seg.userData.z -= TOTAL_SPAN;
-      }
-      const f = getRoadFrame(roadDistance, seg.userData.z);
-      seg.position.set(f.x + seg.userData.side, f.y - seg.userData.side * f.bank, seg.userData.z);
-      seg.rotation.set(f.pitch, f.yaw, -f.bank);
+    const snapZ = roadDistance % SLICE_STEP;
+
+    for (let i = 0; i <= SLICE_COUNT; i++) {
+      const z = 60 + snapZ - i * SLICE_STEP;
+      const f = getRoadFrame(roadDistance, z);
+      updateBeam(leftBeamGeo, -1, i, z, f);
+      updateBeam(rightBeamGeo, 1, i, z, f);
     }
+
+    leftBeamGeo.attributes.position.needsUpdate = true;
+    rightBeamGeo.attributes.position.needsUpdate = true;
+
+    let idx = 0;
+    for (let i = 0; i < POST_COUNT; i++) {
+      postZs[i] += worldAdvance;
+      if (postZs[i] > 60) postZs[i] -= TOTAL_SPAN;
+
+      const z = postZs[i];
+      const f = getRoadFrame(roadDistance, z);
+
+      for (const side of [-14.7, 14.7]) {
+        const inward = side < 0 ? 1 : -1;
+        const yBase = f.y - side * f.bank;
+
+        dummy.position.set(f.x + side, yBase + 0.5, z);
+        dummy.rotation.set(f.pitch, f.yaw, -f.bank);
+        dummy.updateMatrix();
+        postInstanced.setMatrixAt(idx, dummy.matrix);
+
+        dummy.position.set(f.x + side + inward * 0.22, yBase + 0.88, z);
+        dummy.updateMatrix();
+        reflInstanced.setMatrixAt(idx, dummy.matrix);
+
+        idx++;
+      }
+    }
+
+    postInstanced.instanceMatrix.needsUpdate = true;
+    reflInstanced.instanceMatrix.needsUpdate = true;
   }
 
   return { update };

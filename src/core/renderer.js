@@ -5,8 +5,10 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 /**
- * Configures high-fidelity WebGLRenderer, ACESFilmic post-processing pipeline,
- * and a 256px real-time CubeCamera for HDR vehicle paint/glass reflections.
+ * 120Hz-optimized WebGLRenderer pipeline:
+ * - Renders directly via native ACESFilmic WebGLRenderer by default for buttery 120 FPS
+ * - Optional post-processing Bloom toggle (`B` key) via EffectComposer
+ * - Uses PMREM HDR sky environment map (zero 6-face CubeCamera frame spikes)
  */
 export function createRenderPipeline(scene, camera) {
   const renderer = new THREE.WebGLRenderer({
@@ -14,7 +16,7 @@ export function createRenderPipeline(scene, camera) {
     powerPreference: 'high-performance',
   });
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.25));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -27,20 +29,27 @@ export function createRenderPipeline(scene, camera) {
 
   const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(window.innerWidth, window.innerHeight),
-    0.28,
-    0.55,
+    0.26,
+    0.5,
     0.88
   );
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
 
-  // 128px real-time environment reflection cubemap (fast 60 FPS updates)
-  const cubeRenderTarget = new THREE.WebGLCubeRenderTarget(128, {
-    generateMipmaps: true,
-    minFilter: THREE.LinearMipmapLinearFilter,
-  });
-  const cubeCamera = new THREE.CubeCamera(1.2, 2200, cubeRenderTarget);
-  scene.add(cubeCamera);
+  let bloomEnabled = false;
+
+  function renderFrame() {
+    if (bloomEnabled) {
+      composer.render();
+    } else {
+      renderer.render(scene, camera);
+    }
+  }
+
+  function toggleBloom() {
+    bloomEnabled = !bloomEnabled;
+    return bloomEnabled;
+  }
 
   function resize() {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -53,8 +62,8 @@ export function createRenderPipeline(scene, camera) {
     renderer,
     composer,
     bloomPass,
-    cubeRenderTarget,
-    cubeCamera,
+    renderFrame,
+    toggleBloom,
     resize,
   };
 }

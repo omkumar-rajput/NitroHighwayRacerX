@@ -238,13 +238,55 @@ export function createRampAsset(scene) {
     }
   }
 
+  function sampleRampSurface(playerLaneX, sampleZ, playerRelY) {
+    let bestY = 0;
+    let bestRamp = null;
+
+    for (const c of challenges) {
+      if (c.kind !== 'launch' && c.kind !== 'mega') continue;
+      if (Math.abs(playerLaneX - c.laneX) > c.halfWidth + 0.85) continue;
+
+      // Local Z relative to ramp center: entry lip at +halfLen, launch lip at -halfLen
+      const relZ = sampleZ - c.z;
+      if (relZ <= c.halfLen && relZ >= -c.halfLen) {
+        // t = 0 at entry (+halfLen), t = 1 at launch (-halfLen)
+        const t = (c.halfLen - relZ) / (2 * c.halfLen);
+        const surfaceY = t * c.height + 0.05;
+        if (playerRelY <= surfaceY + 1.4 && surfaceY > bestY) {
+          bestY = surfaceY;
+          bestRamp = c;
+        }
+      }
+    }
+
+    return { y: bestY, ramp: bestRamp };
+  }
+
   /**
-   * Evaluates ramp slope height, turbo boost pad triggers, and hazard collisions at player z = 0.
+   * 2-Axle ramp sampling (front wheels z=-1.85, rear wheels z=+1.85) so the nose
+   * climbs smoothly onto the ramp with zero clipping, plus boost pads & hazards.
    */
   function evaluatePlayerInteraction(playerLaneX, playerRelY) {
+    const front = sampleRampSurface(playerLaneX, -1.85, playerRelY);
+    const rear = sampleRampSurface(playerLaneX, 1.85, playerRelY);
+
     let groundHeight = 0;
     let rampSlope = 0;
-    let onRamp = null;
+    let onRamp = front.ramp || rear.ramp;
+
+    if (front.ramp && rear.ramp) {
+      groundHeight = (front.y + rear.y) * 0.5;
+      rampSlope = Math.atan2(front.y - rear.y, 3.7);
+    } else if (front.ramp) {
+      // Front axle climbing entry lip while rear is still on flat road
+      groundHeight = front.y * 0.5;
+      rampSlope = Math.atan2(front.y, 3.7);
+    } else if (rear.ramp) {
+      // Front axle just cleared launch lip — keep support until launch triggers!
+      groundHeight = rear.y;
+      rampSlope = Math.atan2(rear.ramp.height, rear.ramp.halfLen * 2);
+    }
+
     let boostTriggered = false;
     let hazardHit = false;
 
@@ -252,31 +294,19 @@ export function createRampAsset(scene) {
       if (Math.abs(c.z) > c.halfLen + 3.0) continue;
       if (Math.abs(playerLaneX - c.laneX) > c.halfWidth + 0.9) continue;
 
-      if (c.kind === 'launch' || c.kind === 'mega') {
-        // t = 0 at entry lip (c.z = -halfLen), t = 1 at launch tip (c.z = +halfLen)
-        if (c.z >= -c.halfLen - 1.5 && c.z <= c.halfLen + 0.4) {
-          const t = Math.max(0, Math.min(1, (c.halfLen + c.z) / (2 * c.halfLen)));
-          const rampY = t * c.height;
-          if (playerRelY <= rampY + 0.9) {
-            groundHeight = Math.max(groundHeight, rampY);
-            rampSlope = Math.atan2(c.height, c.halfLen * 2);
-            onRamp = c;
-          }
-        }
-      } else if (c.kind === 'boost') {
+      if (c.kind === 'boost') {
         if (!c.triggered && Math.abs(c.z) < c.halfLen && playerRelY < 0.7) {
           c.triggered = true;
           boostTriggered = true;
         }
       } else if (c.kind === 'hazard') {
-        // Player can jump cleanly over roadworks if airborne above 1.25m!
         if (Math.abs(c.z) < 2.2 && Math.abs(playerLaneX - c.laneX) < 2.35 && playerRelY < 1.25) {
           hazardHit = true;
         }
       }
     }
 
-    return { groundHeight, rampSlope, onRamp, boostTriggered, hazardHit };
+    return { groundHeight, rampSlope, onRamp, frontOnRamp: !!front.ramp, rearOnRamp: !!rear.ramp, boostTriggered, hazardHit };
   }
 
   function getClearLaneForTraffic(laneX, z) {

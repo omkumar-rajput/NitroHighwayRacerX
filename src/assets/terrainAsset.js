@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { getRoadFrame } from '../core/roadSpline.js';
 
-const SLICE_COUNT = 100;
-const SLICE_STEP = 30; // covers +60 to -2940m
+const SLICE_COUNT = 75;
+const SLICE_STEP = 40; // covers +60 to -2940m
 
 // Non-uniform lateral offsets from road edge (14.4m out to 880m) for crisp roadside detail
 const LATERAL_STEPS = [
@@ -134,7 +134,7 @@ export function createTerrainAsset(scene, terrainTextures) {
     side.geo.attributes.position.needsUpdate = true;
     side.geo.attributes.color.needsUpdate = true;
     side.geo.attributes.uv.needsUpdate = true;
-    if (frameSkip % 6 === 0) {
+    if (frameSkip % 12 === 0) {
       side.geo.computeVertexNormals();
     }
   }
