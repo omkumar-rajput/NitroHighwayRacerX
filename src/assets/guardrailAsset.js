@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { getRoadFrame } from '../core/roadSpline.js';
 import { ROAD_HALF_WIDTH } from '../config/cars.js';
 
-const SLICE_COUNT = 150;
-const SLICE_STEP = 20; // covers +60 to -2940m
+const SLICE_COUNT = 162;
+const SLICE_STEP = 20; // covers +280 to -2960m (no empty horizon behind garage camera)
+const START_Z = 280;
 const RAIL_X = ROAD_HALF_WIDTH + 0.55;
 const POST_X = ROAD_HALF_WIDTH + 0.7;
 
@@ -66,7 +67,7 @@ export function createGuardrailAsset(scene) {
   const rightBeamGeo = createBeamRibbon(1);
 
   // Instanced I-beam posts & orange retroreflectors (150 pairs = 300 instances in 2 draw calls!)
-  const POST_COUNT = 150;
+  const POST_COUNT = 162;
   const POST_SPACING = 20;
   const TOTAL_SPAN = POST_COUNT * POST_SPACING;
 
@@ -88,7 +89,7 @@ export function createGuardrailAsset(scene) {
 
   const postZs = [];
   for (let i = 0; i < POST_COUNT; i++) {
-    postZs.push(48 - i * POST_SPACING);
+    postZs.push(START_Z - 12 - i * POST_SPACING);
   }
 
   const dummy = new THREE.Object3D();
@@ -110,7 +111,7 @@ export function createGuardrailAsset(scene) {
     const snapZ = roadDistance % SLICE_STEP;
 
     for (let i = 0; i <= SLICE_COUNT; i++) {
-      const z = 60 + snapZ - i * SLICE_STEP;
+      const z = START_Z + snapZ - i * SLICE_STEP;
       const f = getRoadFrame(roadDistance, z);
       updateBeam(leftBeamGeo, -1, i, z, f);
       updateBeam(rightBeamGeo, 1, i, z, f);
@@ -122,7 +123,7 @@ export function createGuardrailAsset(scene) {
     let idx = 0;
     for (let i = 0; i < POST_COUNT; i++) {
       postZs[i] += worldAdvance;
-      if (postZs[i] > 60) postZs[i] -= TOTAL_SPAN;
+      if (postZs[i] > START_Z) postZs[i] -= TOTAL_SPAN;
 
       const z = postZs[i];
       const f = getRoadFrame(roadDistance, z);

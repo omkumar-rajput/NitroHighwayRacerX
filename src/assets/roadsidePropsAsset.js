@@ -195,7 +195,7 @@ export function createRoadsidePropsAsset(scene) {
 
     for (const b of billboards) {
       b.userData.z += worldAdvance;
-      if (b.userData.z > 80) b.userData.z -= TOTAL_BILLBOARD_SPAN;
+      if (b.userData.z > 260) b.userData.z -= TOTAL_BILLBOARD_SPAN;
       const f = getRoadFrame(roadDistance, b.userData.z);
       b.position.set(f.x + b.userData.offsetX, f.y - 0.1, b.userData.z);
       b.rotation.y = f.yaw + b.userData.baseYaw;
@@ -203,7 +203,7 @@ export function createRoadsidePropsAsset(scene) {
 
     for (const r of radarSigns) {
       r.userData.z += worldAdvance;
-      if (r.userData.z > 80) r.userData.z -= RADAR_SPACING * 2;
+      if (r.userData.z > 260) r.userData.z -= RADAR_SPACING * 2;
       const f = getRoadFrame(roadDistance, r.userData.z);
       r.position.set(f.x + r.userData.offsetX, f.y - 0.05, r.userData.z);
       r.rotation.y = f.yaw - 0.18;
@@ -211,7 +211,7 @@ export function createRoadsidePropsAsset(scene) {
 
     for (const rock of rocks) {
       rock.userData.z += worldAdvance;
-      if (rock.userData.z > 80) rock.userData.z -= ROCK_SPAN;
+      if (rock.userData.z > 260) rock.userData.z -= ROCK_SPAN;
       const f = getRoadFrame(roadDistance, rock.userData.z);
       rock.position.set(f.x + rock.userData.offsetX, f.y + rock.userData.baseY, rock.userData.z);
     }

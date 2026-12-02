@@ -3,8 +3,9 @@ import { createHighwaySignTexture } from '../textures/pbrGenerator.js';
 import { getRoadFrame } from '../core/roadSpline.js';
 import { ROAD_HALF_WIDTH } from '../config/cars.js';
 
-const SLICE_COUNT = 165;
-const SLICE_STEP = 18; // spans z = +54 down to z = -2916
+const SLICE_COUNT = 180;
+const SLICE_STEP = 18; // spans z = +270 down to z = -2970 (zero white back-void in Garage!)
+const START_Z = 270;
 const MARKER_LANES = [-9.5, 0, 9.5]; // 3 lane divider strips -> broad 4-lane highway
 
 /**
@@ -95,7 +96,7 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
     roughness: 0.2,
   });
 
-  const MARKER_COUNT = 165;
+  const MARKER_COUNT = 180;
   const MARKER_SPACING = 18;
   const MARKER_TOTAL = MARKER_COUNT * MARKER_SPACING;
 
@@ -117,9 +118,58 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
 
   const markerZs = [];
   for (let i = 0; i < MARKER_COUNT; i++) {
-    markerZs.push(54 - i * MARKER_SPACING);
+    markerZs.push(START_Z - i * MARKER_SPACING);
   }
   const dummy = new THREE.Object3D();
+
+  // Checkered Start / Finish Arch for Closed-Circuit Maps
+  const finishGateGroup = new THREE.Group();
+  const checkerCanvas = document.createElement('canvas');
+  checkerCanvas.width = 512;
+  checkerCanvas.height = 128;
+  const cctx = checkerCanvas.getContext('2d');
+  const sq = 32;
+  for (let y = 0; y < 128; y += sq) {
+    for (let x = 0; x < 512; x += sq) {
+      cctx.fillStyle = ((x / sq + y / sq) % 2 === 0) ? '#ffffff' : '#0f172a';
+      cctx.fillRect(x, y, sq, sq);
+    }
+  }
+  cctx.fillStyle = 'rgba(14, 165, 233, 0.9)';
+  cctx.fillRect(110, 34, 292, 60);
+  cctx.fillStyle = '#ffffff';
+  cctx.font = 'bold 34px Arial, sans-serif';
+  cctx.textAlign = 'center';
+  cctx.fillText('START / FINISH', 256, 76);
+
+  const checkerTex = new THREE.CanvasTexture(checkerCanvas);
+  checkerTex.colorSpace = THREE.SRGBColorSpace;
+  const checkerMat = new THREE.MeshStandardMaterial({
+    map: checkerTex,
+    emissiveMap: checkerTex,
+    emissive: 0xffffff,
+    emissiveIntensity: 0.65,
+    roughness: 0.25,
+  });
+
+  const fgMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.8, roughness: 0.25 });
+  for (const fx of [-(ROAD_HALF_WIDTH + 1.4), ROAD_HALF_WIDTH + 1.4]) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 9.4, 0.9), fgMat);
+    p.position.set(fx, 4.7, 0);
+    p.castShadow = true;
+    finishGateGroup.add(p);
+  }
+  const bannerBox = new THREE.Mesh(new THREE.BoxGeometry((ROAD_HALF_WIDTH + 1.4) * 2, 2.4, 0.7), checkerMat);
+  bannerBox.position.set(0, 8.6, 0);
+  finishGateGroup.add(bannerBox);
+
+  const roadLineStrip = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_HALF_WIDTH * 2, 2.4), checkerMat);
+  roadLineStrip.rotation.x = -Math.PI / 2;
+  roadLineStrip.position.y = 0.045;
+  finishGateGroup.add(roadLineStrip);
+
+  finishGateGroup.visible = false;
+  scene.add(finishGateGroup);
 
   // Overhead Steel Truss Highway Gantries
   const gantries = [];
@@ -220,13 +270,13 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
     }
   }
 
-  function update(roadDistance, worldAdvance, speedRatio, sound) {
+  function update(roadDistance, worldAdvance, speedRatio, sound, closedLapLength = 0) {
     // Anchor slice Z coordinates in integer multiples of SLICE_STEP so the mesh grid
     // stays stable and asphalt texture scrolls continuously via `s`!
     const snapZ = roadDistance % SLICE_STEP;
 
     for (let i = 0; i <= SLICE_COUNT; i++) {
-      const z = 54 + snapZ - i * SLICE_STEP;
+      const z = START_Z + snapZ - i * SLICE_STEP;
       const s = roadDistance - z;
       const frame = getRoadFrame(roadDistance, z);
 
@@ -284,7 +334,7 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
     let studIdx = 0;
     for (let i = 0; i < MARKER_COUNT; i++) {
       markerZs[i] += worldAdvance;
-      if (markerZs[i] > 60) markerZs[i] -= MARKER_TOTAL;
+      if (markerZs[i] > START_Z + 6) markerZs[i] -= MARKER_TOTAL;
 
       const mz = markerZs[i];
       const f = getRoadFrame(roadDistance, mz);
@@ -315,13 +365,28 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
         g.userData.whooshed = true;
         sound.playGantryWhoosh(speedRatio);
       }
-      if (g.userData.z > 80) {
+      if (g.userData.z > 270) {
         g.userData.z -= totalGantrySpan;
         g.userData.whooshed = false;
       }
       const f = getRoadFrame(roadDistance, g.userData.z);
       g.position.set(f.x, f.y, g.userData.z);
       g.rotation.set(0, f.yaw, 0);
+    }
+
+    if (closedLapLength > 0) {
+      const progress = ((roadDistance % closedLapLength) + closedLapLength) % closedLapLength;
+      let gateZ = -(closedLapLength - progress);
+      if (progress < 160) gateZ = progress;
+      const visible = gateZ <= 240 && gateZ >= -2400;
+      finishGateGroup.visible = visible;
+      if (visible) {
+        const fg = getRoadFrame(roadDistance, gateZ);
+        finishGateGroup.position.set(fg.x, fg.y, gateZ);
+        finishGateGroup.rotation.set(fg.pitch, fg.yaw, -fg.bank);
+      }
+    } else {
+      finishGateGroup.visible = false;
     }
   }
 

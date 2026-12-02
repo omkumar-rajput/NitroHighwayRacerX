@@ -81,7 +81,7 @@ export function createStreetlightAsset(scene, concretePBR) {
         pole.userData.whooshed = true;
         sound.playRoadsideWhoosh(pole.userData.side < 0 ? -0.75 : 0.75, speedRatio * 0.8);
       }
-      if (pole.userData.z > 80) {
+      if (pole.userData.z > 280) {
         pole.userData.z -= TOTAL_SPAN;
         pole.userData.whooshed = false;
       }

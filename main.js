@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { createRenderPipeline } from './src/core/renderer.js';
 import { createLightingSystem, ENVIRONMENT_MODES } from './src/core/lighting.js';
 import { SoundEngine } from './src/core/audio.js';
-import { getRoadFrame } from './src/core/roadSpline.js';
+import { getRoadFrame, setActiveTrack, getActiveTrack } from './src/core/roadSpline.js';
 import { MultiplayerClient } from './src/core/multiplayer.js';
 import {
   CAR_ROSTER,
@@ -13,6 +13,7 @@ import {
   TRAFFIC_CORRIDORS,
   BASE_SPEED_KMH_UNIT,
 } from './src/config/cars.js';
+import { TRACK_MAPS, getTrackById } from './src/config/tracks.js';
 
 import {
   createAsphaltPBR,
@@ -35,7 +36,9 @@ import { createBirdAsset } from './src/assets/birdAsset.js';
 import { createScenicSkyAsset } from './src/assets/scenicSkyAsset.js';
 import { createHelicopterAsset } from './src/assets/helicopterAsset.js';
 import { createRoadsidePropsAsset } from './src/assets/roadsidePropsAsset.js';
+import { createMountainDecorAsset } from './src/assets/mountainDecorAsset.js';
 import { createRampAsset } from './src/assets/rampAsset.js';
+import { createRiderAsset } from './src/assets/riderAsset.js';
 import { createPlayerSupercarAsset } from './src/assets/playerSupercarAsset.js';
 import { createTrafficVehicle } from './src/assets/trafficAssets.js';
 
@@ -43,7 +46,7 @@ import { createTrafficVehicle } from './src/assets/trafficAssets.js';
 // SCENE, CAMERA & RENDER PIPELINE
 // ======================
 const scene = new THREE.Scene();
-scene.fog = new THREE.FogExp2(0x6fa8dc, 0.00054);
+scene.fog = new THREE.FogExp2(0x6fa8dc, 0.00056);
 
 const camera = new THREE.PerspectiveCamera(
   72,
@@ -68,6 +71,12 @@ const sound = new SoundEngine(camera);
 // DOM ELEMENTS
 // ======================
 const hudUI = document.getElementById('hud');
+const minimapCardUI = document.getElementById('minimapCard');
+const minimapTrackNameUI = document.getElementById('minimapTrackName');
+const lapBadgeUI = document.getElementById('lapBadge');
+const minimapCanvas = document.getElementById('minimapCanvas');
+const minimapCtx = minimapCanvas.getContext('2d');
+
 const speedometerUI = document.getElementById('speedometer');
 const controlsHintUI = document.getElementById('controlsHint');
 const speedUI = document.getElementById('speed');
@@ -82,8 +91,10 @@ const carMiniLabelUI = document.getElementById('carMiniLabel');
 const nitroBarUI = document.getElementById('nitroBar');
 const timeBadgeUI = document.getElementById('timeBadge');
 const camBadgeUI = document.getElementById('camBadge');
+const livesBadgeUI = document.getElementById('livesBadge');
 const soundBadgeUI = document.getElementById('soundBadge');
 const speedVignetteUI = document.getElementById('speedVignette');
+const crashFlashUI = document.getElementById('crashFlash');
 const stuntBannerUI = document.getElementById('stuntBanner');
 const countdownUI = document.getElementById('countdownOverlay');
 const warningUI = document.getElementById('warning');
@@ -96,16 +107,21 @@ const restartRaceBtn = document.getElementById('restartRaceBtn');
 const backToGarageBtn = document.getElementById('backToGarageBtn');
 const pauseGarageBtn = document.getElementById('pauseGarageBtn');
 
-// Lobby & Garage Elements
+// Garage & Side Docks
 const lobbyOverlayUI = document.getElementById('lobbyOverlay');
+const mapStripUI = document.getElementById('mapStrip');
 const tabSoloBtn = document.getElementById('tabSolo');
 const tabMultiBtn = document.getElementById('tabMulti');
 const soloPanelUI = document.getElementById('soloPanel');
 const multiPanelUI = document.getElementById('multiPanel');
+const soloMapDescUI = document.getElementById('soloMapDesc');
 const carListUI = document.getElementById('carList');
+const btnGenderMale = document.getElementById('btnGenderMale');
+const btnGenderFemale = document.getElementById('btnGenderFemale');
 const specCarNameUI = document.getElementById('specCarName');
 const specCarClassUI = document.getElementById('specCarClass');
 const specBoostMaxUI = document.getElementById('specBoostMax');
+const specEngineSoundUI = document.getElementById('specEngineSound');
 const specTaglineUI = document.getElementById('specTagline');
 const barTopSpeedUI = document.getElementById('barTopSpeed');
 const barBoostSpeedUI = document.getElementById('barBoostSpeed');
@@ -119,7 +135,6 @@ const startSoloBtn = document.getElementById('startSoloBtn');
 
 // Multiplayer UI
 const mpNameInput = document.getElementById('mpNameInput');
-const mpDistanceSelect = document.getElementById('mpDistanceSelect');
 const mpHostBtn = document.getElementById('mpHostBtn');
 const mpHostCodeWrap = document.getElementById('mpHostCodeWrap');
 const mpHostCodeUI = document.getElementById('mpHostCode');
@@ -127,19 +142,19 @@ const mpCopyLinkBtn = document.getElementById('mpCopyLinkBtn');
 const mpJoinInput = document.getElementById('mpJoinInput');
 const mpJoinBtn = document.getElementById('mpJoinBtn');
 const mpStatusUI = document.getElementById('mpStatus');
+const mpPlayerCountBadgeUI = document.getElementById('mpPlayerCountBadge');
+const mpRosterListUI = document.getElementById('mpRosterList');
 const startMultiBtn = document.getElementById('startMultiBtn');
+const customDistWrapUI = document.getElementById('customDistWrap');
+const mpCustomKmInput = document.getElementById('mpCustomKmInput');
+const distTabBtns = document.querySelectorAll('.dist-tab');
 
-// Versus HUD
+// Versus HUD & Remote Tags
 const versusHudUI = document.getElementById('versusHud');
-const vsYourNameUI = document.getElementById('vsYourName');
-const vsYourDistUI = document.getElementById('vsYourDist');
-const vsRivalNameUI = document.getElementById('vsRivalName');
-const vsRivalDistUI = document.getElementById('vsRivalDist');
-const vsGapUI = document.getElementById('vsGap');
-const vsTargetUI = document.getElementById('vsTarget');
-const vsMarkerYouUI = document.getElementById('vsMarkerYou');
-const vsMarkerRivalUI = document.getElementById('vsMarkerRival');
-const rivalTagUI = document.getElementById('rivalTag');
+const vsModeTitleUI = document.getElementById('vsModeTitle');
+const vsPositionBadgeUI = document.getElementById('vsPositionBadge');
+const vsStandingsListUI = document.getElementById('vsStandingsList');
+const remoteTagsContainer = document.getElementById('remoteTagsContainer');
 
 let bestScore = Number(localStorage.getItem('highScore')) || 0;
 bestScoreUI.innerText = 'Best : ' + bestScore;
@@ -174,9 +189,13 @@ const birdAsset = createBirdAsset(scene);
 const scenicSkyAsset = createScenicSkyAsset(scene);
 const helicopterAsset = createHelicopterAsset(scene, null);
 const roadsidePropsAsset = createRoadsidePropsAsset(scene);
+const mountainDecorAsset = createMountainDecorAsset(scene, glowTexture);
 const rampAsset = createRampAsset(scene);
+const riderAsset = createRiderAsset(scene);
 
-let selectedCar = CAR_ROSTER[3]; // default Nitro X-GT, selectable among all 5 in lobby
+let selectedCar = CAR_ROSTER[3];
+let selectedTrack = TRACK_MAPS[0];
+let riderGender = 'male';
 
 const playerCar = createPlayerSupercarAsset(null, carbonPBR, glowTexture, selectedCar, false);
 const {
@@ -184,6 +203,8 @@ const {
   bodySuspGroup,
   roofGroup,
   steeringWheelGroup,
+  seatedDriverGroup,
+  shieldMesh,
   spinWheels,
   frontSteerPivots,
   tailLightMat,
@@ -192,15 +213,73 @@ const {
 carGroup.rotation.order = 'YXZ';
 scene.add(carGroup);
 
-// Rival car for 1v1 Multiplayer Mode
-const rivalCar = createPlayerSupercarAsset(null, carbonPBR, glowTexture, CAR_ROSTER[0], true);
-rivalCar.carGroup.rotation.order = 'YXZ';
-rivalCar.carGroup.visible = false;
-scene.add(rivalCar.carGroup);
+// Dynamic Multi-Friend Remote Racers Map<playerId, { carAsset, tagEl, state }>
+const remoteRacers = new Map();
+const RIVAL_COLORS = ['#fb923c', '#34d399', '#f472b6', '#a78bfa', '#facc15', '#f87171', '#2dd4bf'];
+
+function getOrCreateRemoteRacer(playerId, info) {
+  let entry = remoteRacers.get(playerId);
+  const cfg = getCarById(info?.carId || 'apex-rs');
+  if (!entry) {
+    const carAsset = createPlayerSupercarAsset(null, carbonPBR, glowTexture, cfg, true);
+    carAsset.carGroup.rotation.order = 'YXZ';
+    carAsset.carGroup.visible = false;
+    scene.add(carAsset.carGroup);
+
+    const tagEl = document.createElement('div');
+    tagEl.className = 'player-tag';
+    tagEl.style.display = 'none';
+    const badgeColor = RIVAL_COLORS[remoteRacers.size % RIVAL_COLORS.length];
+    tagEl.style.borderColor = badgeColor;
+    remoteTagsContainer.appendChild(tagEl);
+
+    entry = {
+      id: playerId,
+      name: info?.name || 'Friend',
+      carId: cfg.id,
+      dotColor: badgeColor,
+      carAsset,
+      tagEl,
+      state: {
+        roadDistance: 0,
+        targetRoadDistance: 0,
+        laneX: 0,
+        targetLaneX: 0,
+        relY: 0,
+        targetRelY: 0,
+        speedKMH: 0,
+        driftAngle: 0,
+        airPitch: 0,
+        nitro: false,
+        braking: false,
+        invuln: false,
+        finished: false,
+        dnf: false,
+        finishTime: 0,
+      },
+    };
+    remoteRacers.set(playerId, entry);
+  } else {
+    if (info?.name) entry.name = info.name;
+    if (info?.carId && entry.carId !== info.carId) {
+      entry.carId = info.carId;
+      entry.carAsset.applyCarConfig(cfg);
+    }
+  }
+  return entry;
+}
+
+function clearRemoteRacerTagsAndHide() {
+  for (const r of remoteRacers.values()) {
+    r.carAsset.carGroup.visible = false;
+    r.tagEl.style.display = 'none';
+  }
+}
 
 // ======================
-// ANTI-AFK RANDOMIZED 3D TRAFFIC FLEET (SOLO ONLY)
+// DENSE RANDOMIZED 3D TRAFFIC FLEET (44 VEHICLES IN SOLO, ZERO IN MULTIPLAYER)
 // ======================
+const TRAFFIC_COUNT = 44;
 const trafficCars = [];
 
 function isSafeSpawn(candidateX, candidateZ) {
@@ -210,14 +289,14 @@ function isSafeSpawn(candidateX, candidateZ) {
   let nearbyInSlice = 0;
   for (const other of trafficCars) {
     const dz = Math.abs(other.userData.z - candidateZ);
-    if (dz < 36 && Math.abs(other.userData.laneX - candidateX) < 3.8) {
+    if (dz < 28 && Math.abs(other.userData.laneX - candidateX) < 3.5) {
       return false;
     }
-    if (dz < 48) {
+    if (dz < 45) {
       nearbyInSlice++;
     }
   }
-  return nearbyInSlice < 4;
+  return nearbyInSlice < 5;
 }
 
 function pickRandomRoadX(biasNearPlayer = false, playerLaneX = 0) {
@@ -226,16 +305,16 @@ function pickRandomRoadX(biasNearPlayer = false, playerLaneX = 0) {
     return Math.max(-15.5, Math.min(15.5, playerLaneX + jitter));
   }
   const base = TRAFFIC_CORRIDORS[Math.floor(Math.random() * TRAFFIC_CORRIDORS.length)];
-  const jitter = (Math.random() - 0.5) * 1.2;
+  const jitter = (Math.random() - 0.5) * 1.1;
   return Math.max(-15.5, Math.min(15.5, base + jitter));
 }
 
 function resetTrafficPosition(car, minDist, maxDist, playerLaneX = 0, forceNearPlayer = false) {
-  const targetPlayer = forceNearPlayer || Math.random() < 0.4;
+  const targetPlayer = forceNearPlayer || Math.random() < 0.42;
   let chosenX = pickRandomRoadX(targetPlayer, playerLaneX);
   let chosenZ = -minDist - Math.random() * (maxDist - minDist);
 
-  for (let attempt = 0; attempt < 22; attempt++) {
+  for (let attempt = 0; attempt < 24; attempt++) {
     const x = pickRandomRoadX((forceNearPlayer && attempt < 8) || (attempt < 5 && targetPlayer), playerLaneX);
     const z = -minDist - Math.random() * (maxDist - minDist);
     if (isSafeSpawn(x, z)) {
@@ -249,21 +328,21 @@ function resetTrafficPosition(car, minDist, maxDist, playerLaneX = 0, forceNearP
   car.userData.laneX = chosenX;
   car.userData.z = chosenZ;
   car.userData.targetX = chosenX;
-  car.userData.laneTimer = targetPlayer ? 99 : 1.8 + Math.random() * 3.5;
-  car.userData.canWeave = !targetPlayer && car.userData.type !== 'truck' && Math.random() < 0.45;
+  car.userData.laneTimer = targetPlayer ? 99 : 1.5 + Math.random() * 3.0;
+  car.userData.canWeave = !targetPlayer && car.userData.type !== 'truck' && Math.random() < 0.48;
   car.userData.passed = false;
   car.userData.honked = false;
   car.userData.speed =
     car.userData.type === 'truck'
       ? 0.24 + Math.random() * 0.1
-      : 0.28 + Math.random() * 0.22;
+      : 0.28 + Math.random() * 0.24;
 }
 
-for (let i = 0; i < 28; i++) {
+for (let i = 0; i < TRAFFIC_COUNT; i++) {
   const t = createTrafficVehicle(null);
-  const forceTargetX = i === 0 ? 0 : i === 2 ? -9.0 : i === 4 ? 9.0 : i === 6 ? -4.5 : i === 7 ? 4.5 : 0;
+  const forceTargetX = i === 0 ? 0 : i === 2 ? -9.5 : i === 4 ? 9.5 : i === 6 ? -4.5 : i === 7 ? 4.5 : 0;
   const force = i === 0 || i === 2 || i === 4 || i === 6 || i === 7;
-  resetTrafficPosition(t, 260 + i * 95, 330 + i * 98, forceTargetX, force);
+  resetTrafficPosition(t, 190 + i * 62, 240 + i * 65, forceTargetX, force);
   scene.add(t);
   trafficCars.push(t);
 }
@@ -271,7 +350,7 @@ for (let i = 0; i < 28; i++) {
 // ======================
 // ZERO-GC PARTICLE & DRIFT SKIDMARK POOLS
 // ======================
-const PARTICLE_POOL_SIZE = 180;
+const PARTICLE_POOL_SIZE = 240;
 const particlePool = [];
 
 for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
@@ -349,7 +428,7 @@ function spawnSkidMark(laneX, z, yaw) {
 }
 
 // ======================
-// ENVIRONMENT & CAMERA MODES (BROAD SIGHTLINES + JUMP VISION)
+// ENVIRONMENT & CAMERA MODES
 // ======================
 let envModeIdx = 0;
 function setEnvironmentMode(idx) {
@@ -379,11 +458,12 @@ const _cockpitCamLook = new THREE.Vector3();
 const _projVec = new THREE.Vector3();
 
 // ======================
-// GAME & MULTIPLAYER STATE
+// GAME, RESPAWN & MULTIPLAYER STATE
 // ======================
 let gamePhase = 'lobby'; // 'lobby' | 'countdown' | 'racing' | 'paused' | 'gameover'
 let isMultiplayer = false;
 let sprintGoalKm = 10;
+let distSelectionMode = '10'; // '5' | '10' | 'custom' | '0'
 let trackSeed = 421337;
 let lobbyTab = 'solo';
 
@@ -395,7 +475,12 @@ let airTime = 0;
 let lastRamp = null;
 let airPitch = 0;
 let boostPadTimer = 0;
-let wreckRecoveryTimer = 0;
+
+// Advanced crash FX & blinking respawn shield state
+let lives = 3;
+let invulnTimer = 0;
+let crashTrauma = 0;
+let crashFlashAlpha = 0;
 
 let suspOffsetY = 0;
 let suspVelY = 0;
@@ -413,33 +498,15 @@ let grassTimer = 0;
 let lastTime = performance.now();
 let fpsSmooth = 60;
 let currentSteerAngle = 0;
-let showcaseAngle = 0.55;
-let countdownTimer = 0;
+let showcaseAngle = 0.68;
+let countdownEndMs = 0;
 let raceStartTimestamp = 0;
-
-// Rival state synced via WebRTC
-const rivalState = {
-  name: 'RIVAL',
-  carId: CAR_ROSTER[0].id,
-  roadDistance: 0,
-  targetRoadDistance: 0,
-  laneX: 3.5,
-  targetLaneX: 3.5,
-  relY: 0,
-  targetRelY: 0,
-  speedKMH: 0,
-  driftAngle: 0,
-  steer: 0,
-  nitro: false,
-  braking: false,
-  airPitch: 0,
-  finished: false,
-  dnf: false,
-  finishTime: 0,
-};
+let localFinished = false;
+let currentLap = 1;
 
 const WORLD_SPEED_MULT = 4.2;
 const TRAFFIC_SPEED_MULT = 2.5;
+const DIST_PER_SPEED_STEP = 0.0042;
 const GRAVITY = 26.0;
 const cruiseSpeed = 0.34;
 const autoAcceleration = 0.0022;
@@ -450,38 +517,75 @@ const brakingForce = 0.032;
 const keys = {};
 
 // ======================
-// CAR GARAGE UI LOGIC
+// GARAGE SELECTIONS (5 CARS, MALE/FEMALE RIDER, 6 MAPS, CUSTOM DIST)
 // ======================
 function hexToCss(hexNum) {
   return '#' + hexNum.toString(16).padStart(6, '0');
 }
 
+function getLocalName() {
+  return (mpNameInput.value || 'Racer').trim().slice(0, 14) || 'Racer';
+}
+
+function getConfiguredSprintKm() {
+  if (selectedTrack.isClosed) return 0; // closed circuits finish by laps!
+  if (distSelectionMode === 'custom') {
+    return Math.max(1, Math.min(200, Number(mpCustomKmInput.value) || 15));
+  }
+  return Number(distSelectionMode) || 0;
+}
+
 function selectCar(carId, notifyPeer = true) {
   selectedCar = getCarById(carId);
   playerCar.applyCarConfig(selectedCar);
+  sound.setCarProfile(selectedCar);
   carMiniLabelUI.innerText = selectedCar.name;
 
   specCarNameUI.innerText = selectedCar.name;
   specCarClassUI.innerText = selectedCar.className;
   specBoostMaxUI.innerText = selectedCar.boostMaxKMH;
+  specEngineSoundUI.innerText = `🔊 ${selectedCar.engineBadge}`;
   specTaglineUI.innerText = selectedCar.tagline;
 
   barTopSpeedUI.style.width = `${(selectedCar.topSpeedKMH / 450) * 100}%`;
   barBoostSpeedUI.style.width = `${(selectedCar.boostMaxKMH / 450) * 100}%`;
   barAccelUI.style.width = `${Math.min(100, selectedCar.accelRate * 68)}%`;
-  barHandlingUI.style.width = `${Math.min(100, selectedCar.handling * 82)}%`;
+  barHandlingUI.style.width = `${Math.min(100, selectedCar.handling * 80)}%`;
 
   valTopSpeedUI.innerText = selectedCar.topSpeedKMH;
   valBoostSpeedUI.innerText = selectedCar.boostMaxKMH;
   valAccelUI.innerText = Math.round(selectedCar.accelRate * 68);
-  valHandlingUI.innerText = Math.round(selectedCar.handling * 82);
+  valHandlingUI.innerText = Math.round(selectedCar.handling * 80);
 
   for (const el of carListUI.querySelectorAll('.car-card')) {
     el.classList.toggle('selected', el.dataset.carId === selectedCar.id);
   }
 
   if (notifyPeer && mpClient.connected) {
-    mpClient.send({ type: 'carChange', carId: selectedCar.id, name: getLocalName() });
+    mpClient.updateLocalProfile({
+      name: getLocalName(),
+      carId: selectedCar.id,
+      gender: riderGender,
+    });
+  }
+}
+
+function selectTrack(trackId, notifyHost = true) {
+  selectedTrack = setActiveTrack(trackId);
+  soloMapDescUI.innerText = selectedTrack.isClosed
+    ? `${selectedTrack.name} · ${selectedTrack.defaultLaps} Laps · ${selectedTrack.description}`
+    : selectedTrack.description;
+
+  for (const b of mapStripUI.querySelectorAll('.map-chip-btn')) {
+    b.classList.toggle('active', b.dataset.trackId === selectedTrack.id);
+  }
+
+  if (notifyHost && mpClient.role === 'host') {
+    mpClient.updateHostSettings({
+      trackId: selectedTrack.id,
+      sprintKm: getConfiguredSprintKm(),
+      laps: selectedTrack.defaultLaps,
+    });
   }
 }
 
@@ -494,9 +598,11 @@ function renderCarRoster() {
     card.dataset.carId = car.id;
     card.innerHTML = `
       <div class="car-swatch" style="background: linear-gradient(90deg, ${hexToCss(car.paintHex)}, ${hexToCss(car.accentHex)});"></div>
-      <div class="car-card-name">${idx + 1}. ${car.name}</div>
+      <div class="car-card-top">
+        <span class="car-card-name">${idx + 1}. ${car.name}</span>
+        <span class="car-card-speed">⚡${car.boostMaxKMH}</span>
+      </div>
       <div class="car-card-class">${car.className}</div>
-      <div class="car-card-speed">⚡ ${car.boostMaxKMH} km/h</div>
     `;
     card.addEventListener('click', () => {
       handleFirstInteraction();
@@ -507,9 +613,79 @@ function renderCarRoster() {
   });
 }
 
-function getLocalName() {
-  return (mpNameInput.value || 'Racer').trim().slice(0, 14) || 'Racer';
+function renderMapStrip() {
+  mapStripUI.innerHTML = '';
+  TRACK_MAPS.forEach((tr) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'map-chip-btn';
+    btn.dataset.trackId = tr.id;
+    btn.innerText = tr.isClosed ? tr.name : '🛣 Endless Highway';
+    btn.addEventListener('click', () => {
+      handleFirstInteraction();
+      sound.playUIClick();
+      selectTrack(tr.id);
+    });
+    mapStripUI.appendChild(btn);
+  });
 }
+
+btnGenderMale.addEventListener('click', () => {
+  handleFirstInteraction();
+  sound.playUIClick();
+  riderGender = 'male';
+  riderAsset.setGender('male');
+  btnGenderMale.classList.add('active');
+  btnGenderFemale.classList.remove('active');
+  if (mpClient.connected) {
+    mpClient.updateLocalProfile({ name: getLocalName(), carId: selectedCar.id, gender: riderGender });
+  }
+});
+
+btnGenderFemale.addEventListener('click', () => {
+  handleFirstInteraction();
+  sound.playUIClick();
+  riderGender = 'female';
+  riderAsset.setGender('female');
+  btnGenderFemale.classList.add('active');
+  btnGenderMale.classList.remove('active');
+  if (mpClient.connected) {
+    mpClient.updateLocalProfile({ name: getLocalName(), carId: selectedCar.id, gender: riderGender });
+  }
+});
+
+distTabBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    handleFirstInteraction();
+    sound.playUIClick();
+    distSelectionMode = btn.dataset.dist;
+    distTabBtns.forEach((b) => b.classList.toggle('active', b === btn));
+    customDistWrapUI.style.display = distSelectionMode === 'custom' ? 'flex' : 'none';
+    if (mpClient.role === 'host') {
+      mpClient.updateHostSettings({
+        trackId: selectedTrack.id,
+        sprintKm: getConfiguredSprintKm(),
+        laps: selectedTrack.defaultLaps,
+      });
+    }
+  });
+});
+
+mpCustomKmInput.addEventListener('change', () => {
+  if (mpClient.role === 'host') {
+    mpClient.updateHostSettings({
+      trackId: selectedTrack.id,
+      sprintKm: getConfiguredSprintKm(),
+      laps: selectedTrack.defaultLaps,
+    });
+  }
+});
+
+mpNameInput.addEventListener('change', () => {
+  if (mpClient.connected || mpClient.role === 'host') {
+    mpClient.updateLocalProfile({ name: getLocalName(), carId: selectedCar.id, gender: riderGender });
+  }
+});
 
 function setLobbyTab(tab) {
   lobbyTab = tab;
@@ -532,45 +708,78 @@ tabMultiBtn.addEventListener('click', () => {
 });
 
 // ======================
-// MULTIPLAYER P2P HANDLERS
+// MULTI-FRIEND P2P LOBBY HANDLERS
 // ======================
+function renderLobbyRoster(players, settings) {
+  mpPlayerCountBadgeUI.innerText = `${players.length} / ∞`;
+  if (!players.length) {
+    mpRosterListUI.innerHTML = '<div class="roster-empty">Host or join a room to invite friends</div>';
+    return;
+  }
+  mpRosterListUI.innerHTML = players
+    .map((p) => {
+      const carName = getCarById(p.carId).name;
+      const gIcon = p.gender === 'female' ? '👩' : '👨';
+      const roleTag = p.isHost ? 'HOST' : 'JOINED';
+      const isSelf = p.id === mpClient.localId ? ' (YOU)' : '';
+      return `<div class="roster-row"><span>${gIcon} <b>${p.name}${isSelf}</b> · ${carName}</span><span>${roleTag}</span></div>`;
+    })
+    .join('');
+
+  for (const p of players) {
+    if (p.id !== mpClient.localId) {
+      getOrCreateRemoteRacer(p.id, p);
+    }
+  }
+
+  // Prune disconnected players from remoteRacers map
+  const liveIds = new Set(players.map((p) => p.id));
+  for (const [rid, entry] of remoteRacers.entries()) {
+    if (!liveIds.has(rid)) {
+      scene.remove(entry.carAsset.carGroup);
+      entry.tagEl.remove();
+      remoteRacers.delete(rid);
+    }
+  }
+
+  if (settings && mpClient.role === 'host') {
+    startMultiBtn.disabled = players.length < 2;
+    startMultiBtn.innerText =
+      players.length >= 2
+        ? `🏁 START RACE (${players.length} PLAYERS)`
+        : '🏁 WAITING FOR FRIENDS...';
+  }
+}
+
 const mpClient = new MultiplayerClient({
   onRoomReady(code) {
     mpHostCodeUI.innerText = code;
     mpHostCodeWrap.style.display = 'flex';
-    mpStatusUI.innerText = `Room ${code} live! Share code or link with your friend.`;
+    mpStatusUI.innerText = `Room ${code} live! Unlimited friends can join via code or link.`;
     startMultiBtn.disabled = true;
-    startMultiBtn.innerText = '🏁 WAITING FOR RIVAL...';
+    startMultiBtn.innerText = '🏁 WAITING FOR FRIENDS...';
   },
   onStatus(msg) {
     mpStatusUI.innerText = msg;
   },
   onConnected() {
-    mpStatusUI.innerText = 'Connected! Syncing cars with rival...';
-    if (mpClient.role === 'host') {
-      startMultiBtn.disabled = false;
-      startMultiBtn.innerText = '🏁 START 1V1 RACE';
-    } else {
+    if (mpClient.role === 'guest') {
+      mpStatusUI.innerText = 'Connected to room! Host controls race start.';
       startMultiBtn.disabled = true;
-      startMultiBtn.innerText = '⏳ HOST WILL START RACE...';
+      startMultiBtn.innerText = '⏳ HOST WILL START...';
     }
   },
-  onRivalHello(msg) {
-    rivalState.name = msg.name || 'RIVAL';
-    rivalState.carId = msg.carId || CAR_ROSTER[0].id;
-    rivalCar.applyCarConfig(getCarById(rivalState.carId));
-    mpStatusUI.innerText = `Connected with ${rivalState.name} (${getCarById(rivalState.carId).name})!`;
+  onRosterUpdate(players, settings) {
+    renderLobbyRoster(players, settings);
   },
-  onRivalCarChange(msg) {
-    rivalState.name = msg.name || rivalState.name;
-    rivalState.carId = msg.carId || rivalState.carId;
-    rivalCar.applyCarConfig(getCarById(rivalState.carId));
-    mpStatusUI.innerText = `${rivalState.name} switched to ${getCarById(rivalState.carId).name}`;
+  onSettingsSync(settings) {
+    if (settings?.trackId) selectTrack(settings.trackId, false);
+    if (settings?.sprintKm !== undefined && mpClient.role === 'guest') {
+      mpStatusUI.innerText = `Synced Track: ${getTrackById(settings.trackId).name} (${settings.sprintKm > 0 ? settings.sprintKm + ' km' : selectedTrack.isClosed ? selectedTrack.defaultLaps + ' Laps' : 'Endless'})`;
+    }
   },
   onRaceStart(msg) {
-    rivalState.name = msg.hostName || rivalState.name;
-    rivalState.carId = msg.hostCarId || rivalState.carId;
-    rivalCar.applyCarConfig(getCarById(rivalState.carId));
+    if (msg.trackId) selectTrack(msg.trackId, false);
     startRace({
       multiplayer: true,
       seed: msg.seed,
@@ -578,44 +787,31 @@ const mpClient = new MultiplayerClient({
       withCountdown: true,
     });
   },
-  onRivalState(msg) {
-    rivalState.targetRoadDistance = msg.d ?? rivalState.targetRoadDistance;
-    rivalState.targetLaneX = msg.lx ?? rivalState.targetLaneX;
-    rivalState.targetRelY = msg.y ?? 0;
-    rivalState.speedKMH = msg.s ?? 0;
-    rivalState.driftAngle = msg.da ?? 0;
-    rivalState.steer = msg.st ?? 0;
-    rivalState.nitro = !!msg.n;
-    rivalState.braking = !!msg.br;
-    rivalState.airPitch = msg.p ?? 0;
-
-    if (msg.fin && !rivalState.finished) {
-      rivalState.finished = true;
-      rivalState.finishTime = msg.ft || 0;
-      if (gamePhase === 'racing') {
-        finishRace('🥈 RIVAL CROSSED FIRST!', `${rivalState.name} finished ${sprintGoalKm} km in ${rivalState.finishTime.toFixed(1)}s`);
-      }
+  onRemoteFinish(pid, st) {
+    const r = remoteRacers.get(pid);
+    if (r) {
+      r.state.finished = true;
+      r.state.finishTime = st.ft || 0;
     }
-    if (msg.dnf && !rivalState.dnf) {
-      rivalState.dnf = true;
-      if (gamePhase === 'racing') {
-        finishRace('🏆 VICTORY! RIVAL CRASHED!', `You defeated ${rivalState.name} in ${selectedCar.name}!`);
-      }
+    if (gamePhase === 'racing' && !localFinished) {
+      showStuntBanner(`🏁 ${r ? r.name : 'Rival'} CROSSED THE FINISH!`, 2.0);
     }
+  },
+  onRemoteDNF(pid) {
+    const r = remoteRacers.get(pid);
+    if (r) r.state.dnf = true;
   },
   onRematch() {
     if (mpClient.role === 'host') {
       launchHostedMultiplayerRace();
-    } else {
-      showStuntBanner('🔄 HOST TRIGGERING REMATCH...', 1.5);
     }
   },
   onDisconnected(msg) {
     mpStatusUI.innerText = msg;
     startMultiBtn.disabled = true;
-    startMultiBtn.innerText = '🏁 WAITING FOR RIVAL...';
+    startMultiBtn.innerText = '🏁 WAITING FOR FRIENDS...';
     if (gamePhase === 'racing' || gamePhase === 'countdown') {
-      showStuntBanner('⚠ RIVAL DISCONNECTED', 2.5);
+      showStuntBanner('⚠ HOST DISCONNECTED', 2.5);
     }
   },
   onError(msg) {
@@ -626,7 +822,10 @@ const mpClient = new MultiplayerClient({
 mpHostBtn.addEventListener('click', () => {
   handleFirstInteraction();
   sound.playUIClick();
-  mpClient.hostRoom({ name: getLocalName(), carId: selectedCar.id });
+  mpClient.hostRoom(
+    { name: getLocalName(), carId: selectedCar.id, gender: riderGender },
+    { trackId: selectedTrack.id, sprintKm: getConfiguredSprintKm(), laps: selectedTrack.defaultLaps }
+  );
 });
 
 mpCopyLinkBtn.addEventListener('click', async () => {
@@ -635,7 +834,7 @@ mpCopyLinkBtn.addEventListener('click', async () => {
     await navigator.clipboard.writeText(url);
     mpCopyLinkBtn.innerText = 'Copied!';
     setTimeout(() => {
-      mpCopyLinkBtn.innerText = 'Copy Link';
+      mpCopyLinkBtn.innerText = 'Link';
     }, 1500);
   } catch {
     mpStatusUI.innerText = `Share link: ${url}`;
@@ -645,18 +844,21 @@ mpCopyLinkBtn.addEventListener('click', async () => {
 mpJoinBtn.addEventListener('click', () => {
   handleFirstInteraction();
   sound.playUIClick();
-  mpClient.joinRoom(mpJoinInput.value, { name: getLocalName(), carId: selectedCar.id });
+  mpClient.joinRoom(mpJoinInput.value, {
+    name: getLocalName(),
+    carId: selectedCar.id,
+    gender: riderGender,
+  });
 });
 
 function launchHostedMultiplayerRace() {
   const seed = Math.floor(Math.random() * 900000) + 100000;
-  const sprintKm = Number(mpDistanceSelect.value) || 0;
-  mpClient.send({
-    type: 'start',
+  const sprintKm = getConfiguredSprintKm();
+  mpClient.broadcastStart({
     seed,
+    trackId: selectedTrack.id,
     sprintKm,
-    hostName: getLocalName(),
-    hostCarId: selectedCar.id,
+    laps: selectedTrack.defaultLaps,
   });
   startRace({ multiplayer: true, seed, sprintKm, withCountdown: true });
 }
@@ -664,7 +866,7 @@ function launchHostedMultiplayerRace() {
 startMultiBtn.addEventListener('click', () => {
   handleFirstInteraction();
   sound.playUIClick();
-  if (mpClient.role === 'host' && mpClient.connected) {
+  if (mpClient.role === 'host' && mpClient.roster.size >= 2) {
     launchHostedMultiplayerRace();
   }
 });
@@ -680,36 +882,225 @@ startSoloBtn.addEventListener('click', () => {
   });
 });
 
-// Check URL query parameter `?room=CODE` for one-click friend invites
 const urlRoom = new URLSearchParams(window.location.search).get('room');
 if (urlRoom) {
   setLobbyTab('multi');
   mpJoinInput.value = urlRoom.toUpperCase();
-  mpStatusUI.innerText = `Invite room "${mpJoinInput.value}" detected! Pick your car & click Connect.`;
+  mpStatusUI.innerText = `Invite "${mpJoinInput.value}" ready! Choose car/rider & click Join.`;
 }
 
+renderMapStrip();
 renderCarRoster();
+selectTrack('endless', false);
 selectCar(selectedCar.id, false);
+riderAsset.setGender('male');
 
 // ======================
-// RACE LIFECYCLE FUNCTIONS
+// TOP-RIGHT MINIMAP RENDERER
+// ======================
+function drawMinimap() {
+  const w = minimapCanvas.width;
+  const h = minimapCanvas.height;
+  minimapCtx.clearRect(0, 0, w, h);
+
+  if (selectedTrack.isClosed && selectedTrack.minimapPoints) {
+    const pts = selectedTrack.minimapPoints;
+    const L = selectedTrack.lapLength;
+
+    // Track outline
+    minimapCtx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+    minimapCtx.lineWidth = 7;
+    minimapCtx.lineJoin = 'round';
+    minimapCtx.beginPath();
+    pts.forEach((p, idx) => {
+      if (idx === 0) minimapCtx.moveTo(p.x * w, p.y * h);
+      else minimapCtx.lineTo(p.x * w, p.y * h);
+    });
+    minimapCtx.closePath();
+    minimapCtx.stroke();
+
+    // Inner bright centerline
+    minimapCtx.strokeStyle = 'rgba(226, 232, 240, 0.85)';
+    minimapCtx.lineWidth = 2;
+    minimapCtx.stroke();
+
+    // Checkered Start/Finish marker at index 0
+    minimapCtx.fillStyle = '#ffffff';
+    minimapCtx.fillRect(pts[0].x * w - 5, pts[0].y * h - 5, 10, 10);
+    minimapCtx.fillStyle = '#0f172a';
+    minimapCtx.fillRect(pts[0].x * w - 3, pts[0].y * h - 3, 6, 6);
+
+    // Draw Multiplayer Remote Racers
+    if (isMultiplayer) {
+      for (const r of remoteRacers.values()) {
+        const u = (((r.state.roadDistance % L) + L) % L) / L;
+        const p = pts[Math.floor(u * (pts.length - 1))];
+        minimapCtx.beginPath();
+        minimapCtx.arc(p.x * w, p.y * h, 4.5, 0, Math.PI * 2);
+        minimapCtx.fillStyle = r.dotColor;
+        minimapCtx.fill();
+        minimapCtx.strokeStyle = '#fff';
+        minimapCtx.lineWidth = 1.5;
+        minimapCtx.stroke();
+      }
+    }
+
+    // Draw Local Player pulsing dot
+    const uSelf = (((roadDistance % L) + L) % L) / L;
+    const pSelf = pts[Math.floor(uSelf * (pts.length - 1))];
+    minimapCtx.beginPath();
+    minimapCtx.arc(pSelf.x * w, pSelf.y * h, 6, 0, Math.PI * 2);
+    minimapCtx.fillStyle = '#38bdf8';
+    minimapCtx.fill();
+    minimapCtx.strokeStyle = '#ffffff';
+    minimapCtx.lineWidth = 2;
+    minimapCtx.stroke();
+  } else {
+    // Endless Expressway ahead-looking radar strip
+    minimapCtx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
+    minimapCtx.lineWidth = 14;
+    minimapCtx.lineCap = 'round';
+    minimapCtx.beginPath();
+    const baseF = getRoadFrame(roadDistance, 0);
+    for (let zStep = 0; zStep <= 10; zStep++) {
+      const zSample = -zStep * 120;
+      const fs = getRoadFrame(roadDistance, zSample);
+      const px = w * 0.5 + (fs.x - baseF.x) * 1.1;
+      const py = h - 18 - zStep * 13;
+      if (zStep === 0) minimapCtx.moveTo(px, py);
+      else minimapCtx.lineTo(px, py);
+    }
+    minimapCtx.stroke();
+
+    // Multiplayer dots on Endless radar
+    if (isMultiplayer) {
+      for (const r of remoteRacers.values()) {
+        const relZ = roadDistance - r.state.roadDistance;
+        if (relZ <= 100 && relZ >= -1200) {
+          const fr = getRoadFrame(roadDistance, relZ);
+          const rx = w * 0.5 + (fr.x - baseF.x + r.state.laneX * 0.45);
+          const ry = h - 18 + (relZ / 1200) * 130;
+          minimapCtx.beginPath();
+          minimapCtx.arc(Math.max(10, Math.min(w - 10, rx)), Math.max(10, Math.min(h - 10, ry)), 4.5, 0, Math.PI * 2);
+          minimapCtx.fillStyle = r.dotColor;
+          minimapCtx.fill();
+        }
+      }
+    }
+
+    // Player chevron
+    minimapCtx.beginPath();
+    minimapCtx.arc(w * 0.5 + playerLaneX * 0.35, h - 18, 5.5, 0, Math.PI * 2);
+    minimapCtx.fillStyle = '#38bdf8';
+    minimapCtx.fill();
+    minimapCtx.strokeStyle = '#fff';
+    minimapCtx.lineWidth = 2;
+    minimapCtx.stroke();
+  }
+}
+
+// ======================
+// ADVANCED COLLISION, EXPLOSION DEBRIS & BLINKING RESPAWN
+// ======================
+function spawnCrashExplosion(wx, wy, wz) {
+  for (let i = 0; i < 36; i++) {
+    const isFire = i < 16;
+    const isCarbon = i >= 16 && i < 26;
+    const color = isFire ? (i % 2 === 0 ? 0xf97316 : 0xfef08a) : isCarbon ? 0x1e293b : 0x64748b;
+    spawnParticle(
+      wx + (Math.random() - 0.5) * 2.2,
+      wy + 0.5 + Math.random() * 1.1,
+      wz + (Math.random() - 0.5) * 2.2,
+      color,
+      (Math.random() - 0.5) * 0.42,
+      0.08 + Math.random() * 0.28,
+      (Math.random() - 0.5) * 0.36,
+      isFire ? 0.38 + Math.random() * 0.18 : 0.65 + Math.random() * 0.3,
+      isFire ? 1.45 + Math.random() * 1.1 : 0.9 + Math.random() * 1.2,
+      isFire,
+      isFire ? 0.95 : 0.65
+    );
+  }
+}
+
+function handlePlayerCrash(sourceLabel = 'COLLISION') {
+  if (invulnTimer > 0) return;
+
+  sound.playCrash();
+  crashTrauma = 1.0;
+  crashFlashAlpha = 0.9;
+
+  const f0 = getRoadFrame(roadDistance, 0);
+  spawnCrashExplosion(f0.x + playerLaneX, f0.y + playerRelY, 0);
+
+  if (!isMultiplayer && !selectedTrack.isClosed) {
+    // Solo Endless uses 3 Lives + Cinematic Blinking Respawn on lives 1 & 2!
+    lives = Math.max(0, lives - 1);
+    livesBadgeUI.innerText = '❤️'.repeat(Math.max(0, lives)) || '💀';
+    if (lives <= 0) {
+      finishRace('💥 TOTAL WRECK!', `Score: ${Math.floor(score)}  |  Best: ${Math.max(bestScore, Math.floor(score))}`);
+      return;
+    }
+  }
+
+  // Trigger dramatic blinking invulnerable respawn onto a clear lane!
+  invulnTimer = 2.6;
+  grassTimer = 0;
+  warningUI.style.display = 'none';
+  playerRelY = 0;
+  playerVelY = 0;
+  boostPadTimer = 0;
+  speed = Math.max(0.18, speed * 0.38);
+  driftAngle = (Math.random() < 0.5 ? -1 : 1) * 0.55;
+  suspVelY = -1.3;
+
+  // Pick a clear lane away from traffic/ramps for safe respawn
+  let respawnX = 0;
+  for (const cand of [0, -6.5, 6.5, -12.5, 12.5]) {
+    if (!rampAsset.isBlockedForTrafficSpawn(cand, 0)) {
+      respawnX = cand;
+      break;
+    }
+  }
+  playerLaneX = respawnX;
+  sound.playRespawnShield();
+  showStuntBanner(`🛡️ ${sourceLabel} · BLINK RESPAWN SHIELD!`, 1.8);
+}
+
+// ======================
+// RACE LIFECYCLE
 // ======================
 function startRace({ multiplayer, seed, sprintKm, withCountdown }) {
   isMultiplayer = !!multiplayer;
   sprintGoalKm = sprintKm || 0;
   trackSeed = seed;
+  localFinished = false;
+  currentLap = 1;
 
   rampAsset.resetWithSeed(trackSeed);
+  riderAsset.hide();
+
+  const rosterArr = Array.from(mpClient.roster.values());
+  const selfIdx = Math.max(0, rosterArr.findIndex((p) => p.id === mpClient.localId));
+  const laneSpacing = rosterArr.length > 2 ? 5.2 : 7.0;
+  const startLane = isMultiplayer
+    ? ((selfIdx - (rosterArr.length - 1) * 0.5) * laneSpacing)
+    : 0;
 
   roadDistance = 0;
-  playerLaneX = isMultiplayer ? (mpClient.role === 'host' ? -3.5 : 3.5) : 0;
+  playerLaneX = Math.max(-14, Math.min(14, startLane));
   playerRelY = 0;
   playerVelY = 0;
   airTime = 0;
   lastRamp = null;
   airPitch = 0;
   boostPadTimer = 0;
-  wreckRecoveryTimer = 0;
+  lives = 3;
+  invulnTimer = 0;
+  crashTrauma = 0;
+  crashFlashAlpha = 0;
+  carGroup.visible = true;
+  shieldMesh.visible = false;
   suspOffsetY = 0;
   suspVelY = 0;
   driftAngle = 0;
@@ -724,7 +1115,6 @@ function startRace({ multiplayer, seed, sprintKm, withCountdown }) {
   currentSteerAngle = 0;
   for (const k of Object.keys(keys)) keys[k] = false;
 
-  // Clear active particles & skidmarks
   for (const p of particlePool) {
     p.active = false;
     p.sprite.visible = false;
@@ -734,37 +1124,46 @@ function startRace({ multiplayer, seed, sprintKm, withCountdown }) {
     s.mesh.visible = false;
   }
 
-  // Toggle Traffic Cars vs Rival Car cleanly
   for (let i = 0; i < trafficCars.length; i++) {
     const t = trafficCars[i];
     t.visible = !isMultiplayer;
     if (!isMultiplayer) {
-      const forceTargetX = i === 0 ? 0 : i === 2 ? -9.0 : i === 4 ? 9.0 : i === 6 ? -4.5 : i === 7 ? 4.5 : 0;
+      const forceTargetX = i === 0 ? 0 : i === 2 ? -9.5 : i === 4 ? 9.5 : i === 6 ? -4.5 : i === 7 ? 4.5 : 0;
       const force = i === 0 || i === 2 || i === 4 || i === 6 || i === 7;
-      resetTrafficPosition(t, 260 + i * 95, 330 + i * 98, forceTargetX, force);
+      resetTrafficPosition(t, 190 + i * 62, 240 + i * 65, forceTargetX, force);
     }
   }
 
-  rivalCar.carGroup.visible = isMultiplayer;
-  rivalTagUI.style.display = 'none';
+  clearRemoteRacerTagsAndHide();
   if (isMultiplayer) {
-    rivalState.roadDistance = 0;
-    rivalState.targetRoadDistance = 0;
-    rivalState.laneX = mpClient.role === 'host' ? 3.5 : -3.5;
-    rivalState.targetLaneX = rivalState.laneX;
-    rivalState.relY = 0;
-    rivalState.targetRelY = 0;
-    rivalState.finished = false;
-    rivalState.dnf = false;
-    rivalState.finishTime = 0;
-
+    for (const [rid, r] of remoteRacers.entries()) {
+      r.state.roadDistance = 0;
+      r.state.targetRoadDistance = 0;
+      const idx = Math.max(0, rosterArr.findIndex((p) => p.id === rid));
+      r.state.laneX = Math.max(-14, Math.min(14, (idx - (rosterArr.length - 1) * 0.5) * laneSpacing));
+      r.state.targetLaneX = r.state.laneX;
+      r.state.relY = 0;
+      r.state.targetRelY = 0;
+      r.state.speedKMH = 0;
+      r.state.finished = false;
+      r.state.dnf = false;
+      r.carAsset.carGroup.visible = true;
+    }
     versusHudUI.style.display = 'block';
-    vsYourNameUI.innerText = getLocalName();
-    vsRivalNameUI.innerText = rivalState.name;
-    vsTargetUI.innerText = sprintGoalKm > 0 ? `1v1 · ${sprintGoalKm} KM SPRINT · NO BOTS` : '1v1 · ENDLESS DUEL · NO BOTS';
+    livesBadgeUI.innerText = '🛡️ RESPAWN ON';
+    vsModeTitleUI.innerText = selectedTrack.isClosed
+      ? `${selectedTrack.name} · ${selectedTrack.defaultLaps} LAPS`
+      : sprintGoalKm > 0
+        ? `${sprintGoalKm} KM SPRINT · NO BOTS`
+        : 'ENDLESS MULTIPLAYER · NO BOTS';
   } else {
     versusHudUI.style.display = 'none';
+    livesBadgeUI.innerText = selectedTrack.isClosed ? '🛡️ CIRCUIT' : '❤️❤️❤️';
   }
+
+  minimapTrackNameUI.innerText = selectedTrack.name;
+  lapBadgeUI.innerText = selectedTrack.isClosed ? `LAP 1 / ${selectedTrack.defaultLaps}` : 'ENDLESS';
+  minimapCardUI.style.display = 'block';
 
   lobbyOverlayUI.style.display = 'none';
   gameOverUI.style.display = 'none';
@@ -775,7 +1174,6 @@ function startRace({ multiplayer, seed, sprintKm, withCountdown }) {
   speedometerUI.style.display = 'block';
   controlsHintUI.style.display = 'block';
 
-  // Position chase camera behind the car immediately
   const f0 = getRoadFrame(0, 0);
   carGroup.position.set(f0.x + playerLaneX, f0.y, 0);
   carGroup.rotation.set(f0.pitch, f0.yaw, -f0.bank);
@@ -784,14 +1182,14 @@ function startRace({ multiplayer, seed, sprintKm, withCountdown }) {
 
   if (withCountdown) {
     gamePhase = 'countdown';
-    countdownTimer = performance.now() + 3200;
+    countdownEndMs = performance.now() + 3200;
     countdownUI.style.display = 'block';
     countdownUI.innerText = '3';
   } else {
     gamePhase = 'racing';
     raceStartTimestamp = performance.now();
     countdownUI.style.display = 'none';
-    showStuntBanner(`🏎 ${selectedCar.name.toUpperCase()} · MAX ${selectedCar.boostMaxKMH} KM/H`, 1.8);
+    showStuntBanner(`🏎 ${selectedCar.name.toUpperCase()} · ${selectedTrack.name.toUpperCase()}`, 1.8);
   }
 }
 
@@ -801,11 +1199,13 @@ function finishRace(title, subtitle) {
   finalStatsUI.innerText = subtitle;
   gameOverUI.style.display = 'block';
   warningUI.style.display = 'none';
-  rivalTagUI.style.display = 'none';
+  carGroup.visible = true;
+  shieldMesh.visible = false;
+  clearRemoteRacerTagsAndHide();
 
   if (isMultiplayer) {
-    restartRaceBtn.innerText = mpClient.role === 'host' ? 'Rematch (1v1)' : 'Request Rematch';
-    restartHintUI.innerText = mpClient.role === 'host' ? 'Press ENTER for Rematch' : 'Waiting or click Back to Garage';
+    restartRaceBtn.innerText = mpClient.role === 'host' ? 'Rematch (All)' : 'Request Rematch';
+    restartHintUI.innerText = mpClient.role === 'host' ? 'Press ENTER for Rematch' : 'Waiting for Host or Back to Garage';
   } else {
     restartRaceBtn.innerText = 'Race Again';
     restartHintUI.innerText = 'Press ENTER To Race Again';
@@ -818,12 +1218,18 @@ function returnToGarage() {
   playerRelY = 0;
   playerVelY = 0;
   boostPadTimer = 0;
+  invulnTimer = 0;
+  crashFlashAlpha = 0;
+  crashFlashUI.style.opacity = '0';
   roadDistance = 0;
   playerLaneX = 0;
+  carGroup.visible = true;
+  shieldMesh.visible = false;
 
   hudUI.style.display = 'none';
+  minimapCardUI.style.display = 'none';
   versusHudUI.style.display = 'none';
-  rivalTagUI.style.display = 'none';
+  clearRemoteRacerTagsAndHide();
   speedometerUI.style.display = 'none';
   controlsHintUI.style.display = 'none';
   gameOverUI.style.display = 'none';
@@ -833,8 +1239,8 @@ function returnToGarage() {
   stuntBannerUI.style.display = 'none';
   speedVignetteUI.style.opacity = '0';
 
-  rivalCar.carGroup.visible = false;
   roofGroup.visible = true;
+  seatedDriverGroup.visible = false;
   lobbyOverlayUI.style.display = 'block';
 }
 
@@ -845,7 +1251,7 @@ restartRaceBtn.addEventListener('click', () => {
     if (mpClient.role === 'host') {
       launchHostedMultiplayerRace();
     } else {
-      mpClient.send({ type: 'rematch' });
+      mpClient.requestRematch();
       showStuntBanner('🔄 REMATCH REQUEST SENT!', 1.5);
     }
   } else {
@@ -876,7 +1282,7 @@ pauseGarageBtn.addEventListener('click', () => {
 function handleFirstInteraction() {
   if (!sound.started) {
     sound.unlock();
-    soundBadgeUI.innerText = sound.muted ? '🔇 MUTED' : '🔊 AUDIO ON';
+    soundBadgeUI.innerText = sound.muted ? '🔇 MUTED' : '🔊 AUDIO';
   }
 }
 
@@ -888,7 +1294,6 @@ document.addEventListener('keydown', (e) => {
   keys[e.code] = true;
   keys[e.key] = true;
 
-  // Quick number keys 1-5 select cars in Garage Lobby
   if (gamePhase === 'lobby' && document.activeElement?.tagName !== 'INPUT') {
     const idx = Number(e.key) - 1;
     if (idx >= 0 && idx < CAR_ROSTER.length) {
@@ -930,7 +1335,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === 'm' || e.key === 'M') {
     if (document.activeElement?.tagName === 'INPUT') return;
     const muted = sound.toggleMute();
-    soundBadgeUI.innerText = muted ? '🔇 MUTED' : '🔊 AUDIO ON';
+    soundBadgeUI.innerText = muted ? '🔇 MUTED' : '🔊 AUDIO';
   }
 
   if (e.key === 'b' || e.key === 'B') {
@@ -976,42 +1381,49 @@ function animate() {
   const envMode = ENVIRONMENT_MODES[envModeIdx];
   const carMaxSpeed = selectedCar.topSpeedKMH / BASE_SPEED_KMH_UNIT;
   const carBoostMaxSpeed = selectedCar.boostMaxKMH / BASE_SPEED_KMH_UNIT;
+  const lapLen = selectedTrack.isClosed ? selectedTrack.lapLength : 0;
 
   // ======================
-  // GARAGE SHOWCASE CAMERA (PRE-GAME)
+  // 1. SIDE-DOCKED GARAGE SHOWCASE + 3D RIDER + 360° MOUNTAIN VALLEY
   // ======================
   if (gamePhase === 'lobby') {
-    showcaseAngle += dt * 0.42;
+    showcaseAngle += dt * 0.36;
     const f0 = getRoadFrame(0, 0);
-    carGroup.position.set(f0.x, f0.y, 0);
+    carGroup.position.set(f0.x + 0.35, f0.y, 0);
     carGroup.rotation.set(f0.pitch, f0.yaw, -f0.bank);
     roofGroup.visible = true;
+    seatedDriverGroup.visible = false;
+    carGroup.visible = true;
+    shieldMesh.visible = false;
 
     for (const w of spinWheels) {
-      w.rotation.x -= dt * 2.4;
+      w.rotation.x -= dt * 2.2;
     }
 
-    // Showcase car sits cleanly in upper viewport completely above the lobby drawer
-    const camR = 7.6;
-    camera.fov += (54 - camera.fov) * 0.1 * step;
+    riderAsset.updateShowcase(f0, dt);
+
+    const camR = 8.4;
+    camera.fov += (50 - camera.fov) * 0.1 * step;
     camera.updateProjectionMatrix();
     camera.position.set(
-      f0.x + Math.sin(showcaseAngle) * camR,
-      f0.y + 2.75,
+      f0.x - 0.5 + Math.sin(showcaseAngle) * camR,
+      f0.y + 2.45,
       Math.cos(showcaseAngle) * camR
     );
-    camera.lookAt(f0.x, f0.y - 0.72, 0);
+    camera.lookAt(f0.x - 0.55, f0.y + 0.78, 0);
 
-    terrainAsset.update(0);
-    roadAsset.update(0, 0, 0, sound);
+    terrainAsset.update(0, envMode.isSnow);
+    roadAsset.update(0, 0, 0, sound, lapLen);
     guardrailAsset.update(0, 0);
-    streetlightAsset.update(0, 0, 0, sound, envModeIdx >= 1);
+    streetlightAsset.update(0, 0, 0, sound, envMode.isNightLight);
     treeAsset.update(0, 0, 0, 0, sound);
-    skyCloudAsset.update(0.05, step);
-    birdAsset.update(0, 0, dt, step, envModeIdx >= 1, 0, sound);
+    skyCloudAsset.update(0.04, step);
+    weatherAsset.update(envMode.isRain, envMode.isSnow, carGroup.position.x, 0.05, step);
+    birdAsset.update(0, 0, dt, step, envMode.isNightLight, 0, sound);
     scenicSkyAsset.update(0, 0, dt, 0.08, step);
-    helicopterAsset.update(0, 0, dt, step, envModeIdx >= 1, 0, sound);
+    helicopterAsset.update(0, 0, dt, step, envMode.isNightLight, 0, sound);
     roadsidePropsAsset.update(0, 0, selectedCar.boostMaxKMH);
+    mountainDecorAsset.update(0, 0, dt, envMode.isNightLight, envMode.isSnow);
     rampAsset.update(0, 0, dt);
 
     for (const t of trafficCars) t.visible = false;
@@ -1034,39 +1446,40 @@ function animate() {
   }
 
   // ======================
-  // COUNTDOWN (MULTIPLAYER 1v1 SYNCED START)
+  // 2. MULTIPLAYER COUNTDOWN
   // ======================
   if (gamePhase === 'countdown') {
-    const remSec = (countdownTimer - performance.now()) / 1000;
+    const remSec = (countdownEndMs - performance.now()) / 1000;
     const sec = Math.ceil(remSec);
-    if (sec >= 1) {
-      countdownUI.innerText = String(sec);
-    } else {
-      countdownUI.innerText = 'GO!';
-    }
+    countdownUI.innerText = sec >= 1 ? String(sec) : 'GO!';
     if (remSec <= -0.35) {
       countdownUI.style.display = 'none';
       gamePhase = 'racing';
       raceStartTimestamp = performance.now();
-      showStuntBanner(`🏁 1V1 GO! ${selectedCar.name.toUpperCase()}`, 1.4);
+      showStuntBanner(`🏁 GO! ${selectedCar.name.toUpperCase()}`, 1.4);
     }
 
     const f0 = getRoadFrame(roadDistance, 0);
     carGroup.position.set(f0.x + playerLaneX, f0.y - playerLaneX * f0.bank, 0);
     carGroup.rotation.set(f0.pitch, f0.yaw, -f0.bank);
-    const fr = getRoadFrame(roadDistance, 0);
-    rivalCar.carGroup.position.set(fr.x + rivalState.laneX, fr.y - rivalState.laneX * fr.bank, 0);
-    rivalCar.carGroup.rotation.set(fr.pitch, fr.yaw, -fr.bank);
+
+    for (const r of remoteRacers.values()) {
+      const fr = getRoadFrame(roadDistance, 0);
+      r.carAsset.carGroup.position.set(fr.x + r.state.laneX, fr.y - r.state.laneX * fr.bank, 0);
+      r.carAsset.carGroup.rotation.set(fr.pitch, fr.yaw, -fr.bank);
+    }
 
     camera.position.set(f0.x + playerLaneX, f0.y + 3.9, 10.8);
     camera.lookAt(f0.x + playerLaneX, f0.y + 1.2, -56);
 
-    terrainAsset.update(roadDistance);
-    roadAsset.update(roadDistance, 0, 0, sound);
+    terrainAsset.update(roadDistance, envMode.isSnow);
+    roadAsset.update(roadDistance, 0, 0, sound, lapLen);
     guardrailAsset.update(roadDistance, 0);
-    streetlightAsset.update(roadDistance, 0, 0, sound, envModeIdx >= 1);
+    streetlightAsset.update(roadDistance, 0, 0, sound, envMode.isNightLight);
     treeAsset.update(roadDistance, 0, 0, playerLaneX, sound);
+    mountainDecorAsset.update(roadDistance, 0, dt, envMode.isNightLight, envMode.isSnow);
     rampAsset.update(roadDistance, 0, dt);
+    drawMinimap();
 
     lighting.updateShadowTarget(carGroup.position.x);
     renderFrame();
@@ -1115,8 +1528,29 @@ function animate() {
   }
 
   // ======================
-  // RACING INPUT, ACCEL, NITRO & BOOST PAD SURGE
+  // 3. RACING CONTROLS, INVULN BLINKING & PHYSICS
   // ======================
+  if (invulnTimer > 0) {
+    invulnTimer = Math.max(0, invulnTimer - dt);
+    const camCfg = CAMERA_VIEWS[camViewIdx];
+    if (camCfg.mode === 'chase') {
+      carGroup.visible = Math.floor(invulnTimer * 18) % 2 === 0;
+    } else {
+      carGroup.visible = true;
+    }
+    shieldMesh.visible = invulnTimer > 0;
+    shieldMesh.rotation.y += dt * 4.5;
+  } else {
+    carGroup.visible = true;
+    shieldMesh.visible = false;
+  }
+
+  if (crashTrauma > 0) crashTrauma = Math.max(0, crashTrauma - dt * 2.4);
+  if (crashFlashAlpha > 0) {
+    crashFlashAlpha = Math.max(0, crashFlashAlpha - dt * 2.5);
+    crashFlashUI.style.opacity = String(crashFlashAlpha);
+  }
+
   const accelPressed = keys['ArrowUp'] || keys['w'] || keys['W'];
   const brakePressed = keys['ArrowDown'] || keys['s'] || keys['S'];
   const nitroPressed = keys['Space'] && nitroFuel > 1 && speed > 0.1;
@@ -1128,8 +1562,6 @@ function animate() {
   const steering = steerInput !== 0;
 
   if (boostPadTimer > 0) boostPadTimer = Math.max(0, boostPadTimer - dt);
-  if (wreckRecoveryTimer > 0) wreckRecoveryTimer = Math.max(0, wreckRecoveryTimer - dt);
-
   const boostPadActive = boostPadTimer > 0;
 
   if (nitroPressed) {
@@ -1143,7 +1575,7 @@ function animate() {
     } else if (speed < cruiseSpeed) {
       speed += autoAcceleration * selectedCar.accelRate * step;
     } else if (speed > carMaxSpeed) {
-      speed -= 0.0055 * step; // gentle coast-down from boost pad surge back to natural car top speed
+      speed -= 0.0055 * step;
     } else if (speed > cruiseSpeed) {
       speed -= 0.0022 * step;
     }
@@ -1161,15 +1593,12 @@ function animate() {
 
   tailLightMat.emissiveIntensity = brakePressed ? 5.6 : 1.7;
 
-  // ======================
-  // RAMP, SPEED BOOST PAD, NITRO CYLINDER, HAZARD & 3D JUMP PHYSICS
-  // ======================
+  // Ramps, Speed Pads, Nitro Cylinders & Hazards
   const rampEval = rampAsset.evaluatePlayerInteraction(playerLaneX, playerRelY);
   const roadGroundY = rampEval.groundHeight;
   let airborne = playerRelY > roadGroundY + 0.09 || playerVelY > 0.1;
 
   if (rampEval.boostTriggered) {
-    // SPEED ONLY — Boost Pad surges velocity cleanly WITHOUT modifying nitroFuel!
     boostPadTimer = 2.2;
     speed = Math.min(carBoostMaxSpeed, Math.max(speed + 0.36, carBoostMaxSpeed * 0.94));
     score += 600;
@@ -1178,11 +1607,10 @@ function animate() {
   }
 
   if (rampEval.nitroPickup) {
-    // Floating animated N2O cylinders are what refill the Nitro tank!
     nitroFuel = Math.min(100, nitroFuel + 50);
     score += 350;
     sound.playNitroPickup();
-    showStuntBanner('🔋 N₂O CYLINDER COLLECTED! +50% NITRO', 1.4);
+    showStuntBanner('🔋 N₂O CYLINDER! +50% NITRO', 1.4);
     const fn = getRoadFrame(roadDistance, 0);
     for (let k = 0; k < 14; k++) {
       spawnParticle(
@@ -1201,23 +1629,9 @@ function animate() {
     }
   }
 
-  if (rampEval.hazardHit && wreckRecoveryTimer <= 0) {
-    sound.playCrash();
-    if (isMultiplayer && sprintGoalKm > 0) {
-      // Sprint mode penalty keep 1v1 competitive rather than aborting match
-      wreckRecoveryTimer = 1.6;
-      speed = Math.min(speed, 0.16);
-      driftAngle = 0.65;
-      showStuntBanner('💥 BARRICADE IMPACT! RECOVERING...', 1.5);
-    } else {
-      if (isMultiplayer) {
-        mpClient.send({ type: 'state', dnf: true, d: roadDistance, lx: playerLaneX, y: playerRelY, s: 0 });
-        finishRace('💥 CRASHED! RIVAL WINS', `Final Distance: ${distance.toFixed(2)} km`);
-      } else {
-        finishRace('GAME OVER', `Score: ${Math.floor(score)}  |  Best: ${Math.max(bestScore, Math.floor(score))}`);
-      }
-      return;
-    }
+  if (rampEval.hazardHit && invulnTimer <= 0) {
+    handlePlayerCrash('BARRICADE IMPACT');
+    if (gamePhase !== 'racing') return;
   }
 
   if (airborne) {
@@ -1292,9 +1706,7 @@ function animate() {
   suspVelY += (-suspOffsetY * 95 - suspVelY * 14) * dt;
   suspOffsetY += suspVelY * dt;
 
-  // ======================
-  // DRIFTING & COUNTER-STEER PHYSICS
-  // ======================
+  // Drift Physics
   const wantDrift = !airborne && speed > 0.26 && (shiftPressed || (brakePressed && steering));
   if (wantDrift && steering) {
     isDrifting = true;
@@ -1333,28 +1745,16 @@ function animate() {
   }
   steeringWheelGroup.rotation.z = currentSteerAngle * 2.8;
 
-  // Road clamping across wide 38m highway & shoulder penalty
+  // Road bounds & Grass Shoulder
   playerLaneX = Math.max(-ROAD_CLAMP_X, Math.min(ROAD_CLAMP_X, playerLaneX));
   const onGrass = !airborne && Math.abs(playerLaneX) > GRASS_WARN_X;
-  if (onGrass) {
+  if (onGrass && invulnTimer <= 0) {
     grassTimer += dt;
     speed *= Math.pow(0.975, step);
     warningUI.style.display = 'block';
     if (grassTimer >= 2.2) {
-      sound.playCrash();
-      if (isMultiplayer && sprintGoalKm > 0) {
-        grassTimer = 0;
-        playerLaneX = Math.sign(playerLaneX) * 10;
-        speed = Math.min(speed, 0.18);
-        showStuntBanner('⚠ OFF-ROAD PENALTY!', 1.4);
-      } else if (isMultiplayer) {
-        mpClient.send({ type: 'state', dnf: true, d: roadDistance, lx: playerLaneX, y: playerRelY, s: 0 });
-        finishRace('💥 OFF-ROAD DNF! RIVAL WINS', `Final Distance: ${distance.toFixed(2)} km`);
-        return;
-      } else {
-        finishRace('GAME OVER', `Score: ${Math.floor(score)}  |  Best: ${Math.max(bestScore, Math.floor(score))}`);
-        return;
-      }
+      handlePlayerCrash('OFF-ROAD WRECK');
+      if (gamePhase !== 'racing') return;
     }
   } else {
     grassTimer = 0;
@@ -1363,6 +1763,42 @@ function animate() {
 
   const worldAdvance = speed * WORLD_SPEED_MULT * step;
   roadDistance += worldAdvance;
+
+  // Closed-Circuit Lap Tracking
+  if (selectedTrack.isClosed && lapLen > 0) {
+    const computedLap = Math.floor(roadDistance / lapLen) + 1;
+    if (computedLap > currentLap) {
+      currentLap = computedLap;
+      if (currentLap > selectedTrack.defaultLaps && !localFinished) {
+        localFinished = true;
+        const finishTime = (performance.now() - raceStartTimestamp) / 1000;
+        if (isMultiplayer) {
+          mpClient.sendRaceState(now, {
+            d: roadDistance,
+            lx: playerLaneX,
+            y: playerRelY,
+            s: Math.floor(speed * BASE_SPEED_KMH_UNIT),
+            da: driftAngle,
+            n: nitroPressed || boostPadActive,
+            br: brakePressed,
+            p: airPitch,
+            inv: invulnTimer > 0,
+            lap: currentLap,
+            fin: true,
+            ft: finishTime,
+          }, true);
+        }
+        finishRace('🏆 CIRCUIT FINISHED!', `Completed ${selectedTrack.defaultLaps} Laps in ${finishTime.toFixed(1)}s!`);
+        return;
+      }
+      lapBadgeUI.innerText = `LAP ${currentLap} / ${selectedTrack.defaultLaps}`;
+      sound.playBoostPad();
+      showStuntBanner(
+        currentLap === selectedTrack.defaultLaps ? '🔥 FINAL LAP!' : `🏁 LAP ${currentLap} / ${selectedTrack.defaultLaps}`,
+        1.8
+      );
+    }
+  }
 
   const f0 = getRoadFrame(roadDistance, 0);
 
@@ -1421,7 +1857,7 @@ function animate() {
     s.mesh.rotation.set(fs.pitch, s.yaw, -fs.bank);
   }
 
-  // Nitro / Boost Pad exhaust flames
+  // Exhaust flames & tire smoke
   if (nitroPressed || boostPadActive) {
     for (const ex of [-0.74, 0.74]) {
       spawnParticle(
@@ -1440,10 +1876,10 @@ function animate() {
     }
   }
 
-  const emittingSmoke = !airborne && ((isDrifting && driftIntensity > 0.22) || (brakePressed && speed > 0.25) || (onGrass && speed > 0.15) || (envMode.isRain && speed > 0.25));
+  const emittingSmoke = !airborne && ((isDrifting && driftIntensity > 0.22) || (brakePressed && speed > 0.25) || (onGrass && speed > 0.15) || ((envMode.isRain || envMode.isSnow) && speed > 0.25));
   if (emittingSmoke) {
-    const pColor = onGrass ? 0x6b705c : envMode.isRain ? 0xcbd5e1 : 0xe2e8f0;
-    const pOp = isDrifting ? 0.42 : envMode.isRain ? 0.22 : 0.32;
+    const pColor = onGrass ? 0x6b705c : (envMode.isRain || envMode.isSnow) ? 0xdbeafe : 0xe2e8f0;
+    const pOp = isDrifting ? 0.42 : 0.28;
     for (const wx of [-1.34, 1.34]) {
       if (Math.random() < (isDrifting ? 0.85 : 0.5)) {
         spawnParticle(
@@ -1478,21 +1914,19 @@ function animate() {
     p.sprite.scale.multiplyScalar(1 + 0.025 * step);
   }
 
-  // ======================
-  // 3D CAMERA FOLLOW (HIGH JUMP LANDING VISION + DRIVER & BONNET)
-  // ======================
+  // Camera follow (with Airborne Jump Landing Vision & Trauma Shake)
   const camCfg = CAMERA_VIEWS[camViewIdx];
   const targetFov = camCfg.baseFov + (speed / carBoostMaxSpeed) * 16 + (nitroPressed || boostPadActive ? 4 : 0) + (airborne ? 5 : 0);
   camera.fov += (targetFov - camera.fov) * 0.08 * step;
   camera.updateProjectionMatrix();
 
-  const shake = (nitroPressed || boostPadActive ? 0.035 : 0) + (onGrass ? 0.08 : 0) + (isDrifting ? 0.018 : 0);
+  const shake = (nitroPressed || boostPadActive ? 0.035 : 0) + (onGrass ? 0.08 : 0) + (isDrifting ? 0.018 : 0) + crashTrauma * 0.42;
   const shakeX = shake ? (Math.random() - 0.5) * shake : 0;
   const shakeY = shake ? (Math.random() - 0.5) * shake : 0;
 
   roofGroup.visible = camCfg.mode !== 'cockpit';
+  seatedDriverGroup.visible = camCfg.mode !== 'cockpit' && camCfg.mode !== 'bonnet';
 
-  // Pitch slightly downward during jumps so driver sees oncoming traffic & landing corridor cleanly
   const airLookDip = Math.min(9.5, playerRelY * 1.15);
 
   if (camCfg.mode === 'cockpit') {
@@ -1512,8 +1946,6 @@ function animate() {
     camera.position.copy(_cockpitCamPos);
     camera.lookAt(_cockpitCamLook);
   } else {
-    // When jumping high off a ramp, elevate & pull chase camera up above the roof
-    // and look down onto the highway ahead so landing around traffic is 100% visible!
     const airCamLift = Math.min(5.2, playerRelY * 0.65);
     const airPullBack = Math.min(4.8, playerRelY * 0.45);
     const camDist = camCfg.dist + airPullBack - (nitroPressed || boostPadActive ? 0.85 : 0);
@@ -1543,28 +1975,29 @@ function animate() {
     }
   }
 
-  // ======================
-  // UPDATE ALL 3D WORLD ASSETS ON SPLINE
-  // ======================
+  // Update 3D World Assets
   const speedRatio = speed / carMaxSpeed;
-  const isDarkOrRain = envModeIdx >= 1;
   const speedKMH = Math.floor(speed * BASE_SPEED_KMH_UNIT);
 
-  terrainAsset.update(roadDistance);
-  roadAsset.update(roadDistance, worldAdvance, speedRatio, sound);
+  terrainAsset.update(roadDistance, envMode.isSnow);
+  roadAsset.update(roadDistance, worldAdvance, speedRatio, sound, lapLen);
   guardrailAsset.update(roadDistance, worldAdvance);
-  streetlightAsset.update(roadDistance, worldAdvance, speedRatio, sound, isDarkOrRain);
+  streetlightAsset.update(roadDistance, worldAdvance, speedRatio, sound, envMode.isNightLight);
   treeAsset.update(roadDistance, worldAdvance, speedRatio, playerLaneX, sound);
   skyCloudAsset.update(speed * 0.3, step);
-  weatherAsset.update(envMode.isRain, carGroup.position.x, speed * 0.25, step);
-  birdAsset.update(roadDistance, worldAdvance, dt, step, isDarkOrRain, playerLaneX, sound);
+  weatherAsset.update(envMode.isRain, envMode.isSnow, carGroup.position.x, speed * 0.25, step);
+  birdAsset.update(roadDistance, worldAdvance, dt, step, envMode.isNightLight, playerLaneX, sound);
   scenicSkyAsset.update(roadDistance, worldAdvance, dt, speed, step);
-  helicopterAsset.update(roadDistance, worldAdvance, dt, step, isDarkOrRain, playerLaneX, sound);
+  helicopterAsset.update(roadDistance, worldAdvance, dt, step, envMode.isNightLight, playerLaneX, sound);
   roadsidePropsAsset.update(roadDistance, worldAdvance, speedKMH);
+  const mountainEvents = mountainDecorAsset.update(roadDistance, worldAdvance, dt, envMode.isNightLight, envMode.isSnow);
+  if (mountainEvents.rockslideTriggered && stuntBannerTimer <= 0) {
+    showStuntBanner('🪨 MOUNTAIN ROCKSLIDE ON RIDGE!', 1.5);
+  }
   rampAsset.update(roadDistance, worldAdvance, dt);
 
   // ======================
-  // BOT TRAFFIC UPDATE (SOLO ONLY, ZERO RAMP CLIPPING!)
+  // BOT TRAFFIC (DENSE 44-CAR FLEET IN SOLO, ZERO IN MULTIPLAYER)
   // ======================
   if (!isMultiplayer) {
     const blinkPhase = Math.sin(now * 0.015) > 0;
@@ -1583,13 +2016,13 @@ function animate() {
         const xDiff = avoid.escapeX - traffic.userData.laneX;
         if (Math.abs(xDiff) > 0.05) {
           shiftingDir = Math.sign(xDiff);
-          const dodgeSpeed = avoid.inOverlapZone ? 0.65 * step : 0.26 * step;
+          const dodgeSpeed = avoid.inOverlapZone ? 0.68 * step : 0.26 * step;
           traffic.userData.laneX += shiftingDir * Math.min(Math.abs(xDiff), dodgeSpeed);
         }
       } else if (traffic.userData.canWeave && traffic.userData.z < -95 && traffic.userData.z > -1650) {
         traffic.userData.laneTimer -= dt;
         if (traffic.userData.laneTimer <= 0) {
-          traffic.userData.laneTimer = 2.0 + Math.random() * 3.0;
+          traffic.userData.laneTimer = 1.8 + Math.random() * 2.8;
           const nextX = pickRandomRoadX(Math.random() < 0.35, playerLaneX);
           if (isSafeSpawn(nextX, traffic.userData.z)) {
             traffic.userData.targetX = nextX;
@@ -1631,132 +2064,137 @@ function animate() {
       }
 
       if (traffic.userData.z > 90) {
-        resetTrafficPosition(traffic, 2100, 3000, playerLaneX);
+        resetTrafficPosition(traffic, 1900, 2700, playerLaneX);
       } else if (traffic.userData.z < -3150) {
-        resetTrafficPosition(traffic, 1500, 2600, playerLaneX);
+        resetTrafficPosition(traffic, 1400, 2400, playerLaneX);
       }
 
-      if (checkTrafficCollision(playerLaneX, playerRelY, traffic)) {
-        sound.playCrash();
-        finishRace('GAME OVER', `Score: ${Math.floor(score)}  |  Best: ${Math.max(bestScore, Math.floor(score))}`);
-        return;
+      if (invulnTimer <= 0 && checkTrafficCollision(playerLaneX, playerRelY, traffic)) {
+        resetTrafficPosition(traffic, 2100, 2700, playerLaneX);
+        handlePlayerCrash('TRAFFIC COLLISION');
+        if (gamePhase !== 'racing') return;
       }
     }
   } else {
     // ======================
-    // MULTIPLAYER 1v1 SYNC & RIVAL CAR RENDERING
+    // MULTI-FRIEND LIVE TELEMETRY & FLOATING NAME TAGS
     // ======================
-    // Dead-reckon & smooth rival roadDistance
-    const rivalWorldAdvance = (rivalState.speedKMH / BASE_SPEED_KMH_UNIT) * WORLD_SPEED_MULT * dt * 60;
-    rivalState.roadDistance += (rivalState.targetRoadDistance - rivalState.roadDistance) * 0.25 + rivalWorldAdvance * 0.45;
-    rivalState.laneX += (rivalState.targetLaneX - rivalState.laneX) * 0.24 * step;
-    rivalState.relY += (rivalState.targetRelY - rivalState.relY) * 0.24 * step;
+    const standings = [
+      {
+        id: mpClient.localId,
+        name: getLocalName(),
+        dist: roadDistance,
+        km: distance,
+        speedKMH,
+        isSelf: true,
+        color: '#38bdf8',
+      },
+    ];
 
-    const rivalRelZ = roadDistance - rivalState.roadDistance; // negative when rival is ahead
-    const inRenderRange = rivalRelZ < 120 && rivalRelZ > -2600;
-    rivalCar.carGroup.visible = inRenderRange;
-
-    if (inRenderRange) {
-      const fr = getRoadFrame(roadDistance, rivalRelZ);
-      rivalCar.carGroup.position.set(
-        fr.x + rivalState.laneX,
-        fr.y - rivalState.laneX * fr.bank + rivalState.relY,
-        rivalRelZ
-      );
-      rivalCar.carGroup.rotation.y = fr.yaw + rivalState.driftAngle;
-      rivalCar.carGroup.rotation.x = fr.pitch + rivalState.airPitch;
-      rivalCar.carGroup.rotation.z = -fr.bank;
-      rivalCar.tailLightMat.emissiveIntensity = rivalState.braking ? 5.6 : 1.7;
-
-      for (const w of rivalCar.spinWheels) {
-        w.rotation.x -= (rivalState.speedKMH / BASE_SPEED_KMH_UNIT) * WORLD_SPEED_MULT * step / 0.46;
+    for (const [rid, r] of remoteRacers.entries()) {
+      const latest = mpClient.remoteStates.get(rid);
+      if (latest) {
+        r.state.targetRoadDistance = latest.d ?? r.state.targetRoadDistance;
+        r.state.targetLaneX = latest.lx ?? r.state.targetLaneX;
+        r.state.targetRelY = latest.y ?? 0;
+        r.state.speedKMH = latest.s ?? 0;
+        r.state.driftAngle = latest.da ?? 0;
+        r.state.airPitch = latest.p ?? 0;
+        r.state.nitro = !!latest.n;
+        r.state.braking = !!latest.br;
+        r.state.invuln = !!latest.inv;
       }
-      if (rivalState.nitro) {
-        for (const ex of [-0.74, 0.74]) {
-          spawnParticle(
-            rivalCar.carGroup.position.x + ex,
-            rivalCar.carGroup.position.y + 0.4,
-            rivalRelZ + 3.2,
-            0xf97316,
-            (Math.random() - 0.5) * 0.02,
-            0.01,
-            0.16,
-            0.1,
-            0.72,
-            true,
-            0.8
-          );
+
+      const rWorldAdv = (r.state.speedKMH / BASE_SPEED_KMH_UNIT) * WORLD_SPEED_MULT * dt * 60;
+      r.state.roadDistance += (r.state.targetRoadDistance - r.state.roadDistance) * 0.26 + rWorldAdv * 0.45;
+      r.state.laneX += (r.state.targetLaneX - r.state.laneX) * 0.24 * step;
+      r.state.relY += (r.state.targetRelY - r.state.relY) * 0.24 * step;
+
+      standings.push({
+        id: rid,
+        name: r.name,
+        dist: r.state.roadDistance,
+        km: (r.state.roadDistance / WORLD_SPEED_MULT) * DIST_PER_SPEED_STEP,
+        speedKMH: r.state.speedKMH,
+        isSelf: false,
+        color: r.dotColor,
+      });
+
+      const rRelZ = roadDistance - r.state.roadDistance;
+      const inRange = rRelZ < 140 && rRelZ > -2600;
+      const rCar = r.carAsset.carGroup;
+
+      if (inRange) {
+        const blinkOk = !r.state.invuln || Math.floor(now * 0.018) % 2 === 0;
+        rCar.visible = blinkOk;
+        r.carAsset.shieldMesh.visible = r.state.invuln;
+
+        const fr = getRoadFrame(roadDistance, rRelZ);
+        rCar.position.set(fr.x + r.state.laneX, fr.y - r.state.laneX * fr.bank + r.state.relY, rRelZ);
+        rCar.rotation.y = fr.yaw + r.state.driftAngle;
+        rCar.rotation.x = fr.pitch + r.state.airPitch;
+        rCar.rotation.z = -fr.bank;
+        r.carAsset.tailLightMat.emissiveIntensity = r.state.braking ? 5.6 : 1.7;
+
+        for (const w of r.carAsset.spinWheels) {
+          w.rotation.x -= ((r.state.speedKMH / BASE_SPEED_KMH_UNIT) * WORLD_SPEED_MULT * step) / 0.46;
         }
-      }
+        if (r.state.nitro) {
+          spawnParticle(rCar.position.x, rCar.position.y + 0.4, rRelZ + 3.2, 0xf97316, 0, 0.01, 0.16, 0.1, 0.72, true, 0.8);
+        }
 
-      // Soft side-by-side / bumper-to-bumper competitive rub!
-      if (Math.abs(rivalRelZ) < 6.0 && Math.abs(playerLaneX - rivalState.laneX) < 2.55 && Math.abs(playerRelY - rivalState.relY) < 1.8) {
-        const pushDir = playerLaneX >= rivalState.laneX ? 1 : -1;
-        playerLaneX = Math.max(-ROAD_CLAMP_X, Math.min(ROAD_CLAMP_X, playerLaneX + pushDir * 0.42 * step));
-        sound.playLandingThud(0.45);
-      }
+        // Player-to-player soft bumper rub
+        if (Math.abs(rRelZ) < 5.8 && Math.abs(playerLaneX - r.state.laneX) < 2.55 && Math.abs(playerRelY - r.state.relY) < 1.8) {
+          const pushDir = playerLaneX >= r.state.laneX ? 1 : -1;
+          playerLaneX = Math.max(-ROAD_CLAMP_X, Math.min(ROAD_CLAMP_X, playerLaneX + pushDir * 0.42 * step));
+          sound.playLandingThud(0.45);
+        }
 
-      // Project floating rival nameplate if in front of camera
-      _projVec.set(
-        rivalCar.carGroup.position.x,
-        rivalCar.carGroup.position.y + 2.35,
-        rivalCar.carGroup.position.z
-      );
-      _projVec.project(camera);
-      if (_projVec.z > 0 && _projVec.z < 1 && Math.abs(_projVec.x) < 0.96 && Math.abs(_projVec.y) < 0.96) {
-        const sx = (_projVec.x * 0.5 + 0.5) * window.innerWidth;
-        const sy = (-_projVec.y * 0.5 + 0.5) * window.innerHeight;
-        rivalTagUI.style.left = `${sx}px`;
-        rivalTagUI.style.top = `${sy}px`;
-        rivalTagUI.innerText = `${rivalState.name} · ${Math.round(rivalState.speedKMH)} km/h`;
-        rivalTagUI.style.display = 'block';
+        // Project floating nameplate above each remote player's car!
+        _projVec.set(rCar.position.x, rCar.position.y + 2.5, rCar.position.z);
+        _projVec.project(camera);
+        if (_projVec.z > 0 && _projVec.z < 1 && Math.abs(_projVec.x) < 0.96 && Math.abs(_projVec.y) < 0.96) {
+          r.tagEl.style.left = `${(_projVec.x * 0.5 + 0.5) * window.innerWidth}px`;
+          r.tagEl.style.top = `${(-_projVec.y * 0.5 + 0.5) * window.innerHeight}px`;
+          r.tagEl.innerText = `${r.name} · ${Math.round(r.state.speedKMH)} km/h`;
+          r.tagEl.style.display = 'block';
+        } else {
+          r.tagEl.style.display = 'none';
+        }
       } else {
-        rivalTagUI.style.display = 'none';
+        rCar.visible = false;
+        r.tagEl.style.display = 'none';
       }
-    } else {
-      rivalTagUI.style.display = 'none';
     }
 
-    // Update 1v1 Versus HUD
-    const yourKm = distance;
-    const rivalKm = (rivalState.roadDistance / WORLD_SPEED_MULT) * 0.0042;
-    vsYourDistUI.innerText = `${yourKm.toFixed(2)} km`;
-    vsRivalDistUI.innerText = `${rivalKm.toFixed(2)} km`;
+    // Sort & update Multiplayer Standings Leaderboard HUD
+    standings.sort((a, b) => b.dist - a.dist);
+    const myRank = standings.findIndex((s) => s.isSelf) + 1;
+    vsPositionBadgeUI.innerText = `POS ${myRank}/${standings.length}`;
+    vsStandingsListUI.innerHTML = standings
+      .slice(0, 5)
+      .map(
+        (s, idx) =>
+          `<div class="vs-entry ${s.isSelf ? 'is-you' : ''}">
+            <span>#${idx + 1} ${s.name}</span>
+            <span>${s.km.toFixed(2)} km · ${Math.round(s.speedKMH)} km/h</span>
+          </div>`
+      )
+      .join('');
 
-    const gapMeters = Math.round((yourKm - rivalKm) * 1000);
-    if (gapMeters > 3) {
-      vsGapUI.innerText = `+${gapMeters}m AHEAD`;
-      vsGapUI.style.color = '#38bdf8';
-    } else if (gapMeters < -3) {
-      vsGapUI.innerText = `${Math.abs(gapMeters)}m BEHIND`;
-      vsGapUI.style.color = '#fb923c';
-    } else {
-      vsGapUI.innerText = 'NECK & NECK';
-      vsGapUI.style.color = '#f8fafc';
-    }
-
-    if (sprintGoalKm > 0) {
-      vsMarkerYouUI.style.left = `${Math.min(100, (yourKm / sprintGoalKm) * 100)}%`;
-      vsMarkerRivalUI.style.left = `${Math.min(100, (rivalKm / sprintGoalKm) * 100)}%`;
-
-      if (yourKm >= sprintGoalKm) {
-        const finishTime = (performance.now() - raceStartTimestamp) / 1000;
-        mpClient.send({
-          type: 'state',
-          fin: true,
-          ft: finishTime,
-          d: roadDistance,
-          lx: playerLaneX,
-          y: playerRelY,
-          s: speedKMH,
-        });
-        finishRace('🏆 VICTORY!', `You won the ${sprintGoalKm} km 1v1 Sprint in ${finishTime.toFixed(1)}s!`);
-        return;
-      }
-    } else {
-      const leadOffset = Math.max(-40, Math.min(40, (yourKm - rivalKm) * 120));
-      vsMarkerYouUI.style.left = `${50 + leadOffset}%`;
-      vsMarkerRivalUI.style.left = `${50 - leadOffset}%`;
+    if (!selectedTrack.isClosed && sprintGoalKm > 0 && distance >= sprintGoalKm && !localFinished) {
+      localFinished = true;
+      const finishTime = (performance.now() - raceStartTimestamp) / 1000;
+      mpClient.sendRaceState(now, {
+        d: roadDistance,
+        lx: playerLaneX,
+        y: playerRelY,
+        s: speedKMH,
+        fin: true,
+        ft: finishTime,
+      }, true);
+      finishRace('🏆 SPRINT VICTORY!', `Finished ${sprintGoalKm} km in ${finishTime.toFixed(1)}s (POS #${myRank}/${standings.length})!`);
+      return;
     }
 
     mpClient.sendRaceState(now, {
@@ -1765,10 +2203,11 @@ function animate() {
       y: playerRelY,
       s: speedKMH,
       da: driftAngle,
-      st: currentSteerAngle,
       n: nitroPressed || boostPadActive,
       br: brakePressed,
       p: airPitch,
+      inv: invulnTimer > 0,
+      lap: currentLap,
     });
   }
 
@@ -1786,8 +2225,8 @@ function animate() {
     gameOver: false,
   });
 
-  // Update Distance, Score, Gear & Speedometer (needle scales cleanly up to selectedCar.boostMaxKMH!)
-  distance += speed * 0.0042 * step;
+  // Update Distance, Score, Gear, Speedometer & Live Minimap
+  distance += speed * DIST_PER_SPEED_STEP * step;
   score += speed * (nitroPressed || boostPadActive ? 12 : 6.5) * step;
   if (!isMultiplayer && score > bestScore) {
     bestScore = Math.floor(score);
@@ -1818,6 +2257,7 @@ function animate() {
   const angle = -120 + (speedKMH / selectedCar.boostMaxKMH) * 240;
   needle.style.transform = `translateX(-50%) rotate(${Math.min(120, angle)}deg)`;
 
+  drawMinimap();
   lighting.updateShadowTarget(carGroup.position.x);
 
   renderFrame();

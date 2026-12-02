@@ -121,7 +121,7 @@ export function createTreeAsset(scene, barkPBR) {
         const pan = Math.max(-1, Math.min(1, (tree.userData.offsetX - playerLaneX) / 32));
         sound.playRoadsideWhoosh(pan, speedRatio * 0.72);
       }
-      if (tree.userData.z > 80) {
+      if (tree.userData.z > 280) {
         tree.userData.z -= TOTAL_SPAN;
         tree.userData.whooshed = false;
       }

@@ -20,8 +20,9 @@
 
 <body>
   <div id="speedVignette"></div>
+  <div id="crashFlash"></div>
 
-  <!-- IN-GAME HUD -->
+  <!-- IN-GAME HUD (TOP LEFT) -->
   <div id="hud" style="display: none;">
     <div id="speed">Speed : 0 km/h</div>
     <div id="distance">Distance : 0.0 km</div>
@@ -35,36 +36,33 @@
     <div id="statusBadges">
       <span id="timeBadge" class="badge">☀ CLEAR DAY</span>
       <span id="camBadge" class="badge">📷 CHASE</span>
-      <span id="soundBadge" class="badge">🔊 CLICK / KEY FOR AUDIO</span>
+      <span id="livesBadge" class="badge">❤️❤️❤️</span>
+      <span id="soundBadge" class="badge">🔊 AUDIO</span>
     </div>
   </div>
 
-  <!-- MULTIPLAYER 1v1 VERSUS HUD -->
+  <!-- TOP-RIGHT MINIMAP & LAP DISPLAY -->
+  <div id="minimapCard" style="display: none;">
+    <div class="minimap-header">
+      <span id="minimapTrackName">Endless Expressway</span>
+      <span id="lapBadge" class="lap-pill">ENDLESS</span>
+    </div>
+    <canvas id="minimapCanvas" width="164" height="164"></canvas>
+  </div>
+
+  <!-- MULTIPLAYER LIVE STANDINGS HUD (TOP CENTER) -->
   <div id="versusHud" style="display: none;">
-    <div class="vs-row">
-      <div class="vs-player vs-you">
-        <span class="vs-name" id="vsYourName">YOU</span>
-        <span class="vs-dist" id="vsYourDist">0.00 km</span>
-      </div>
-      <div class="vs-center">
-        <div id="vsGap" class="vs-gap">TIED</div>
-        <div id="vsTarget" class="vs-target">1v1 · 10 KM SPRINT</div>
-      </div>
-      <div class="vs-player vs-rival">
-        <span class="vs-name" id="vsRivalName">RIVAL</span>
-        <span class="vs-dist" id="vsRivalDist">0.00 km</span>
-      </div>
+    <div class="vs-header">
+      <span id="vsModeTitle">MULTIPLAYER RACE · NO BOTS</span>
+      <span id="vsPositionBadge">POS 1/1</span>
     </div>
-    <div id="vsProgressTrack">
-      <div id="vsMarkerRival" class="vs-dot rival-dot"></div>
-      <div id="vsMarkerYou" class="vs-dot you-dot"></div>
-    </div>
+    <div id="vsStandingsList" class="vs-standings"></div>
   </div>
 
-  <!-- FLOATING 3D RIVAL NAMEPLATE -->
-  <div id="rivalTag" style="display: none;">RIVAL</div>
+  <!-- FLOATING REMOTE PLAYER NAMEPLATES -->
+  <div id="remoteTagsContainer"></div>
 
-  <!-- SPEEDOMETER -->
+  <!-- SPEEDOMETER (BOTTOM RIGHT) -->
   <div id="speedometer" style="display: none;">
     <div id="dial">
       <div id="needle"></div>
@@ -77,117 +75,138 @@
 
   <div id="controlsHint" style="display: none;">
     <b>W/↑</b> Accel · <b>S/↓</b> Brake · <b>A/D/←/→</b> Steer · <b>Shift</b> Drift · <b>Space</b> Nitro ·
-    <b>C</b> Camera · <b>T</b> Sky · <b>B</b> Bloom · <b>H</b> Horn · <b>M</b> Mute · <b>Q</b> Pause
+    <b>C</b> Camera · <b>T</b> Sky/Snow · <b>B</b> Bloom · <b>H</b> Horn · <b>M</b> Mute · <b>Q</b> Pause
   </div>
 
   <div id="stuntBanner"></div>
   <div id="countdownOverlay" style="display: none;">3</div>
   <div id="warning">⚠ RETURN TO ROAD ⚠</div>
 
-  <!-- PRE-GAME GARAGE & MULTIPLAYER LOBBY -->
+  <!-- PRE-GAME GARAGE: TOP HEADER + LEFT & RIGHT DOCKS (CENTER OPEN FOR FULL CAR + RIDER!) -->
   <div id="lobbyOverlay">
-    <div class="lobby-header">
-      <div>
-        <div class="lobby-kicker">3D EXPRESSWAY CHAMPIONSHIP</div>
+    <div id="lobbyTopBar">
+      <div class="brand-block">
+        <div class="lobby-kicker">3D CHAMPIONSHIP &amp; EXPRESSWAY</div>
         <h1>NITRO HIGHWAY RACER X</h1>
       </div>
+
+      <div id="mapStrip" class="map-strip"></div>
+
       <div class="mode-tabs">
-        <button id="tabSolo" class="mode-tab active" type="button">🏎 SOLO HIGHWAY</button>
-        <button id="tabMulti" class="mode-tab" type="button">🌐 MULTIPLAYER 1V1</button>
+        <button id="tabSolo" class="mode-tab active" type="button">🏎 SOLO</button>
+        <button id="tabMulti" class="mode-tab" type="button">🌐 MULTIPLAYER</button>
       </div>
     </div>
 
-    <div class="lobby-body">
-      <!-- 5-CAR SELECTOR -->
-      <div class="garage-section">
-        <div class="section-label">SELECT YOUR MACHINE (1–5)</div>
-        <div id="carList" class="car-grid"></div>
+    <div id="leftDock" class="side-dock">
+      <div class="section-label">SELECT MACHINE (1–5)</div>
+      <div id="carList" class="car-vertical-list"></div>
+
+      <div class="section-label" style="margin-top: 10px;">DRIVER / RIDER BESIDE CAR</div>
+      <div class="gender-toggle">
+        <button id="btnGenderMale" class="gender-btn active" type="button">👨 Male Rider</button>
+        <button id="btnGenderFemale" class="gender-btn" type="button">👩 Female Rider</button>
+      </div>
+    </div>
+
+    <div id="rightDock" class="side-dock">
+      <div id="selectedCarCard" class="specs-card">
+        <div class="specs-title-row">
+          <div>
+            <h2 id="specCarName">Nitro X-GT</h2>
+            <span id="specCarClass" class="spec-class">Twin-Turbo V12</span>
+          </div>
+          <div class="spec-max-pill"><strong id="specBoostMax">420</strong> km/h</div>
+        </div>
+        <div id="specEngineSound" class="engine-badge">🔊 6.5L Twin-Turbo V12</div>
+        <p id="specTagline" class="spec-tagline"></p>
+        <div class="stat-bars">
+          <div class="stat-row">
+            <span>Top Speed</span>
+            <div class="stat-track"><div id="barTopSpeed" class="stat-fill"></div></div>
+            <strong id="valTopSpeed">355</strong>
+          </div>
+          <div class="stat-row">
+            <span>Max Boost</span>
+            <div class="stat-track"><div id="barBoostSpeed" class="stat-fill boost-fill"></div></div>
+            <strong id="valBoostSpeed">420</strong>
+          </div>
+          <div class="stat-row">
+            <span>Accel</span>
+            <div class="stat-track"><div id="barAccel" class="stat-fill"></div></div>
+            <strong id="valAccel">92</strong>
+          </div>
+          <div class="stat-row">
+            <span>Handling</span>
+            <div class="stat-track"><div id="barHandling" class="stat-fill"></div></div>
+            <strong id="valHandling">86</strong>
+          </div>
+        </div>
       </div>
 
-      <!-- SELECTED CAR SPECS + MODE ACTIONS -->
-      <div class="action-section">
-        <div id="selectedCarCard" class="specs-card">
-          <div class="specs-title-row">
-            <div>
-              <h2 id="specCarName">Nitro X-GT</h2>
-              <span id="specCarClass" class="spec-class">Twin-Turbo V12</span>
-            </div>
-            <div class="spec-max-pill">BOOST <strong id="specBoostMax">420</strong> km/h</div>
+      <!-- SOLO PANEL -->
+      <div id="soloPanel" class="mode-panel">
+        <div id="soloMapDesc" class="map-desc-pill">Infinite mountain canyon expressway</div>
+        <div class="info-chips">
+          <span class="chip">🚗 Dense Bot Traffic</span>
+          <span class="chip">🛫 Ramps &amp; Landslides</span>
+          <span class="chip">🔋 N₂O Cylinders</span>
+          <span class="chip">🛡️ 3 Lives + Blink Respawn</span>
+        </div>
+        <button id="startSoloBtn" class="primary-btn" type="button">▶ START SOLO RACE</button>
+      </div>
+
+      <!-- MULTIPLAYER LOBBY PANEL -->
+      <div id="multiPanel" class="mode-panel" style="display: none;">
+        <label class="mp-field">
+          <span>Your Racer Name</span>
+          <input id="mpNameInput" type="text" maxlength="14" value="Racer" />
+        </label>
+
+        <div class="mp-dist-section">
+          <div class="section-label" style="margin-top: 8px;">RACE GOAL / SPRINT DISTANCE</div>
+          <div class="dist-tabs">
+            <button class="dist-tab" data-dist="5" type="button">5 km</button>
+            <button class="dist-tab active" data-dist="10" type="button">10 km</button>
+            <button class="dist-tab" data-dist="custom" type="button">Custom</button>
+            <button class="dist-tab" data-dist="0" type="button">Endless</button>
           </div>
-          <p id="specTagline" class="spec-tagline"></p>
-          <div class="stat-bars">
-            <div class="stat-row">
-              <span>Top Speed</span>
-              <div class="stat-track"><div id="barTopSpeed" class="stat-fill"></div></div>
-              <strong id="valTopSpeed">355</strong>
+          <div id="customDistWrap" class="custom-dist-row" style="display: none;">
+            <label for="mpCustomKmInput">Custom Distance (km):</label>
+            <input id="mpCustomKmInput" type="number" min="1" max="200" step="1" value="15" />
+          </div>
+        </div>
+
+        <div class="mp-columns">
+          <div class="mp-box">
+            <div class="mp-box-title">Host Room</div>
+            <button id="mpHostBtn" class="secondary-btn" type="button" style="width:100%;">Create Code</button>
+            <div id="mpHostCodeWrap" class="code-wrap" style="display: none;">
+              <span id="mpHostCode" class="room-code">------</span>
+              <button id="mpCopyLinkBtn" class="mini-btn" type="button">Link</button>
             </div>
-            <div class="stat-row">
-              <span>Max Boost</span>
-              <div class="stat-track"><div id="barBoostSpeed" class="stat-fill boost-fill"></div></div>
-              <strong id="valBoostSpeed">420</strong>
-            </div>
-            <div class="stat-row">
-              <span>Acceleration</span>
-              <div class="stat-track"><div id="barAccel" class="stat-fill"></div></div>
-              <strong id="valAccel">92</strong>
-            </div>
-            <div class="stat-row">
-              <span>Handling</span>
-              <div class="stat-track"><div id="barHandling" class="stat-fill"></div></div>
-              <strong id="valHandling">86</strong>
+          </div>
+          <div class="mp-box">
+            <div class="mp-box-title">Join Friend</div>
+            <div class="join-row">
+              <input id="mpJoinInput" type="text" maxlength="8" placeholder="CODE" />
+              <button id="mpJoinBtn" class="secondary-btn" type="button">Join</button>
             </div>
           </div>
         </div>
 
-        <!-- SOLO PANEL -->
-        <div id="soloPanel" class="mode-panel">
-          <div class="info-chips">
-            <span class="chip">🚗 Dynamic AI Traffic</span>
-            <span class="chip">🛫 Launch &amp; Mega Ramps</span>
-            <span class="chip">⚡ Speed Pads</span>
-            <span class="chip">🔋 Floating N₂O Cylinders</span>
+        <div id="mpLobbyBox" class="mp-lobby-box">
+          <div class="mp-lobby-header">
+            <span>JOINED DEVICES LOBBY</span>
+            <strong id="mpPlayerCountBadge">1 / ∞</strong>
           </div>
-          <button id="startSoloBtn" class="primary-btn" type="button">▶ START SOLO RACE</button>
+          <div id="mpRosterList" class="mp-roster-list">
+            <div class="roster-empty">Host or join a room to invite friends (no player limit!)</div>
+          </div>
         </div>
 
-        <!-- MULTIPLAYER 1v1 PANEL -->
-        <div id="multiPanel" class="mode-panel" style="display: none;">
-          <div class="mp-top-inputs">
-            <label class="mp-field">
-              <span>Your Name</span>
-              <input id="mpNameInput" type="text" maxlength="14" value="Racer" />
-            </label>
-            <label class="mp-field">
-              <span>1v1 Mode</span>
-              <select id="mpDistanceSelect">
-                <option value="5">5 km Sprint</option>
-                <option value="10" selected>10 km Sprint</option>
-                <option value="0">Endless Duel</option>
-              </select>
-            </label>
-          </div>
-
-          <div class="mp-columns">
-            <div class="mp-box">
-              <div class="mp-box-title">Host a Room</div>
-              <button id="mpHostBtn" class="secondary-btn" type="button">Create Room Code</button>
-              <div id="mpHostCodeWrap" class="code-wrap" style="display: none;">
-                <span id="mpHostCode" class="room-code">------</span>
-                <button id="mpCopyLinkBtn" class="mini-btn" type="button">Copy Link</button>
-              </div>
-            </div>
-            <div class="mp-box">
-              <div class="mp-box-title">Join Friend</div>
-              <div class="join-row">
-                <input id="mpJoinInput" type="text" maxlength="8" placeholder="CODE" />
-                <button id="mpJoinBtn" class="secondary-btn" type="button">Connect</button>
-              </div>
-            </div>
-          </div>
-
-          <div id="mpStatus" class="mp-status">No bot traffic · Connect with a friend on any device</div>
-          <button id="startMultiBtn" class="primary-btn" type="button" disabled>🏁 WAITING FOR RIVAL...</button>
-        </div>
+        <div id="mpStatus" class="mp-status">No bots in multiplayer · Unlimited players</div>
+        <button id="startMultiBtn" class="primary-btn" type="button" disabled>🏁 WAITING FOR FRIENDS...</button>
       </div>
     </div>
   </div>
@@ -200,7 +219,7 @@
   </div>
 
   <div id="gameOver">
-    <h1 id="gameOverTitle">GAME OVER</h1>
+    <h1 id="gameOverTitle">RACE COMPLETE</h1>
     <p id="finalStats">Score: 0 &nbsp;|&nbsp; Best: 0</p>
     <div class="gameover-actions">
       <button id="restartRaceBtn" type="button">Race Again</button>

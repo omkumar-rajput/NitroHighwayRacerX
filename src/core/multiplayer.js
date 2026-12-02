@@ -1,6 +1,7 @@
 /**
- * Serverless WebRTC P2P Multiplayer Controller powered by PeerJS.
- * Works across two different devices anywhere on GitHub Pages or localhost.
+ * Serverless Multi-Friend WebRTC P2P Star-Topology Hub powered by PeerJS.
+ * Supports unlimited friends in one room, synced lobby roster, live race settings,
+ * and 30Hz multi-car position/finish broadcasting across any devices.
  */
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const PEER_PREFIX = 'nitrox-racer-';
@@ -17,11 +18,17 @@ export class MultiplayerClient {
   constructor(callbacks = {}) {
     this.callbacks = callbacks;
     this.peer = null;
-    this.conn = null;
+    this.hostConn = null; // Guest -> Host DataConnection
+    this.guestConns = new Map(); // Host -> Map<peerId, DataConnection>
+    this.roster = new Map(); // playerId -> { id, name, carId, gender, isHost }
+    this.remoteStates = new Map(); // playerId -> latest telemetry
     this.role = null; // 'host' | 'guest'
+    this.localId = 'local';
     this.roomCode = '';
     this.connected = false;
     this.lastSendTime = 0;
+    this.lastWorldBroadcast = 0;
+    this.hostSettings = { trackId: 'endless', sprintKm: 10, laps: 3 };
   }
 
   _getPeerConfig() {
@@ -37,47 +44,82 @@ export class MultiplayerClient {
     };
   }
 
-  _wireConnection(conn, localInfo) {
-    this.conn = conn;
+  _emitRoster() {
+    this.callbacks.onRosterUpdate?.(Array.from(this.roster.values()), this.hostSettings);
+  }
 
-    const handleOpen = () => {
-      this.connected = true;
-      this.send({ type: 'hello', ...localInfo });
-      this.callbacks.onConnected?.(conn.peer);
-    };
-
-    if (conn.open) {
-      handleOpen();
-    } else {
-      conn.on('open', handleOpen);
+  _broadcastToGuests(payload) {
+    for (const conn of this.guestConns.values()) {
+      if (conn.open) {
+        try {
+          conn.send(payload);
+        } catch {
+          // ignore transient send hiccups
+        }
+      }
     }
+  }
+
+  _wireHostConnection(conn) {
+    const pid = conn.peer;
+    this.guestConns.set(pid, conn);
+
+    conn.on('open', () => {
+      this.connected = true;
+      conn.send({
+        type: 'roster',
+        players: Array.from(this.roster.values()),
+        settings: this.hostSettings,
+      });
+    });
 
     conn.on('data', (msg) => {
       if (!msg || typeof msg !== 'object') return;
-      if (msg.type === 'hello') {
-        this.callbacks.onRivalHello?.(msg);
-      } else if (msg.type === 'start') {
-        this.callbacks.onRaceStart?.(msg);
+      if (msg.type === 'hello' || msg.type === 'profileUpdate') {
+        this.roster.set(pid, {
+          id: pid,
+          name: msg.name || 'Friend',
+          carId: msg.carId || 'nitro-xgt',
+          gender: msg.gender || 'male',
+          isHost: false,
+        });
+        const rosterPayload = {
+          type: 'roster',
+          players: Array.from(this.roster.values()),
+          settings: this.hostSettings,
+        };
+        this._broadcastToGuests(rosterPayload);
+        this._emitRoster();
+        this.callbacks.onConnected?.(this.roster.size);
       } else if (msg.type === 'state') {
-        this.callbacks.onRivalState?.(msg);
+        this.remoteStates.set(pid, msg);
+        if (msg.fin) this.callbacks.onRemoteFinish?.(pid, msg);
+        if (msg.dnf) this.callbacks.onRemoteDNF?.(pid, msg);
       } else if (msg.type === 'rematch') {
-        this.callbacks.onRematch?.(msg);
-      } else if (msg.type === 'carChange') {
-        this.callbacks.onRivalCarChange?.(msg);
+        this.callbacks.onRematch?.(pid);
       }
     });
 
-    conn.on('close', () => {
-      this.connected = false;
-      this.callbacks.onDisconnected?.('Friend disconnected from the race room.');
-    });
+    const removeGuest = () => {
+      this.guestConns.delete(pid);
+      this.roster.delete(pid);
+      this.remoteStates.delete(pid);
+      this.connected = this.guestConns.size > 0;
+      const rosterPayload = {
+        type: 'roster',
+        players: Array.from(this.roster.values()),
+        settings: this.hostSettings,
+      };
+      this._broadcastToGuests(rosterPayload);
+      this._emitRoster();
+      this.callbacks.onPlayerLeft?.(pid);
+    };
 
-    conn.on('error', (err) => {
-      this.callbacks.onError?.(err?.message || 'Peer connection error');
-    });
+    conn.on('close', removeGuest);
+    conn.on('error', removeGuest);
   }
 
-  hostRoom(localInfo) {
+  hostRoom(localInfo, initialSettings) {
     this.destroy();
     if (typeof window.Peer === 'undefined') {
       this.callbacks.onError?.('PeerJS library still loading or offline. Check internet connection.');
@@ -85,21 +127,28 @@ export class MultiplayerClient {
     }
 
     this.role = 'host';
+    this.localId = 'host';
     this.roomCode = generateRoomCode();
-    const peerId = `${PEER_PREFIX}${this.roomCode}`;
+    if (initialSettings) this.hostSettings = { ...initialSettings };
 
+    const peerId = `${PEER_PREFIX}${this.roomCode}`;
     this.peer = new window.Peer(peerId, this._getPeerConfig());
 
-    this.peer.on('open', () => {
+    this.peer.on('open', (id) => {
+      this.localId = id;
+      this.roster.set(this.localId, {
+        id: this.localId,
+        name: localInfo.name || 'Host',
+        carId: localInfo.carId || 'nitro-xgt',
+        gender: localInfo.gender || 'male',
+        isHost: true,
+      });
+      this._emitRoster();
       this.callbacks.onRoomReady?.(this.roomCode);
     });
 
     this.peer.on('connection', (conn) => {
-      if (this.conn && this.conn.open) {
-        conn.close();
-        return;
-      }
-      this._wireConnection(conn, localInfo);
+      this._wireHostConnection(conn);
     });
 
     this.peer.on('error', (err) => {
@@ -126,10 +175,52 @@ export class MultiplayerClient {
     this.roomCode = code;
     this.peer = new window.Peer(this._getPeerConfig());
 
-    this.peer.on('open', () => {
+    this.peer.on('open', (id) => {
+      this.localId = id;
       this.callbacks.onStatus?.(`Connecting to room ${code}...`);
       const conn = this.peer.connect(`${PEER_PREFIX}${code}`, { reliable: false });
-      this._wireConnection(conn, localInfo);
+      this.hostConn = conn;
+
+      const sendHello = () => {
+        this.connected = true;
+        conn.send({ type: 'hello', ...localInfo });
+        this.callbacks.onConnected?.(1);
+      };
+
+      if (conn.open) sendHello();
+      else conn.on('open', sendHello);
+
+      conn.on('data', (msg) => {
+        if (!msg || typeof msg !== 'object') return;
+        if (msg.type === 'roster') {
+          this.roster.clear();
+          for (const p of msg.players || []) {
+            this.roster.set(p.id, p);
+          }
+          if (msg.settings) this.hostSettings = msg.settings;
+          this._emitRoster();
+          this.callbacks.onSettingsSync?.(this.hostSettings);
+        } else if (msg.type === 'start') {
+          this.callbacks.onRaceStart?.(msg);
+        } else if (msg.type === 'worldState') {
+          const playersObj = msg.players || {};
+          for (const [pid, st] of Object.entries(playersObj)) {
+            if (pid === this.localId) continue;
+            this.remoteStates.set(pid, st);
+            if (st.fin) this.callbacks.onRemoteFinish?.(pid, st);
+            if (st.dnf) this.callbacks.onRemoteDNF?.(pid, st);
+          }
+        }
+      });
+
+      conn.on('close', () => {
+        this.connected = false;
+        this.callbacks.onDisconnected?.('Host closed the race room.');
+      });
+
+      conn.on('error', (err) => {
+        this.callbacks.onError?.(err?.message || 'Peer connection error');
+      });
     });
 
     this.peer.on('error', (err) => {
@@ -141,32 +232,92 @@ export class MultiplayerClient {
     });
   }
 
-  send(payload) {
-    if (this.conn && this.conn.open) {
-      try {
-        this.conn.send(payload);
-      } catch {
-        // Ignore transient WebRTC send queue hiccups
+  updateLocalProfile(localInfo) {
+    if (this.role === 'host') {
+      if (this.roster.has(this.localId)) {
+        this.roster.set(this.localId, {
+          id: this.localId,
+          ...localInfo,
+          isHost: true,
+        });
+        this._broadcastToGuests({
+          type: 'roster',
+          players: Array.from(this.roster.values()),
+          settings: this.hostSettings,
+        });
+        this._emitRoster();
       }
+    } else if (this.hostConn && this.hostConn.open) {
+      this.hostConn.send({ type: 'profileUpdate', ...localInfo });
     }
   }
 
-  sendRaceState(nowMs, state) {
-    if (!this.connected || nowMs - this.lastSendTime < 33) return;
+  updateHostSettings(settings) {
+    if (this.role !== 'host') return;
+    this.hostSettings = { ...this.hostSettings, ...settings };
+    this._broadcastToGuests({
+      type: 'roster',
+      players: Array.from(this.roster.values()),
+      settings: this.hostSettings,
+    });
+    this._emitRoster();
+  }
+
+  broadcastStart(payload) {
+    if (this.role !== 'host') return;
+    this._broadcastToGuests({ type: 'start', ...payload });
+  }
+
+  sendRaceState(nowMs, state, immediate = false) {
+    if (this.role === 'host') {
+      this.remoteStates.set(this.localId, state);
+      if (immediate || nowMs - this.lastWorldBroadcast >= 33) {
+        this.lastWorldBroadcast = nowMs;
+        const players = {};
+        for (const [pid, st] of this.remoteStates.entries()) {
+          players[pid] = st;
+        }
+        this._broadcastToGuests({ type: 'worldState', players });
+      }
+      return;
+    }
+
+    if (!this.hostConn || !this.hostConn.open) return;
+    if (!immediate && nowMs - this.lastSendTime < 33) return;
     this.lastSendTime = nowMs;
-    this.send({ type: 'state', ...state });
+    try {
+      this.hostConn.send({ type: 'state', ...state });
+    } catch {
+      // ignore transient congestion
+    }
+  }
+
+  requestRematch() {
+    if (this.hostConn && this.hostConn.open) {
+      this.hostConn.send({ type: 'rematch' });
+    }
   }
 
   destroy() {
     this.connected = false;
-    if (this.conn) {
+    this.roster.clear();
+    this.remoteStates.clear();
+    if (this.hostConn) {
       try {
-        this.conn.close();
+        this.hostConn.close();
       } catch {
         // ignore
       }
-      this.conn = null;
+      this.hostConn = null;
     }
+    for (const c of this.guestConns.values()) {
+      try {
+        c.close();
+      } catch {
+        // ignore
+      }
+    }
+    this.guestConns.clear();
     if (this.peer) {
       try {
         this.peer.destroy();

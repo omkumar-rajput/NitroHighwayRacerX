@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import { getRoadFrame } from '../core/roadSpline.js';
 
-const SLICE_COUNT = 75;
-const SLICE_STEP = 40; // covers +60 to -2940m
+const SLICE_COUNT = 82;
+const SLICE_STEP = 40; // covers +300 to -2980m (360° mountain scenery in Garage)
+const START_Z = 300;
 
 // Non-uniform lateral offsets from road edge (14.4m out to 880m) for crisp roadside detail
 const LATERAL_STEPS = [
   0, 4, 9, 16, 26, 40, 60, 88, 125, 175, 240, 320, 420, 550, 700, 880,
 ];
 
-function ridgedTerrainHeight(distFromRoad, s, sideSign) {
+export function ridgedTerrainHeight(distFromRoad, s, sideSign) {
   if (distFromRoad <= 0.1) return -0.08;
 
   const hillRamp = Math.min(1, Math.pow(distFromRoad / 80, 1.3));
@@ -91,11 +92,11 @@ export function createTerrainAsset(scene, terrainTextures) {
 
   let frameSkip = 0;
 
-  function updateSide(side, roadDistance, snapZ) {
+  function updateSide(side, roadDistance, snapZ, isSnow) {
     const { pos, col, uv, sideSign } = side;
 
     for (let r = 0; r < rows; r++) {
-      const z = 60 + snapZ - r * SLICE_STEP;
+      const z = START_Z + snapZ - r * SLICE_STEP;
       const s = roadDistance - z;
       const f = getRoadFrame(roadDistance, z);
 
@@ -115,7 +116,9 @@ export function createTerrainAsset(scene, terrainTextures) {
         uv[uIdx] = dist / 24;
         uv[uIdx + 1] = s / 28;
 
-        if (h < 18) {
+        if (isSnow) {
+          tmpColor.copy(h < 22 ? cMeadow : cGranite).lerp(cSnow, h < 12 ? 0.72 : 0.92);
+        } else if (h < 18) {
           tmpColor.copy(cMeadow).lerp(cAlpine, (Math.max(0, h) / 18) * 0.55);
         } else if (h < 68) {
           tmpColor.copy(cAlpine).lerp(cGranite, (h - 18) / 50);
@@ -139,11 +142,11 @@ export function createTerrainAsset(scene, terrainTextures) {
     }
   }
 
-  function update(roadDistance) {
+  function update(roadDistance, isSnow = false) {
     const snapZ = roadDistance % SLICE_STEP;
     frameSkip++;
-    updateSide(leftSide, roadDistance, snapZ);
-    updateSide(rightSide, roadDistance, snapZ);
+    updateSide(leftSide, roadDistance, snapZ, isSnow);
+    updateSide(rightSide, roadDistance, snapZ, isSnow);
   }
 
   return { update };

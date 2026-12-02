@@ -40,6 +40,15 @@ export class SoundEngine {
     this.screechOsc = null;
     this.screechOsc2 = null;
 
+    this.engOsc1 = null;
+    this.engOsc2 = null;
+    this.engTurbine = null;
+    this.engFilter = null;
+    this.engGain = null;
+    this.engTurbineGain = null;
+    this.carSoundProfile = 'v12';
+    this.carHornRate = 1.0;
+
     this.lastWarningBeep = 0;
     this.lastTrafficHorn = 0;
 
@@ -179,6 +188,59 @@ export class SoundEngine {
     this.screechGain.connect(this.masterGain);
     this.screechOsc.start();
     this.screechOsc2.start();
+
+    // Per-car synthesized engine harmonic synthesizer (unique voice per vehicle!)
+    this.engOsc1 = this.ctx.createOscillator();
+    this.engOsc2 = this.ctx.createOscillator();
+    this.engTurbine = this.ctx.createOscillator();
+    this.engFilter = this.ctx.createBiquadFilter();
+    this.engFilter.type = 'lowpass';
+    this.engFilter.frequency.value = 650;
+    this.engFilter.Q.value = 2.2;
+
+    this.engGain = this.ctx.createGain();
+    this.engGain.gain.value = 0;
+
+    this.engTurbineGain = this.ctx.createGain();
+    this.engTurbineGain.gain.value = 0;
+
+    this.engOsc1.connect(this.engFilter);
+    this.engOsc2.connect(this.engFilter);
+    this.engFilter.connect(this.engGain);
+    this.engGain.connect(this.masterGain);
+
+    this.engTurbine.type = 'sine';
+    this.engTurbine.connect(this.engTurbineGain);
+    this.engTurbineGain.connect(this.masterGain);
+
+    this.engOsc1.start();
+    this.engOsc2.start();
+    this.engTurbine.start();
+    this._applyProfileWaveforms();
+  }
+
+  _applyProfileWaveforms() {
+    if (!this.engOsc1) return;
+    if (this.carSoundProfile === 'v8') {
+      this.engOsc1.type = 'sawtooth';
+      this.engOsc2.type = 'square';
+    } else if (this.carSoundProfile === 'v10') {
+      this.engOsc1.type = 'sawtooth';
+      this.engOsc2.type = 'triangle';
+    } else if (this.carSoundProfile === 'hyper') {
+      this.engOsc1.type = 'triangle';
+      this.engOsc2.type = 'sawtooth';
+    } else {
+      this.engOsc1.type = 'sawtooth';
+      this.engOsc2.type = 'sawtooth';
+    }
+  }
+
+  setCarProfile(carCfg) {
+    if (!carCfg) return;
+    this.carSoundProfile = carCfg.soundProfile || 'v12';
+    this.carHornRate = (carCfg.hornHz || 400) / 400;
+    this._applyProfileWaveforms();
   }
 
   toggleMute() {
@@ -203,8 +265,50 @@ export class SoundEngine {
       this.idleSound.setVolume(Math.max(0.05, 0.28 - normSpeed * 0.2));
     }
     if (this.runSound.isPlaying) {
-      this.runSound.setPlaybackRate(0.75 + normSpeed * (airborne ? 1.35 : 1.15));
-      this.runSound.setVolume(Math.min(0.45, 0.08 + normSpeed * 0.36));
+      const profileRate =
+        this.carSoundProfile === 'v8'
+          ? 0.82
+          : this.carSoundProfile === 'v10'
+            ? 1.18
+            : this.carSoundProfile === 'hyper'
+              ? 1.28
+              : this.carSoundProfile === 'jdm'
+                ? 1.08
+                : 1.0;
+      this.runSound.setPlaybackRate((0.75 + normSpeed * (airborne ? 1.35 : 1.15)) * profileRate);
+      this.runSound.setVolume(Math.min(0.32, 0.06 + normSpeed * 0.28));
+    }
+
+    if (this.engGain && this.engOsc1) {
+      const baseHz =
+        this.carSoundProfile === 'v8'
+          ? 44 + normSpeed * 112
+          : this.carSoundProfile === 'v10'
+            ? 88 + normSpeed * 310
+            : this.carSoundProfile === 'hyper'
+              ? 96 + normSpeed * 270
+              : this.carSoundProfile === 'jdm'
+                ? 72 + normSpeed * 215
+                : 62 + normSpeed * 195;
+
+      const harmonicMult =
+        this.carSoundProfile === 'v10' ? 1.5 : this.carSoundProfile === 'v8' ? 0.505 : 1.99;
+      this.engOsc1.frequency.setTargetAtTime(baseHz, now, 0.04);
+      this.engOsc2.frequency.setTargetAtTime(baseHz * harmonicMult, now, 0.04);
+      this.engFilter.frequency.setTargetAtTime(
+        (this.carSoundProfile === 'v8' ? 420 : 750) + normSpeed * 1450,
+        now,
+        0.04
+      );
+      this.engGain.gain.setTargetAtTime(0.055 + normSpeed * 0.11, now, 0.05);
+
+      const useWhine = this.carSoundProfile === 'jdm' || this.carSoundProfile === 'hyper';
+      this.engTurbine.frequency.setTargetAtTime(
+        (this.carSoundProfile === 'hyper' ? 520 : 1200) + normSpeed * (this.carSoundProfile === 'hyper' ? 1650 : 2100),
+        now,
+        0.05
+      );
+      this.engTurbineGain.gain.setTargetAtTime(useWhine ? Math.max(0, normSpeed - 0.15) * 0.045 : 0, now, 0.06);
     }
 
     if (this.buffersReady.nitro) {
@@ -259,6 +363,8 @@ export class SoundEngine {
     if (this.rainGain) this.rainGain.gain.setTargetAtTime(0, now, 0.08);
     if (this.grassGain) this.grassGain.gain.setTargetAtTime(0, now, 0.05);
     if (this.screechGain) this.screechGain.gain.setTargetAtTime(0, now, 0.03);
+    if (this.engGain) this.engGain.gain.setTargetAtTime(0, now, 0.05);
+    if (this.engTurbineGain) this.engTurbineGain.gain.setTargetAtTime(0, now, 0.05);
     if (this.nitroSound.isPlaying) this.nitroSound.stop();
     if (this.idleSound.isPlaying) this.idleSound.setVolume(0.08);
     if (this.runSound.isPlaying) this.runSound.setVolume(0.0);
@@ -267,6 +373,7 @@ export class SoundEngine {
   playHorn() {
     if (!this.started || !this.buffersReady.horn) return;
     if (this.hornSound.isPlaying) this.hornSound.stop();
+    this.hornSound.setPlaybackRate(this.carHornRate || 1.0);
     this.hornSound.play();
   }
 
@@ -533,6 +640,37 @@ export class SoundEngine {
       noise.start(now);
       noise.stop(now + 0.75);
     }
+
+    // Metallic crunch clang burst
+    for (const mf of [290, 415, 620]) {
+      const mOsc = this.ctx.createOscillator();
+      mOsc.type = 'square';
+      mOsc.frequency.setValueAtTime(mf, now);
+      mOsc.frequency.exponentialRampToValueAtTime(mf * 0.45, now + 0.34);
+      const mg = this.ctx.createGain();
+      mg.gain.setValueAtTime(0.11, now);
+      mg.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
+      mOsc.connect(mg);
+      mg.connect(this.masterGain);
+      mOsc.start(now);
+      mOsc.stop(now + 0.38);
+    }
+  }
+
+  playRespawnShield() {
+    if (!this.started) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(320, now);
+    osc.frequency.exponentialRampToValueAtTime(920, now + 0.25);
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(0.14, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    osc.connect(g);
+    g.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.3);
   }
 
   playUIClick() {
