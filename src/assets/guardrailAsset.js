@@ -1,152 +1,137 @@
 import * as THREE from 'three';
 import { getRoadFrame } from '../core/roadSpline.js';
-import { ROAD_HALF_WIDTH } from '../config/cars.js';
-
-const SLICE_COUNT = 162;
-const SLICE_STEP = 20; // covers +280 to -2960m (no empty horizon behind garage camera)
-const START_Z = 280;
-const RAIL_X = ROAD_HALF_WIDTH + 0.55;
-const POST_X = ROAD_HALF_WIDTH + 0.7;
 
 /**
- * 120Hz-optimized curved W-beam highway guardrails using continuous 3D ribbon geometry
- * + InstancedMesh I-beam posts and retroreflectors (4 draw calls total).
+ * Brushed Galvanized W-Beam Highway Guardrail & Reflective Delineator System.
+ * Uses PBR metalness & dynamic environment reflections for crisp metallic highlights.
  */
 export function createGuardrailAsset(scene) {
-  const steelMat = new THREE.MeshStandardMaterial({
-    color: 0xa1aab5,
-    metalness: 0.82,
-    roughness: 0.28,
+  const railMat = new THREE.MeshStandardMaterial({
+    color: 0xc2cad4,
+    metalness: 0.86,
+    roughness: 0.34,
+    envMapIntensity: 1.25,
+    side: THREE.DoubleSide,
   });
+
   const postMat = new THREE.MeshStandardMaterial({
-    color: 0x64748b,
+    color: 0x525c68,
     metalness: 0.78,
-    roughness: 0.36,
+    roughness: 0.44,
   });
-  const reflectorMat = new THREE.MeshStandardMaterial({
-    color: 0xf97316,
-    emissive: 0xea580c,
-    emissiveIntensity: 1.5,
+
+  const reflMat = new THREE.MeshStandardMaterial({
+    color: 0xffb703,
+    emissive: 0xff8800,
+    emissiveIntensity: 1.35,
     roughness: 0.2,
   });
 
-  const rows = SLICE_COUNT + 1;
+  const SLICE_COUNT = 160;
+  const SLICE_STEP = 18;
+  const START_Z = 270;
+  const RAIL_X = 19.62;
+  const POST_X = 19.82;
 
-  function createBeamRibbon(sideSign) {
-    const geo = new THREE.BufferGeometry();
-    const pos = new Float32Array(rows * 2 * 3);
-    const norm = new Float32Array(rows * 2 * 3);
-    const nx = sideSign < 0 ? 0.92 : -0.92;
-    const ny = 0.38;
-    for (let i = 0; i < rows * 2; i++) {
-      norm[i * 3] = nx;
-      norm[i * 3 + 1] = ny;
-      norm[i * 3 + 2] = 0;
-    }
-    const idx = [];
-    for (let i = 0; i < SLICE_COUNT; i++) {
+  function buildRailRibbon(xOffset) {
+    const vertCount = SLICE_COUNT * 2;
+    const positions = new Float32Array(vertCount * 3);
+    const indices = [];
+    for (let i = 0; i < SLICE_COUNT - 1; i++) {
       const a = i * 2;
-      const b = a + 1;
-      const c = a + 2;
-      const d = a + 3;
-      idx.push(a, b, c, b, d, c);
+      const b = i * 2 + 1;
+      const c = (i + 1) * 2;
+      const d = (i + 1) * 2 + 1;
+      indices.push(a, c, b, b, c, d);
     }
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
-    geo.setIndex(idx);
-    const mat = steelMat.clone();
-    mat.side = THREE.DoubleSide;
-    const mesh = new THREE.Mesh(geo, mat);
+
+    const geo = new THREE.BufferGeometry();
+    const posAttr = new THREE.BufferAttribute(positions, 3);
+    posAttr.setUsage(THREE.DynamicDrawUsage);
+    geo.setAttribute('position', posAttr);
+    geo.setIndex(indices);
+
+    const mesh = new THREE.Mesh(geo, railMat);
+    mesh.castShadow = true;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     scene.add(mesh);
-    return geo;
+
+    return { geo, posAttr, xOffset };
   }
 
-  const leftBeamGeo = createBeamRibbon(-1);
-  const rightBeamGeo = createBeamRibbon(1);
+  const leftRail = buildRailRibbon(-RAIL_X);
+  const rightRail = buildRailRibbon(RAIL_X);
 
-  // Instanced I-beam posts & orange retroreflectors (150 pairs = 300 instances in 2 draw calls!)
-  const POST_COUNT = 162;
+  function updateRailRibbon(ribbon, roadDistance) {
+    const pos = ribbon.posAttr.array;
+    for (let i = 0; i < SLICE_COUNT; i++) {
+      const z = START_Z - i * SLICE_STEP;
+      const f = getRoadFrame(roadDistance, z);
+      const pIdx = i * 6;
+      pos[pIdx] = f.x + ribbon.xOffset;
+      pos[pIdx + 1] = f.y + 0.42;
+      pos[pIdx + 2] = z;
+      pos[pIdx + 3] = f.x + ribbon.xOffset;
+      pos[pIdx + 4] = f.y + 1.02;
+      pos[pIdx + 5] = z;
+    }
+    ribbon.posAttr.needsUpdate = true;
+    ribbon.geo.computeVertexNormals();
+  }
+
+  const POST_PAIRS = 140;
   const POST_SPACING = 20;
-  const TOTAL_SPAN = POST_COUNT * POST_SPACING;
-
-  const postInstanced = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(0.18, 1.0, 0.18),
+  const postInst = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.18, 1.16, 0.24),
     postMat,
-    POST_COUNT * 2
+    POST_PAIRS * 2
   );
-  postInstanced.frustumCulled = false;
-  scene.add(postInstanced);
+  postInst.castShadow = true;
+  postInst.frustumCulled = false;
+  scene.add(postInst);
 
-  const reflInstanced = new THREE.InstancedMesh(
-    new THREE.BoxGeometry(0.08, 0.12, 0.24),
-    reflectorMat,
-    POST_COUNT * 2
+  const reflInst = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(0.16, 0.14, 0.28),
+    reflMat,
+    POST_PAIRS * 2
   );
-  reflInstanced.frustumCulled = false;
-  scene.add(reflInstanced);
-
-  const postZs = [];
-  for (let i = 0; i < POST_COUNT; i++) {
-    postZs.push(START_Z - 12 - i * POST_SPACING);
-  }
+  reflInst.frustumCulled = false;
+  scene.add(reflInst);
 
   const dummy = new THREE.Object3D();
 
-  function updateBeam(geo, sideSign, i, z, f) {
-    const pos = geo.attributes.position.array;
-    const base = i * 6;
-    const x = f.x + sideSign * RAIL_X;
-    const yBase = f.y - sideSign * RAIL_X * f.bank;
-    pos[base] = x;
-    pos[base + 1] = yBase + 0.52;
-    pos[base + 2] = z;
-    pos[base + 3] = x;
-    pos[base + 4] = yBase + 0.92;
-    pos[base + 5] = z;
-  }
+  function update(roadDistance) {
+    updateRailRibbon(leftRail, roadDistance);
+    updateRailRibbon(rightRail, roadDistance);
 
-  function update(roadDistance, worldAdvance) {
-    const snapZ = roadDistance % SLICE_STEP;
-
-    for (let i = 0; i <= SLICE_COUNT; i++) {
-      const z = START_Z + snapZ - i * SLICE_STEP;
-      const f = getRoadFrame(roadDistance, z);
-      updateBeam(leftBeamGeo, -1, i, z, f);
-      updateBeam(rightBeamGeo, 1, i, z, f);
-    }
-
-    leftBeamGeo.attributes.position.needsUpdate = true;
-    rightBeamGeo.attributes.position.needsUpdate = true;
-
+    const basePostS = Math.floor(roadDistance / POST_SPACING) * POST_SPACING;
     let idx = 0;
-    for (let i = 0; i < POST_COUNT; i++) {
-      postZs[i] += worldAdvance;
-      if (postZs[i] > START_Z) postZs[i] -= TOTAL_SPAN;
 
-      const z = postZs[i];
+    for (let i = -8; i < POST_PAIRS - 8; i++) {
+      const s = basePostS + i * POST_SPACING;
+      const z = roadDistance - s;
+      if (z < -2600 || z > 260) continue;
+
       const f = getRoadFrame(roadDistance, z);
-
-      for (const side of [-POST_X, POST_X]) {
-        const inward = side < 0 ? 1 : -1;
-        const yBase = f.y - side * f.bank;
-
-        dummy.position.set(f.x + side, yBase + 0.5, z);
-        dummy.rotation.set(f.pitch, f.yaw, -f.bank);
+      for (const side of [-1, 1]) {
+        if (idx >= POST_PAIRS * 2) break;
+        dummy.position.set(f.x + side * POST_X, f.y + 0.56, z);
+        dummy.rotation.set(0, f.yaw, 0);
         dummy.updateMatrix();
-        postInstanced.setMatrixAt(idx, dummy.matrix);
+        postInst.setMatrixAt(idx, dummy.matrix);
 
-        dummy.position.set(f.x + side + inward * 0.22, yBase + 0.88, z);
+        dummy.position.set(f.x + side * (RAIL_X - 0.06), f.y + 0.94, z);
         dummy.updateMatrix();
-        reflInstanced.setMatrixAt(idx, dummy.matrix);
-
+        reflInst.setMatrixAt(idx, dummy.matrix);
         idx++;
       }
     }
 
-    postInstanced.instanceMatrix.needsUpdate = true;
-    reflInstanced.instanceMatrix.needsUpdate = true;
+    postInst.count = idx;
+    reflInst.count = idx;
+    postInst.instanceMatrix.needsUpdate = true;
+    reflInst.instanceMatrix.needsUpdate = true;
   }
 
   return { update };

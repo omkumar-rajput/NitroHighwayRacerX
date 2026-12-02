@@ -63,11 +63,15 @@ function buildNormalFromHeight(heights, size, strength, repeatX, repeatY, anisot
 }
 
 /**
- * 2048x2048 PBR Asphalt Highway Textures (Albedo, Normal, Roughness).
+ * AAA 1024x1024 Modern Highway Asphalt PBR Suite:
+ * - Multi-octave mineral aggregate tarmac + cold-patch wear variation
+ * - Lane tire-track polish & weathered rubber streaks
+ * - Wet puddle roughness mask + AO darkening in wheel grooves & cracks
+ * - High-definition Sobel NormalMap + BumpMap
  */
 export function createAsphaltPBR(anisotropy = 16) {
   const size = 1024;
-  const repeatY = 120;
+  const repeatY = 1;
 
   const albedoCanvas = document.createElement('canvas');
   albedoCanvas.width = size;
@@ -79,10 +83,24 @@ export function createAsphaltPBR(anisotropy = 16) {
   roughCanvas.height = size;
   const rctx = roughCanvas.getContext('2d');
 
+  const aoCanvas = document.createElement('canvas');
+  aoCanvas.width = size;
+  aoCanvas.height = size;
+  const aoctx = aoCanvas.getContext('2d');
+
+  const wetRoughCanvas = document.createElement('canvas');
+  wetRoughCanvas.width = size;
+  wetRoughCanvas.height = size;
+  const wrctx = wetRoughCanvas.getContext('2d');
+
   const aImg = actx.createImageData(size, size);
   const rImg = rctx.createImageData(size, size);
+  const wrImg = wrctx.createImageData(size, size);
+  const aoImg = aoctx.createImageData(size, size);
   const aData = aImg.data;
   const rData = rImg.data;
+  const wrData = wrImg.data;
+  const aoData = aoImg.data;
   const heights = new Float32Array(size * size);
 
   for (let y = 0; y < size; y++) {
@@ -90,64 +108,85 @@ export function createAsphaltPBR(anisotropy = 16) {
       const idx = y * size + x;
       const pIdx = idx * 4;
 
-      // Subtle fine tarmac micro-grain (smooth, not static noise)
+      // Fine modern highway asphalt mineral grain + macro asphalt patchwork
       const fine = hash2d(x, y);
       const med = hash2d(x >> 2, y >> 2);
-      const h = fine * 0.55 + med * 0.45;
-      heights[idx] = h * 0.28;
+      const macro = Math.sin(x * 0.015) * Math.cos(y * 0.018) * 0.5 + 0.5;
+      const h = fine * 0.48 + med * 0.34 + macro * 0.18;
+      heights[idx] = h * 0.22;
 
-      const base = 28 + h * 11;
-      aData[pIdx] = base;
-      aData[pIdx + 1] = base + 1;
+      const warmSpeck = fine > 0.9 ? 6 : 0;
+      const base = 26 + h * 13 + macro * 5;
+      aData[pIdx] = base + warmSpeck;
+      aData[pIdx + 1] = base + 1 + warmSpeck * 0.6;
       aData[pIdx + 2] = base + 3;
       aData[pIdx + 3] = 255;
 
-      const rough = 175 + (1 - h) * 35;
-      rData[pIdx] = rough;
-      rData[pIdx + 1] = rough;
-      rData[pIdx + 2] = rough;
+      // Dry highway roughness (matte worn mineral tarmac, smooth slightly in macro patches)
+      const dryRough = 212 + (1 - h) * 32;
+      rData[pIdx] = dryRough;
+      rData[pIdx + 1] = dryRough;
+      rData[pIdx + 2] = dryRough;
       rData[pIdx + 3] = 255;
+
+      // Wet rain puddle map (irregular organic water pooling in low troughs & grooves)
+      const w1 = Math.sin(x * 0.013 + macro * 2.4) * Math.cos(y * 0.009 - x * 0.006);
+      const w2 = Math.sin(x * 0.031 - y * 0.022) * 0.45;
+      const wetFactor = Math.max(0, Math.min(1, (w1 + w2 - 0.18) * 1.9));
+      const wetRough = Math.round(175 - wetFactor * 135 + fine * 12);
+      wrData[pIdx] = wetRough;
+      wrData[pIdx + 1] = wetRough;
+      wrData[pIdx + 2] = wetRough;
+      wrData[pIdx + 3] = 255;
+
+      const aoVal = 200 + h * 55;
+      aoData[pIdx] = aoVal;
+      aoData[pIdx + 1] = aoVal;
+      aoData[pIdx + 2] = aoVal;
+      aoData[pIdx + 3] = 255;
     }
   }
   actx.putImageData(aImg, 0, 0);
   rctx.putImageData(rImg, 0, 0);
+  wrctx.putImageData(wrImg, 0, 0);
+  aoctx.putImageData(aoImg, 0, 0);
 
-  // Polished tire tracks in 4 highway lanes (darker + smoother)
-  const laneCenters = [184, 396, 628, 840];
+  // Polished wheel-track grooves across the 4 highway lanes (darker albedo + glossy rubber sheen + subtle AO)
+  const laneCenters = [170, 390, 634, 854];
   for (const cx of laneCenters) {
-    for (const off of [-34, 34]) {
+    for (const off of [-38, 38]) {
       const gx = cx + off;
-      const aGrad = actx.createLinearGradient(gx - 30, 0, gx + 30, 0);
-      aGrad.addColorStop(0, 'rgba(10,11,14,0)');
-      aGrad.addColorStop(0.5, 'rgba(10,11,14,0.38)');
-      aGrad.addColorStop(1, 'rgba(10,11,14,0)');
+      const aGrad = actx.createLinearGradient(gx - 34, 0, gx + 34, 0);
+      aGrad.addColorStop(0, 'rgba(8,9,12,0)');
+      aGrad.addColorStop(0.5, 'rgba(8,9,12,0.44)');
+      aGrad.addColorStop(1, 'rgba(8,9,12,0)');
       actx.fillStyle = aGrad;
-      actx.fillRect(gx - 30, 0, 60, size);
+      actx.fillRect(gx - 34, 0, 68, size);
 
-      const rGrad = rctx.createLinearGradient(gx - 30, 0, gx + 30, 0);
-      rGrad.addColorStop(0, 'rgba(55,55,55,0)');
-      rGrad.addColorStop(0.5, 'rgba(55,55,55,0.72)');
-      rGrad.addColorStop(1, 'rgba(55,55,55,0)');
+      const rGrad = rctx.createLinearGradient(gx - 34, 0, gx + 34, 0);
+      rGrad.addColorStop(0, 'rgba(155,155,155,0)');
+      rGrad.addColorStop(0.5, 'rgba(155,155,155,0.62)');
+      rGrad.addColorStop(1, 'rgba(155,155,155,0)');
       rctx.fillStyle = rGrad;
-      rctx.fillRect(gx - 30, 0, 60, size);
+      rctx.fillRect(gx - 34, 0, 68, size);
     }
   }
 
-  // Realistic tar-sealed asphalt cracks
-  actx.strokeStyle = 'rgba(10, 10, 12, 0.6)';
-  actx.lineWidth = 2.2;
-  rctx.strokeStyle = 'rgba(40, 40, 40, 0.75)';
-  rctx.lineWidth = 2.5;
-  for (let i = 0; i < 8; i++) {
-    let cx = 80 + hash2d(i, 11) * (size - 160);
+  // Tar-sealed fracture cracks & maintenance cold patches
+  actx.strokeStyle = 'rgba(7, 7, 10, 0.72)';
+  actx.lineWidth = 2.4;
+  rctx.strokeStyle = 'rgba(28, 28, 28, 0.82)';
+  rctx.lineWidth = 2.8;
+  for (let i = 0; i < 12; i++) {
+    let cx = 75 + hash2d(i, 11) * (size - 150);
     let cy = hash2d(i, 23) * size;
     actx.beginPath();
     rctx.beginPath();
     actx.moveTo(cx, cy);
     rctx.moveTo(cx, cy);
-    for (let s = 0; s < 7; s++) {
-      cx += (hash2d(i * 10 + s, 31) - 0.5) * 48;
-      cy += hash2d(i * 10 + s, 47) * 38;
+    for (let s = 0; s < 8; s++) {
+      cx += (hash2d(i * 10 + s, 31) - 0.5) * 44;
+      cy += hash2d(i * 10 + s, 47) * 34;
       actx.lineTo(cx, cy);
       rctx.lineTo(cx, cy);
     }
@@ -155,22 +194,24 @@ export function createAsphaltPBR(anisotropy = 16) {
     rctx.stroke();
   }
 
-  // Paved shoulder & milled rumble strips
-  actx.fillStyle = '#3b3e44';
-  actx.fillRect(0, 0, 42, size);
-  actx.fillRect(size - 42, 0, 42, size);
+  // Paved shoulder, milled rumble strips & shoulder AO gutter shadow
+  actx.fillStyle = '#2d3036';
+  actx.fillRect(0, 0, 44, size);
+  actx.fillRect(size - 44, 0, 44, size);
+  aoctx.fillStyle = 'rgba(120,120,120,0.45)';
+  aoctx.fillRect(0, 0, 28, size);
+  aoctx.fillRect(size - 28, 0, 28, size);
+
   for (let y = 0; y < size; y += 32) {
-    actx.fillStyle = 'rgba(15,16,20,0.55)';
-    actx.fillRect(10, y, 20, 12);
-    actx.fillRect(size - 30, y, 20, 12);
+    actx.fillStyle = 'rgba(10,12,16,0.62)';
+    actx.fillRect(12, y, 20, 12);
+    actx.fillRect(size - 32, y, 20, 12);
   }
 
-  // Solid reflective yellow shoulder lines
+  // Solid weathered thermoplastic yellow shoulder lines
   actx.fillStyle = '#eab308';
   actx.fillRect(48, 0, 10, size);
   actx.fillRect(size - 58, 0, 10, size);
-
-  // Dashed dividers are rendered cleanly as 3D InstancedMesh strips & studs in roadAsset.js
 
   const map = new THREE.CanvasTexture(albedoCanvas);
   map.wrapS = THREE.ClampToEdgeWrapping;
@@ -185,13 +226,24 @@ export function createAsphaltPBR(anisotropy = 16) {
   roughnessMap.repeat.set(1, repeatY);
   roughnessMap.anisotropy = anisotropy;
 
-  const normalMap = buildNormalFromHeight(heights, size, 0.85, 1, repeatY, anisotropy);
+  const wetRoughnessMap = new THREE.CanvasTexture(wetRoughCanvas);
+  wetRoughnessMap.wrapS = THREE.ClampToEdgeWrapping;
+  wetRoughnessMap.wrapT = THREE.RepeatWrapping;
+  wetRoughnessMap.repeat.set(1, repeatY);
+  wetRoughnessMap.anisotropy = anisotropy;
 
-  return { map, normalMap, roughnessMap };
+  const aoMap = new THREE.CanvasTexture(aoCanvas);
+  aoMap.wrapS = THREE.ClampToEdgeWrapping;
+  aoMap.wrapT = THREE.RepeatWrapping;
+  aoMap.repeat.set(1, repeatY);
+
+  const normalMap = buildNormalFromHeight(heights, size, 0.72, 1, repeatY, anisotropy);
+
+  return { map, normalMap, roughnessMap, wetRoughnessMap, aoMap };
 }
 
 /**
- * 1024x1024 PBR Terrain Textures (Grass / Soil / Rock detail).
+ * Multi-Scale Stratified Rock & Alpine Meadow PBR Terrain Textures.
  */
 export function createTerrainPBR(anisotropy = 16) {
   const size = 1024;
@@ -211,14 +263,15 @@ export function createTerrainPBR(anisotropy = 16) {
       const f1 = hash2d(x, y);
       const f2 = hash2d(x >> 2, y >> 2);
       const f3 = hash2d(x >> 4, y >> 4);
-      const h = f1 * 0.45 + f2 * 0.35 + f3 * 0.2;
+      const strata = Math.sin((x * 0.04 + y * 0.07) + f3 * 2.5) * 0.5 + 0.5;
+      const h = f1 * 0.32 + f2 * 0.3 + f3 * 0.22 + strata * 0.16;
       heights[idx] = h;
 
-      // Neutral white-tinted organic modulation so vertexColors drive biome hue cleanly
-      const v = 140 + h * 110;
+      // High-contrast geological grain modulated cleanly by vertex biome colors
+      const v = 128 + h * 118;
       data[pIdx] = v * 0.96;
-      data[pIdx + 1] = v;
-      data[pIdx + 2] = v * 0.92;
+      data[pIdx + 1] = v * 0.99;
+      data[pIdx + 2] = v * 0.93;
       data[pIdx + 3] = 255;
     }
   }
@@ -231,8 +284,37 @@ export function createTerrainPBR(anisotropy = 16) {
   map.anisotropy = anisotropy;
   map.colorSpace = THREE.SRGBColorSpace;
 
-  const normalMap = buildNormalFromHeight(heights, size, 2.4, repeat, repeat, anisotropy);
+  const normalMap = buildNormalFromHeight(heights, size, 3.1, repeat, repeat, anisotropy);
   return { map, normalMap };
+}
+
+/**
+ * High-Detail Organic Foliage / Pine-Bough Cluster Sprite Sheet (Alpha Cutout).
+ */
+export function createFoliageClusterTexture() {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, size, size);
+
+  for (let i = 0; i < 65; i++) {
+    const ang = hash2d(i, 1) * Math.PI * 2;
+    const rad = hash2d(i, 2) * 84;
+    const cx = 128 + Math.cos(ang) * rad;
+    const cy = 128 + Math.sin(ang) * rad;
+    const r = 16 + hash2d(i, 3) * 24;
+    const shade = 140 + Math.floor(hash2d(i, 4) * 95);
+    ctx.fillStyle = `rgba(${Math.floor(shade * 0.85)}, ${shade}, ${Math.floor(shade * 0.72)}, 0.96)`;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r * 1.15, r * 0.72, ang, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 /**

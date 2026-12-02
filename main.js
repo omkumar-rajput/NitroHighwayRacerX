@@ -2,6 +2,7 @@ import * as THREE from 'three';
 
 import { createRenderPipeline } from './src/core/renderer.js';
 import { createLightingSystem, ENVIRONMENT_MODES } from './src/core/lighting.js';
+import { GRAPHICS_PRESETS, detectRecommendedQuality } from './src/config/graphics.js';
 import { SoundEngine } from './src/core/audio.js';
 import { getRoadFrame, setActiveTrack, getActiveTrack } from './src/core/roadSpline.js';
 import { MultiplayerClient } from './src/core/multiplayer.js';
@@ -59,6 +60,9 @@ camera.position.set(0, 3.9, 10.8);
 const {
   renderer,
   bloomPass,
+  applyQualityPreset,
+  getActivePreset,
+  setDynamicEffects,
   renderFrame,
   toggleBloom,
   resize,
@@ -91,6 +95,8 @@ const carMiniLabelUI = document.getElementById('carMiniLabel');
 const nitroBarUI = document.getElementById('nitroBar');
 const timeBadgeUI = document.getElementById('timeBadge');
 const camBadgeUI = document.getElementById('camBadge');
+const qualityBadgeUI = document.getElementById('qualityBadge');
+const qualityBtns = document.querySelectorAll('.quality-btn');
 const livesBadgeUI = document.getElementById('livesBadge');
 const koBadgeUI = document.getElementById('koBadge');
 const soundBadgeUI = document.getElementById('soundBadge');
@@ -445,7 +451,18 @@ function setEnvironmentMode(idx) {
   );
   timeBadgeUI.innerText = mode.name;
 }
-setEnvironmentMode(0);
+
+const QUALITY_ORDER = ['LOW', 'HIGH', 'ULTRA'];
+function setQualityPreset(levelKey) {
+  const preset = applyQualityPreset(levelKey);
+  lighting.updateQuality(preset);
+  qualityBadgeUI.innerText = `⚙ ${preset.label}`;
+  qualityBtns.forEach((b) => b.classList.toggle('active', b.dataset.quality === preset.label));
+  setEnvironmentMode(envModeIdx);
+  return preset;
+}
+
+setQualityPreset(detectRecommendedQuality(renderer));
 
 const CAMERA_VIEWS = [
   { name: '📷 CHASE', mode: 'chase', height: 3.9, dist: 10.8, lookAhead: 56, baseFov: 72 },
@@ -658,6 +675,41 @@ btnGenderFemale.addEventListener('click', () => {
   if (mpClient.connected) {
     mpClient.updateLocalProfile({ name: getLocalName(), carId: selectedCar.id, gender: riderGender });
   }
+});
+
+qualityBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    handleFirstInteraction();
+    sound.playUIClick();
+    setQualityPreset(btn.dataset.quality);
+  });
+});
+
+function cycleQualityPreset() {
+  const curIdx = QUALITY_ORDER.indexOf(getActivePreset().label);
+  const nextKey = QUALITY_ORDER[(curIdx + 1) % QUALITY_ORDER.length];
+  const p = setQualityPreset(nextKey);
+  showStuntBanner(`⚙ GRAPHICS: ${p.label}`, 1.2);
+}
+
+qualityBadgeUI.addEventListener('click', () => {
+  handleFirstInteraction();
+  sound.playUIClick();
+  cycleQualityPreset();
+});
+
+timeBadgeUI.addEventListener('click', () => {
+  handleFirstInteraction();
+  envModeIdx = (envModeIdx + 1) % ENVIRONMENT_MODES.length;
+  setEnvironmentMode(envModeIdx);
+  sound.playUIClick();
+});
+
+camBadgeUI.addEventListener('click', () => {
+  handleFirstInteraction();
+  camViewIdx = (camViewIdx + 1) % CAMERA_VIEWS.length;
+  camBadgeUI.innerText = CAMERA_VIEWS[camViewIdx].name;
+  sound.playUIClick();
 });
 
 distTabBtns.forEach((btn) => {
@@ -1411,6 +1463,12 @@ document.addEventListener('keydown', (e) => {
     showStuntBanner(on ? '✨ POST-FX BLOOM ON' : '⚡ 120Hz DIRECT RENDER', 1.2);
   }
 
+  if (e.key === 'g' || e.key === 'G') {
+    if (document.activeElement?.tagName === 'INPUT') return;
+    sound.playUIClick();
+    cycleQualityPreset();
+  }
+
   if (gamePhase === 'gameover' && e.key === 'Enter') {
     restartRaceBtn.click();
   }
@@ -1482,7 +1540,7 @@ function animate() {
     roadAsset.update(0, 0, 0, sound, lapLen);
     guardrailAsset.update(0, 0);
     streetlightAsset.update(0, 0, 0, sound, envMode.isNightLight);
-    treeAsset.update(0, 0, 0, 0, sound);
+    treeAsset.update(0, 0, 0, 0, sound, getActivePreset().foliageRatio);
     skyCloudAsset.update(0.04, step);
     weatherAsset.update(envMode.isRain, envMode.isSnow, carGroup.position.x, 0.05, step);
     playerCar.updateNitroFX(false, false, dt, now * 0.001);
@@ -1508,6 +1566,7 @@ function animate() {
       gameOver: false,
     });
     lighting.updateShadowTarget(carGroup.position.x);
+    setDynamicEffects({ speedRatio: 0, nitro: 0, warmth: envMode.warmth ?? 0 });
     renderFrame();
     return;
   }
@@ -1543,12 +1602,13 @@ function animate() {
     roadAsset.update(roadDistance, 0, 0, sound, lapLen);
     guardrailAsset.update(roadDistance, 0);
     streetlightAsset.update(roadDistance, 0, 0, sound, envMode.isNightLight);
-    treeAsset.update(roadDistance, 0, 0, playerLaneX, sound);
+    treeAsset.update(roadDistance, 0, 0, playerLaneX, sound, getActivePreset().foliageRatio);
     mountainDecorAsset.update(roadDistance, 0, dt, envMode.isNightLight, envMode.isSnow);
     rampAsset.update(roadDistance, 0, dt);
     drawMinimap();
 
     lighting.updateShadowTarget(carGroup.position.x);
+    setDynamicEffects({ speedRatio: 0, nitro: 0, warmth: envMode.warmth ?? 0 });
     renderFrame();
     return;
   }
@@ -2021,21 +2081,24 @@ function animate() {
 
   roofGroup.visible = camCfg.mode !== 'cockpit';
   seatedDriverGroup.visible = camCfg.mode !== 'cockpit' && camCfg.mode !== 'bonnet';
+  if (camCfg.mode === 'cockpit' || camCfg.mode === 'bonnet') {
+    shieldMesh.visible = false;
+  }
 
   const airLookDip = Math.min(9.5, playerRelY * 1.15);
 
   if (camCfg.mode === 'cockpit') {
     carGroup.updateMatrixWorld(true);
-    _cockpitCamPos.set(-0.42 + shakeX * 0.25, 1.48 + shakeY * 0.25, -0.02);
-    _cockpitCamLook.set(-0.42, 1.2 - airLookDip, -36);
+    _cockpitCamPos.set(-0.49 + shakeX * 0.2, 1.44 + shakeY * 0.2, -0.04);
+    _cockpitCamLook.set(-0.49, 1.24 - airLookDip, -40);
     carGroup.localToWorld(_cockpitCamPos);
     carGroup.localToWorld(_cockpitCamLook);
     camera.position.copy(_cockpitCamPos);
     camera.lookAt(_cockpitCamLook);
   } else if (camCfg.mode === 'bonnet') {
     carGroup.updateMatrixWorld(true);
-    _cockpitCamPos.set(shakeX * 0.25, 1.36 + shakeY * 0.25, -1.24);
-    _cockpitCamLook.set(0, 0.96 - airLookDip, -40);
+    _cockpitCamPos.set(shakeX * 0.2, 1.28 + shakeY * 0.2, -1.94);
+    _cockpitCamLook.set(0, 1.02 - airLookDip, -44);
     carGroup.localToWorld(_cockpitCamPos);
     carGroup.localToWorld(_cockpitCamLook);
     camera.position.copy(_cockpitCamPos);
@@ -2078,7 +2141,7 @@ function animate() {
   roadAsset.update(roadDistance, worldAdvance, speedRatio, sound, lapLen);
   guardrailAsset.update(roadDistance, worldAdvance);
   streetlightAsset.update(roadDistance, worldAdvance, speedRatio, sound, envMode.isNightLight);
-  treeAsset.update(roadDistance, worldAdvance, speedRatio, playerLaneX, sound);
+  treeAsset.update(roadDistance, worldAdvance, speedRatio, playerLaneX, sound, getActivePreset().foliageRatio);
   skyCloudAsset.update(speed * 0.3, step);
   weatherAsset.update(envMode.isRain, envMode.isSnow, carGroup.position.x, speed * 0.25, step);
   birdAsset.update(roadDistance, worldAdvance, dt, step, envMode.isNightLight, playerLaneX, sound);
@@ -2414,6 +2477,11 @@ function animate() {
 
   drawMinimap();
   lighting.updateShadowTarget(carGroup.position.x);
+  setDynamicEffects({
+    speedRatio: Math.min(1, speed / carBoostMaxSpeed),
+    nitro: nitroPressed || boostPadActive ? 1 : 0,
+    warmth: envMode.warmth ?? 0,
+  });
 
   renderFrame();
 }

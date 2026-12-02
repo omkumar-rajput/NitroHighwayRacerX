@@ -629,6 +629,31 @@ body {
   color: #fff;
 }
 
+.quality-toggle {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.quality-btn {
+  padding: 7px 4px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(255, 255, 255, 0.15);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+}
+
+.quality-btn.active {
+  border-color: #fb923c;
+  background: rgba(249, 115, 22, 0.25);
+  color: #fff;
+  box-shadow: 0 0 10px rgba(249, 115, 22, 0.35);
+}
+
 .specs-card {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);

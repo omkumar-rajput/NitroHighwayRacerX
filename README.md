@@ -50,12 +50,15 @@ Press **`T`** anytime while driving to seamlessly switch atmospheric scattering,
 
 ## Key Features
 
-### Real-Time 3D Graphics & Post-Processing
-- **120Hz-Ready Rendering & Optional Bloom (`B`)**: Direct hardware-accelerated `WebGLRenderer` with `ACESFilmicToneMapping`, instanced road markers & guardrail geometry, and on-demand `EffectComposer` + `UnrealBloomPass` toggled via `B`.
-- **Real-Time Reflections (`PMREMGenerator` + Physical `Sky`)**: Physical `Sky` shader baked into `scene.environment` and reflected across clearcoat car paint, windshield glass, and wet asphalt.
-- **Procedural PBR Material Suite**: `1024x1024` / `512x512` Albedo, Sobel Normal, and Roughness maps generated in memory for asphalt tarmac (with tire-track polish & tar cracks), mountain terrain, 2x2 twill carbon fiber, concrete, and furrowed tree bark.
+### AAA Photorealistic WebGL Rendering Pipeline & Quality Presets
+- **HDR Post-Processing (`src/core/renderer.js` & `src/config/graphics.js`)**: `HalfFloatType` HDR `EffectComposer` pipeline featuring `RenderPass`, thresholded `UnrealBloomPass`, `OutputPass` (`ACESFilmicToneMapping` + `sRGB`), custom `CinematicShader` (S-curve filmic contrast, atmospheric temperature grading, gentle peripheral velocity blur, and Nitro edge aberration), and `SMAAPass` anti-aliasing.
+- **Auto-Detected Hardware Quality Presets (`LOW` | `HIGH` | `ULTRA` — press `G`)**: Automatically chooses the best preset for your GPU/CPU and allows live switching via HUD or Garage dock (`1024px–2048px` `PCFSoftShadowMap`, pixel-ratio cap, foliage density, and post-processing toggles).
+- **Real-Time Sky Scattering & Reflections (`PMREMGenerator` + Physical `Sky`)**: Six dynamic atmospheres (**Sunny Afternoon**, **Golden Sunset**, **Cloudy Overcast**, **Rainstorm**, **Night Highway**, and **Snowfall**) generating real-time cubemap reflections (`scene.environment`) across clearcoat paint, glass, chrome, and wet highway puddles.
+- **Dual Dry/Wet Highway PBR & Infrastructure (`pbrGenerator.js`, `roadAsset.js`, `guardrailAsset.js`)**: `1024x1024` mineral asphalt albedo, Sobel normal map, baked shoulder AO (`uv1`), tire-track polish, tar cracks, and Rainstorm/Overcast wet puddle roughness maps alongside galvanized steel guardrails, green directional gantries, concrete highway **Overpass Bridges**, and spline-synced **Ribbed Concrete Tunnels** with recessed warm ceiling light strips.
+- **Multi-Biome Terrain, Wind Vegetation & World Dressing (`terrainAsset.js`, `treeAsset.js`, `mountainDecorAsset.js`)**: Ridged mountain silhouettes spanning `>1.1 km` laterally with slope-reactive granite/meadow/snow vertex shading, **4-draw-call Instanced Vegetation** (multi-tier Pines, Broadleaf Oaks & Grass Shrubs with wind sway), high-voltage transmission pylons, distant skyline silhouettes, chalets, waterfalls, and live mountain landslides.
 
-### 5 Unique Cars, Closed-Circuit Maps, Multiplayer & Living Mountains
+### Next-Gen MIT GLTF Supercar Fleet, Closed-Circuit Maps, Multiplayer & Living Mountains
+- **Local MIT-Licensed Ferrari 458 (`ferrari.glb` + Draco + Contact AO)**: Offline/GitHub-Pages-safe `GLTFLoader` + local `DRACOLoader` rendering a full interior cockpit (`steering_wheel` & leather dash), clearcoat paint reflections, spinning 5-spoke alloys, calipers, and baked black contact AO shadows (`ferrari_ao.png`) paired with **5 bespoke sculpted aero bodykits & unique engine soundtracks** (`Apex Street RS`, `Viper GT-R`, `Solaris V10`, `Nitro X-GT`, `Hyperion X-450` at `450 km/h`).
 - **Side-Docked 360° Garage & Male/Female Rider**: Unobstructed center showcase displaying your full car with an animated **Male** or **Female** 3D driver beside it across full 360° mountain scenery.
 - **5 Completely Distinct 3D Machines & Engine Voices** (`src/config/cars.js`, `src/assets/playerSupercarAsset.js`):
   - **1. Apex Street RS** (`320 km/h` Boost) — Box-flared JDM widebody with intercooler, dual burnt-titanium cannons & turbo inline-6 whine.
@@ -90,8 +93,9 @@ Press **`T`** anytime while driving to seamlessly switch atmospheric scattering,
 | **`Space`** | Nitro Boost (up to `450 km/h` + 3D afterburner cones) |
 | **`E`** | Combat Side-Slam / Ram Surge (`⚔️ Takedown` in Multiplayer) |
 | **`C`** | Cycle Camera (`Chase`, `Far Chase`, `Driver`, `Bonnet`) |
-| **`T`** | Cycle Sky / Weather (`Clear Day`, `Golden Sunset`, `Midnight Neon`, `Rainstorm`, `Snowfall`) |
-| **`B`** | Toggle Post-FX Bloom (`120Hz Direct Render` / `Bloom ON`) |
+| **`T`** | Cycle Sky / Weather (`Sunny Afternoon`, `Golden Sunset`, `Cloudy Overcast`, `Rainstorm`, `Night Highway`, `Snowfall`) |
+| **`G`** | Cycle Graphics Quality (`LOW`, `HIGH`, `ULTRA`) |
+| **`B`** | Toggle Post-FX Bloom |
 | **`H`** | Car Horn |
 | **`M`** | Mute / Unmute Audio |
 | **`Q`** | Pause / Resume |
