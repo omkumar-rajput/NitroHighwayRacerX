@@ -760,6 +760,123 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
   shieldMesh.visible = false;
   carGroup.add(shieldMesh);
 
+  // Advanced Multi-Stage 3D Afterburner Plasma Plumes & Mach Shock-Diamond Exhaust
+  const afterburnerGroup = new THREE.Group();
+  afterburnerGroup.visible = false;
+  bodySuspGroup.add(afterburnerGroup);
+
+  const outerFlameMat = new THREE.MeshBasicMaterial({
+    color: 0x0ea5e9,
+    transparent: true,
+    opacity: 0.78,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const innerCoreMat = new THREE.MeshBasicMaterial({
+    color: 0xe0f2fe,
+    transparent: true,
+    opacity: 0.95,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const diamondMat = new THREE.MeshBasicMaterial({
+    color: 0xfef08a,
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+
+  const nozzles = [];
+  for (let i = 0; i < 2; i++) {
+    const nGroup = new THREE.Group();
+    const outerCone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 2.35, 14, 1, true), outerFlameMat);
+    outerCone.rotation.x = Math.PI / 2;
+    outerCone.position.z = 1.15;
+    nGroup.add(outerCone);
+
+    const innerCone = new THREE.Mesh(new THREE.ConeGeometry(0.12, 1.45, 12), innerCoreMat);
+    innerCone.rotation.x = Math.PI / 2;
+    innerCone.position.z = 0.7;
+    nGroup.add(innerCone);
+
+    const rings = [];
+    for (let r = 0; r < 3; r++) {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11 - r * 0.022, 0.024, 8, 16), diamondMat);
+      ring.position.z = 0.45 + r * 0.48;
+      nGroup.add(ring);
+      rings.push(ring);
+    }
+
+    afterburnerGroup.add(nGroup);
+    nozzles.push({ nGroup, outerCone, innerCone, rings, phase: i * 1.9 });
+  }
+
+  let nitroLight = null;
+  if (!isRival) {
+    nitroLight = new THREE.PointLight(0x38bdf8, 0, 26, 1.6);
+    nitroLight.position.set(0, 0.65, 3.8);
+    bodySuspGroup.add(nitroLight);
+  }
+
+  function layoutExhaustNozzles(carId) {
+    if (carId === 'solaris-v10') {
+      nozzles[0].nGroup.position.set(-0.08, 0.68, 3.24);
+      nozzles[1].nGroup.position.set(0.08, 0.68, 3.24);
+      nozzles.forEach((n) => n.nGroup.scale.setScalar(0.85));
+    } else if (carId === 'hyperion-450') {
+      nozzles[0].nGroup.position.set(0, 0.46, 3.28);
+      nozzles[1].nGroup.position.set(0, 0.46, 3.28);
+      nozzles[0].nGroup.scale.set(1.55, 1.55, 1.45);
+      nozzles[1].nGroup.scale.set(0.95, 0.95, 1.65);
+    } else if (carId === 'viper-gtr') {
+      nozzles[0].nGroup.position.set(-1.38, 0.3, 1.15);
+      nozzles[1].nGroup.position.set(1.38, 0.3, 1.15);
+      nozzles.forEach((n) => n.nGroup.scale.setScalar(0.85));
+    } else {
+      nozzles[0].nGroup.position.set(-0.74, 0.38, 3.24);
+      nozzles[1].nGroup.position.set(0.74, 0.38, 3.24);
+      nozzles.forEach((n) => n.nGroup.scale.setScalar(1.0));
+    }
+  }
+
+  let flameBlend = 0;
+  function updateNitroFX(active, isBoostPad, dt, timeSec) {
+    const target = active ? 1.0 : 0.0;
+    flameBlend += (target - flameBlend) * Math.min(1, dt * 16);
+
+    if (flameBlend < 0.03) {
+      afterburnerGroup.visible = false;
+      if (nitroLight) nitroLight.intensity = 0;
+      return;
+    }
+
+    afterburnerGroup.visible = true;
+    outerFlameMat.color.setHex(isBoostPad ? 0xa855f7 : 0x0ea5e9);
+    outerFlameMat.opacity = 0.72 * flameBlend;
+    innerCoreMat.opacity = 0.95 * flameBlend;
+    diamondMat.opacity = 0.9 * flameBlend;
+
+    for (const n of nozzles) {
+      const flickerZ = 0.88 + Math.sin(timeSec * 68 + n.phase) * 0.16 + Math.cos(timeSec * 112) * 0.08;
+      const flickerR = 0.92 + Math.sin(timeSec * 84 + n.phase) * 0.12;
+      n.outerCone.scale.set(flickerR, flickerZ * flameBlend, flickerR);
+      n.innerCone.scale.set(flickerR, flickerZ * flameBlend, flickerR);
+
+      for (let r = 0; r < n.rings.length; r++) {
+        const travel = ((timeSec * 6.5 + r * 0.33 + n.phase * 0.2) % 1);
+        n.rings[r].position.z = 0.3 + travel * 1.95 * flameBlend;
+        const ringPulse = (1 - travel * 0.65) * (0.9 + Math.sin(timeSec * 50 + r) * 0.18);
+        n.rings[r].scale.setScalar(Math.max(0.2, ringPulse));
+      }
+    }
+
+    if (nitroLight) {
+      nitroLight.color.setHex(isBoostPad ? 0xc084fc : 0x38bdf8);
+      nitroLight.intensity = (6.5 + Math.sin(timeSec * 55) * 2.2) * flameBlend;
+    }
+  }
+
   function applyCarConfig(cfg) {
     if (!cfg) return;
     paintMat.color.setHex(cfg.paintHex);
@@ -767,6 +884,7 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     accentMat.emissive.setHex(cfg.accentHex);
     caliperMat.color.setHex(cfg.caliperHex);
     rimMat.color.setHex(cfg.wheelHex || 0xe2e8f0);
+    layoutExhaustNozzles(cfg.id);
 
     for (const [id, vGroup] of Object.entries(variantGroups)) {
       vGroup.visible = id === cfg.id;
@@ -787,5 +905,6 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     tailLightMat,
     headSpotLights,
     applyCarConfig,
+    updateNitroFX,
   };
 }

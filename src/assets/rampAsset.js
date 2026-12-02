@@ -371,6 +371,50 @@ export function createRampAsset(scene) {
     return group;
   }
 
+  function buildExplosiveBarrelCluster() {
+    const group = new THREE.Group();
+    const drumRedMat = new THREE.MeshStandardMaterial({
+      color: 0xdc2626,
+      emissive: 0x7f1d1d,
+      emissiveIntensity: 0.4,
+      metalness: 0.55,
+      roughness: 0.35,
+    });
+    const bandYellowMat = new THREE.MeshStandardMaterial({
+      color: 0xfacc15,
+      emissive: 0xeab308,
+      emissiveIntensity: 0.5,
+      roughness: 0.35,
+    });
+    const offsets = [[-0.78, 0.72, 0.3], [0.78, 0.72, 0.3], [0, 0.72, -0.75], [0, 2.08, 0.05]];
+    for (const [bx, by, bz] of offsets) {
+      const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 1.38, 14), drumRedMat);
+      barrel.position.set(bx, by, bz);
+      barrel.castShadow = true;
+      group.add(barrel);
+
+      const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.565, 0.565, 0.28, 14), bandYellowMat);
+      stripe.position.set(bx, by, bz);
+      group.add(stripe);
+    }
+    return group;
+  }
+
+  function buildSmashBarrier() {
+    const group = new THREE.Group();
+    for (let i = -1; i <= 1; i++) {
+      const block = new THREE.Mesh(new THREE.BoxGeometry(1.18, 1.02, 0.9), i === 0 ? whiteMat : coneMat);
+      block.position.set(i * 1.24, 0.51, 0);
+      block.castShadow = true;
+      group.add(block);
+
+      const topBar = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.22, 0.94), i === 0 ? coneMat : whiteMat);
+      topBar.position.set(i * 1.24, 0.9, 0);
+      group.add(topBar);
+    }
+    return group;
+  }
+
   let rng = mulberry32(421337);
   function nextRand() {
     return rng();
@@ -380,19 +424,25 @@ export function createRampAsset(scene) {
 
   const items = [
     { kind: 'nitro', z: -180, width: 2.8, length: 3.0, height: 2.5 },
-    { kind: 'launch', z: -290, width: 5.4, length: 16, height: 3.0 },
+    { kind: 'barrel', z: -245, width: 3.0, length: 2.6, height: 2.6 },
+    { kind: 'launch', z: -315, width: 5.4, length: 16, height: 3.0 },
     { kind: 'boost', z: -480, width: 5.2, length: 15, height: 0 },
-    { kind: 'nitro', z: -610, width: 2.8, length: 3.0, height: 2.5 },
-    { kind: 'hazard', z: -740, width: 4.4, length: 4.5, height: 1.5 },
-    { kind: 'mega', z: -980, width: 9.6, length: 34, height: 7.8 },
-    { kind: 'nitro', z: -1190, width: 2.8, length: 3.0, height: 2.5 },
+    { kind: 'smashBarrier', z: -565, width: 3.8, length: 1.5, height: 1.1 },
+    { kind: 'nitro', z: -635, width: 2.8, length: 3.0, height: 2.5 },
+    { kind: 'hazard', z: -760, width: 4.4, length: 4.5, height: 1.5 },
+    { kind: 'barrel', z: -875, width: 3.0, length: 2.6, height: 2.6 },
+    { kind: 'mega', z: -1010, width: 9.6, length: 34, height: 7.8 },
+    { kind: 'nitro', z: -1200, width: 2.8, length: 3.0, height: 2.5 },
     { kind: 'boost', z: -1350, width: 5.2, length: 15, height: 0 },
-    { kind: 'launch', z: -1590, width: 5.4, length: 16, height: 3.0 },
-    { kind: 'nitro', z: -1750, width: 2.8, length: 3.0, height: 2.5 },
-    { kind: 'hazard', z: -1900, width: 4.4, length: 4.5, height: 1.5 },
-    { kind: 'boost', z: -2080, width: 5.2, length: 15, height: 0 },
-    { kind: 'mega', z: -2290, width: 9.6, length: 34, height: 7.8 },
-    { kind: 'nitro', z: -2490, width: 2.8, length: 3.0, height: 2.5 },
+    { kind: 'smashBarrier', z: -1475, width: 3.8, length: 1.5, height: 1.1 },
+    { kind: 'launch', z: -1610, width: 5.4, length: 16, height: 3.0 },
+    { kind: 'nitro', z: -1760, width: 2.8, length: 3.0, height: 2.5 },
+    { kind: 'hazard', z: -1910, width: 4.4, length: 4.5, height: 1.5 },
+    { kind: 'barrel', z: -2015, width: 3.0, length: 2.6, height: 2.6 },
+    { kind: 'boost', z: -2110, width: 5.2, length: 15, height: 0 },
+    { kind: 'smashBarrier', z: -2200, width: 3.8, length: 1.5, height: 1.1 },
+    { kind: 'mega', z: -2325, width: 9.6, length: 34, height: 7.8 },
+    { kind: 'nitro', z: -2510, width: 2.8, length: 3.0, height: 2.5 },
   ];
 
   const TOTAL_CYCLE = 2640;
@@ -413,6 +463,10 @@ export function createRampAsset(scene) {
       mesh = buildBoostPad();
     } else if (cfg.kind === 'nitro') {
       mesh = buildNitroCylinder();
+    } else if (cfg.kind === 'barrel') {
+      mesh = buildExplosiveBarrelCluster();
+    } else if (cfg.kind === 'smashBarrier') {
+      mesh = buildSmashBarrier();
     } else {
       mesh = buildRoadworkHazard();
     }
@@ -523,6 +577,8 @@ export function createRampAsset(scene) {
     let boostTriggered = false;
     let nitroPickup = false;
     let hazardHit = false;
+    let barrelHit = false;
+    let smashHit = false;
 
     for (const c of challenges) {
       if (Math.abs(c.z) > c.halfLen + 4.0) continue;
@@ -537,6 +593,18 @@ export function createRampAsset(scene) {
           c.triggered = true;
           c.mesh.visible = false;
           nitroPickup = true;
+        }
+      } else if (c.kind === 'barrel') {
+        if (!c.triggered && Math.abs(c.z) < 2.6 && Math.abs(playerLaneX - c.laneX) < 2.55 && playerRelY < 2.8) {
+          c.triggered = true;
+          c.mesh.visible = false;
+          barrelHit = true;
+        }
+      } else if (c.kind === 'smashBarrier') {
+        if (!c.triggered && Math.abs(c.z) < 2.2 && Math.abs(playerLaneX - c.laneX) < 2.65 && playerRelY < 1.5) {
+          c.triggered = true;
+          c.mesh.visible = false;
+          smashHit = true;
         }
       } else if (c.kind === 'hazard') {
         if (Math.abs(c.z) < 2.35 && Math.abs(playerLaneX - c.laneX) < 2.65 && playerRelY < 1.65) {
@@ -553,6 +621,8 @@ export function createRampAsset(scene) {
       rearOnRamp: !!rear.ramp,
       boostTriggered,
       nitroPickup,
+      barrelHit,
+      smashHit,
       hazardHit,
     };
   }

@@ -95,6 +95,16 @@ export class MultiplayerClient {
         this.remoteStates.set(pid, msg);
         if (msg.fin) this.callbacks.onRemoteFinish?.(pid, msg);
         if (msg.dnf) this.callbacks.onRemoteDNF?.(pid, msg);
+      } else if (msg.type === 'combatHit') {
+        if (msg.targetId === this.localId) {
+          this.callbacks.onCombatHit?.(msg);
+        } else {
+          const targetConn = this.guestConns.get(msg.targetId);
+          if (targetConn && targetConn.open) targetConn.send(msg);
+        }
+      } else if (msg.type === 'stopRace') {
+        this._broadcastToGuests(msg);
+        this.callbacks.onRaceStopped?.(msg);
       } else if (msg.type === 'rematch') {
         this.callbacks.onRematch?.(pid);
       }
@@ -210,6 +220,12 @@ export class MultiplayerClient {
             if (st.fin) this.callbacks.onRemoteFinish?.(pid, st);
             if (st.dnf) this.callbacks.onRemoteDNF?.(pid, st);
           }
+        } else if (msg.type === 'combatHit') {
+          if (msg.targetId === this.localId) {
+            this.callbacks.onCombatHit?.(msg);
+          }
+        } else if (msg.type === 'stopRace') {
+          this.callbacks.onRaceStopped?.(msg);
         }
       });
 
@@ -266,6 +282,38 @@ export class MultiplayerClient {
   broadcastStart(payload) {
     if (this.role !== 'host') return;
     this._broadcastToGuests({ type: 'start', ...payload });
+  }
+
+  sendCombatHit(payload) {
+    if (this.role === 'host') {
+      const targetConn = this.guestConns.get(payload.targetId);
+      if (targetConn && targetConn.open) {
+        try {
+          targetConn.send({ type: 'combatHit', ...payload });
+        } catch {
+          // ignore
+        }
+      }
+    } else if (this.hostConn && this.hostConn.open) {
+      try {
+        this.hostConn.send({ type: 'combatHit', ...payload });
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  stopRaceMatch(byName) {
+    const payload = { type: 'stopRace', by: byName || 'Player' };
+    if (this.role === 'host') {
+      this._broadcastToGuests(payload);
+    } else if (this.hostConn && this.hostConn.open) {
+      try {
+        this.hostConn.send(payload);
+      } catch {
+        // ignore
+      }
+    }
   }
 
   sendRaceState(nowMs, state, immediate = false) {

@@ -37,6 +37,7 @@
       <span id="timeBadge" class="badge">☀ CLEAR DAY</span>
       <span id="camBadge" class="badge">📷 CHASE</span>
       <span id="livesBadge" class="badge">❤️❤️❤️</span>
+      <span id="koBadge" class="badge" style="display: none;">⚔️ 0 KO</span>
       <span id="soundBadge" class="badge">🔊 AUDIO</span>
     </div>
   </div>
@@ -54,7 +55,10 @@
   <div id="versusHud" style="display: none;">
     <div class="vs-header">
       <span id="vsModeTitle">MULTIPLAYER RACE · NO BOTS</span>
-      <span id="vsPositionBadge">POS 1/1</span>
+      <div class="vs-header-right">
+        <span id="vsPositionBadge">POS 1/1</span>
+        <button id="stopMatchBtn" class="stop-match-btn" type="button">🛑 STOP RACE</button>
+      </div>
     </div>
     <div id="vsStandingsList" class="vs-standings"></div>
   </div>
@@ -74,7 +78,7 @@
   </div>
 
   <div id="controlsHint" style="display: none;">
-    <b>W/↑</b> Accel · <b>S/↓</b> Brake · <b>A/D/←/→</b> Steer · <b>Shift</b> Drift · <b>Space</b> Nitro ·
+    <b>W/↑</b> Accel · <b>S/↓</b> Brake · <b>A/D/←/→</b> Steer · <b>Shift</b> Drift · <b>Space</b> Nitro · <b>E</b> Slam/Fight ·
     <b>C</b> Camera · <b>T</b> Sky/Snow · <b>B</b> Bloom · <b>H</b> Horn · <b>M</b> Mute · <b>Q</b> Pause
   </div>
 

@@ -174,11 +174,48 @@ body {
 .vs-header {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 8px;
   font-size: 11px;
   font-weight: 800;
   color: #7dd3fc;
   letter-spacing: 0.6px;
   margin-bottom: 5px;
+}
+
+.vs-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stop-match-btn {
+  border: 1px solid rgba(248, 113, 113, 0.8);
+  background: linear-gradient(90deg, #dc2626, #ea580c);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  letter-spacing: 0.4px;
+  box-shadow: 0 0 12px rgba(220, 38, 38, 0.45);
+}
+
+.stop-match-btn:hover {
+  filter: brightness(1.15);
+}
+
+#nitroBar.nitro-active {
+  background: linear-gradient(90deg, #22d3ee, #ffffff, #a855f7, #f97316, #22d3ee);
+  background-size: 200% 100%;
+  animation: nitroFlow 0.45s linear infinite;
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.9);
+}
+
+@keyframes nitroFlow {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
 }
 
 .vs-standings {
