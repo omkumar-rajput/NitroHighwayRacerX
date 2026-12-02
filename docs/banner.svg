@@ -1,0 +1,62 @@
+<svg width="1000" height="220" viewBox="0 0 1000 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1000" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#050814"/>
+      <stop offset="50%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="nitroText" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38bdf8">
+        <animate attributeName="stop-color" values="#38bdf8;#f97316;#ef4444;#38bdf8" dur="5s" repeatCount="indefinite"/>
+      </stop>
+      <stop offset="50%" stop-color="#f8fafc"/>
+      <stop offset="100%" stop-color="#f97316">
+        <animate attributeName="stop-color" values="#f97316;#ef4444;#38bdf8;#f97316" dur="5s" repeatCount="indefinite"/>
+      </stop>
+    </linearGradient>
+    <linearGradient id="streak" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0"/>
+      <stop offset="50%" stop-color="#38bdf8" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#f97316" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1000" height="220" rx="18" fill="url(#bg)"/>
+  <rect x="2" y="2" width="996" height="216" rx="16" stroke="#38bdf8" stroke-opacity="0.35" stroke-width="2"/>
+
+  <!-- Animated High-Speed Highway Streaks -->
+  <rect y="36" width="220" height="2.5" rx="1" fill="url(#streak)">
+    <animate attributeName="x" values="-240;1050" dur="1.8s" repeatCount="indefinite"/>
+  </rect>
+  <rect y="182" width="260" height="3" rx="1.5" fill="url(#streak)">
+    <animate attributeName="x" values="-280;1050" dur="1.3s" repeatCount="indefinite"/>
+  </rect>
+  <rect y="196" width="160" height="2" rx="1" fill="url(#streak)">
+    <animate attributeName="x" values="1050;-200" dur="2.2s" repeatCount="indefinite"/>
+  </rect>
+
+  <!-- Title -->
+  <text x="500" y="96" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="48" font-weight="900" letter-spacing="3" fill="url(#nitroText)">
+    NITRO HIGHWAY RACER X 3D
+  </text>
+
+  <!-- Subtitle -->
+  <text x="500" y="136" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="600" letter-spacing="1.5" fill="#cbd5e1">
+    REAL-TIME PBR 3D RACING · CURVED ELEVATED HIGHWAY · STUNT RAMPS · DRIFTING · 3D SPATIAL AUDIO
+  </text>
+
+  <!-- Feature Pill Row -->
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="12" font-weight="700" fill="#e2e8f0">
+    <rect x="195" y="156" width="135" height="26" rx="13" fill="#0ea5e9" fill-opacity="0.2" stroke="#38bdf8" stroke-opacity="0.6"/>
+    <text x="262" y="173" text-anchor="middle">THREE.JS PBR + BLOOM</text>
+
+    <rect x="345" y="156" width="145" height="26" rx="13" fill="#f97316" fill-opacity="0.2" stroke="#fb923c" stroke-opacity="0.6"/>
+    <text x="417" y="173" text-anchor="middle">MEGA RAMPS &amp; DRIFT</text>
+
+    <rect x="505" y="156" width="145" height="26" rx="13" fill="#8b5cf6" fill-opacity="0.2" stroke="#a78bfa" stroke-opacity="0.6"/>
+    <text x="577" y="173" text-anchor="middle">4 WEATHER &amp; SKY MODES</text>
+
+    <rect x="665" y="156" width="140" height="26" rx="13" fill="#10b981" fill-opacity="0.2" stroke="#34d399" stroke-opacity="0.6"/>
+    <text x="735" y="173" text-anchor="middle">3D SPATIAL SOUND</text>
+  </g>
+</svg>

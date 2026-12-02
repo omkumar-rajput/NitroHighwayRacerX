@@ -1,61 +1,73 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>Nitro Highway Racer X 3D</title>
-
-<link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nitro Highway Racer X 3D</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 
 <body>
+  <div id="speedVignette"></div>
 
-<div id="hud">
+  <div id="hud">
+    <div id="speed">Speed : 0 km/h</div>
+    <div id="distance">Distance : 0.0 km</div>
+    <div id="score">Score : 0</div>
+    <div id="bestScore">Best : 0</div>
+    <div id="fps">FPS : 60</div>
+    <div id="nitroContainer">
+      <span class="label">NITRO</span>
+      <div id="nitroTrack"><div id="nitroBar"></div></div>
+    </div>
+    <div id="statusBadges">
+      <span id="timeBadge" class="badge">☀ CLEAR DAY</span>
+      <span id="camBadge" class="badge">📷 CHASE</span>
+      <span id="soundBadge" class="badge">🔊 CLICK / KEY FOR AUDIO</span>
+    </div>
+  </div>
 
-<div id="speed">Speed : 0 km/h</div>
+  <div id="speedometer">
+    <div id="dial">
+      <div id="needle"></div>
+      <div id="center"></div>
+      <div id="gearBadge">1</div>
+      <div id="speedValue">0</div>
+    </div>
+  </div>
 
-<div id="distance">Distance : 0 km</div>
+  <div id="controlsHint">
+    <b>W/↑</b> Accel · <b>S/↓</b> Brake · <b>A/D/←/→</b> Steer · <b>Shift</b> Drift · <b>Space</b> Nitro ·
+    <b>C</b> Camera · <b>T</b> Weather/Sky · <b>H</b> Horn · <b>M</b> Mute · <b>Q</b> Pause
+  </div>
 
-<div id="score">Score : 0</div>
+  <div id="stuntBanner"></div>
 
-<div id="bestScore">
-Best : 0
-</div>
+  <div id="warning">⚠ RETURN TO ROAD ⚠</div>
 
-<div id="fps">
-FPS : 60
-</div>
+  <div id="pauseOverlay">
+    <h1>PAUSED</h1>
+    <p>Press <b>Q</b> to Resume</p>
+  </div>
 
-</div>
+  <div id="gameOver">
+    <h1>GAME OVER</h1>
+    <p id="finalStats">Score: 0 &nbsp;|&nbsp; Best: 0</p>
+    <button onclick="location.reload()">Restart</button>
+    <p>Press ENTER To Restart</p>
+  </div>
 
-<div id="speedometer">
-<div id="needle"></div>
-</div>
-
-<div id="warning">
-
-⚠ RETURN TO ROAD ⚠
-
-</div>
-
-<div id="gameOver">
-
-<h1>GAME OVER</h1>
-
-<button onclick="location.reload()">
-Restart
-</button>
-
-<p>
-Press ENTER To Restart
-</p>
-
-</div>
-
-<script type="module" src="main.js"></script>
-
+  <script type="module" src="main.js"></script>
 </body>
 
 </html>

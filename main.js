@@ -1,1495 +1,955 @@
-import * as THREE from
-'https://unpkg.com/three@0.165.0/build/three.module.js';
+import * as THREE from 'three';
+
+import { createRenderPipeline } from './src/core/renderer.js';
+import { createLightingSystem, ENVIRONMENT_MODES } from './src/core/lighting.js';
+import { SoundEngine } from './src/core/audio.js';
+import { getRoadFrame } from './src/core/roadSpline.js';
+
+import {
+  createAsphaltPBR,
+  createTerrainPBR,
+  createCarbonFiberPBR,
+  createConcretePBR,
+  createBarkPBR,
+  createCloudTexture,
+  createGlowTexture,
+} from './src/textures/pbrGenerator.js';
+
+import { createTerrainAsset } from './src/assets/terrainAsset.js';
+import { createRoadAsset } from './src/assets/roadAsset.js';
+import { createGuardrailAsset } from './src/assets/guardrailAsset.js';
+import { createStreetlightAsset } from './src/assets/streetlightAsset.js';
+import { createTreeAsset } from './src/assets/treeAsset.js';
+import { createSkyCloudAsset } from './src/assets/skyCloudAsset.js';
+import { createWeatherAsset } from './src/assets/weatherAsset.js';
+import { createBirdAsset } from './src/assets/birdAsset.js';
+import { createScenicSkyAsset } from './src/assets/scenicSkyAsset.js';
+import { createHelicopterAsset } from './src/assets/helicopterAsset.js';
+import { createRoadsidePropsAsset } from './src/assets/roadsidePropsAsset.js';
+import { createRampAsset } from './src/assets/rampAsset.js';
+import { createPlayerSupercarAsset } from './src/assets/playerSupercarAsset.js';
+import { createTrafficVehicle } from './src/assets/trafficAssets.js';
 
 // ======================
-// SCENE
+// SCENE, CAMERA & RENDER PIPELINE
 // ======================
-
 const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x6fa8dc, 0.00058);
 
-scene.background =
-new THREE.Color(0x87ceeb);
+const camera = new THREE.PerspectiveCamera(
+  68,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  4500
+);
+camera.position.set(0, 3.4, 10.2);
+
+const {
+  renderer,
+  composer,
+  bloomPass,
+  cubeRenderTarget,
+  cubeCamera,
+  resize,
+} = createRenderPipeline(scene, camera);
+
+const lighting = createLightingSystem(scene, renderer);
+const sound = new SoundEngine(camera);
 
 // ======================
-// CAMERA
+// HUD ELEMENTS
 // ======================
-
-const camera =
-new THREE.PerspectiveCamera(
-
-75,
-
-window.innerWidth /
-window.innerHeight,
-
-0.1,
-
-8000
-
-);
-
-camera.position.set(
-0,
-5,
-15
-);
-
-const listener =
-new THREE.AudioListener();
-
-camera.add(
-listener
-);
-
-// ======================
-// RENDERER
-// ======================
-
-const renderer =
-new THREE.WebGLRenderer({
-
-antialias:true
-
-});
-
-renderer.setSize(
-window.innerWidth,
-window.innerHeight
-);
-
-document.body.appendChild(
-renderer.domElement
-);
-
-const audioLoader =
-new THREE.AudioLoader();
-
-// ======================
-// HUD
-// ======================
-
-const speedUI =
-document.getElementById("speed");
-
-const distanceUI =
-document.getElementById("distance");
-
-const scoreUI =
-document.getElementById("score");
-
-const bestScoreUI =
-document.getElementById("bestScore");
-
-const fpsUI =
-document.getElementById("fps");
-
-const needle =
-document.getElementById("needle");
-
-const gameOverUI =
-document.getElementById("gameOver");
-
-const warningUI =
-document.getElementById("warning");
-
-// ======================
-// AUDIO
-// ======================
-
-const idleSound =
-new THREE.Audio(
-listener
-);
-
-const runSound =
-new THREE.Audio(
-listener
-);
-
-const hornSound =
-new THREE.Audio(
-listener
-);
-
-const nitroSound =
-new THREE.Audio(
-listener
-);
-
-audioLoader.load(
-
-'assets/sounds/engine_idle.mp3',
-
-buffer=>{
-
-idleSound.setBuffer(
-buffer
-);
-
-idleSound.setLoop(
-true
-);
-
-idleSound.setVolume(
-0.25
-);
-
-}
-
-);
-
-audioLoader.load(
-
-'assets/sounds/engine_run.mp3',
-
-buffer=>{
-
-runSound.setBuffer(
-buffer
-);
-
-runSound.setLoop(
-true
-);
-
-runSound.setVolume(
-0.35
-);
-
-}
-
-);
-
-audioLoader.load(
-
-'assets/sounds/horn.mp3',
-
-buffer=>{
-
-hornSound.setBuffer(
-buffer
-);
-
-hornSound.setVolume(
-0.6
-);
-
-}
-
-);
-
-audioLoader.load(
-
-'assets/sounds/nitro.mp3',
-
-buffer=>{
-
-nitroSound.setBuffer(
-buffer
-);
-
-nitroSound.setLoop(
-true
-);
-
-nitroSound.setVolume(
-0.5
-);
-
-}
-
-);
-
-// ======================
-// HIGH SCORE
-// ======================
-let lastTime =
-performance.now();
-
-let fps = 60;
-
-let bestScore =
-
-Number(
-
-localStorage.getItem(
-"highScore"
-)
-
-) || 0;
-
-bestScoreUI.innerText =
-"Best : " + bestScore;
-
-// ======================
-// LIGHTS
-// ======================
-
-const sunLight =
-new THREE.DirectionalLight(
-
-0xffffff,
-3
-
-);
-
-sunLight.position.set(
-100,
-150,
-50
-);
-
-scene.add(sunLight);
-
-scene.add(
-
-new THREE.AmbientLight(
-0xffffff,
-2
-)
-
-);
-
-// ======================
-// SUN
-// ======================
-
-const sun =
-new THREE.Mesh(
-
-new THREE.SphereGeometry(
-20,
-32,
-32
-),
-
-new THREE.MeshBasicMaterial({
-color:0xffff00
-})
-
-);
-
-sun.position.set(
-200,
-200,
--500
-);
-
-scene.add(sun);
-
-// ======================
-// GROUND
-// ======================
-
-const ground =
-new THREE.Mesh(
-
-new THREE.PlaneGeometry(
-4000,
-10000
-),
-
-new THREE.MeshStandardMaterial({
-color:0x3cb043
-})
-
-);
-
-ground.rotation.x =
--Math.PI/2;
-
-scene.add(ground);
-
-// ======================
-// ROAD
-// ======================
-
-const road =
-new THREE.Mesh(
-
-new THREE.BoxGeometry(
-
-40,
-0.1,
-5000
-
-),
-
-new THREE.MeshStandardMaterial({
-
-color:0x444444
-
-})
-
-);
-
-scene.add(road);
-
-// ======================
-// ROAD MARKERS
-// ======================
-
-const laneMarkers = [];
-
-for(let i=0;i<300;i++){
-
-const marker =
-new THREE.Mesh(
-
-new THREE.BoxGeometry(
-0.5,
-0.05,
-8
-),
-
-new THREE.MeshStandardMaterial({
-color:0xffffff
-})
-
-);
-
-marker.position.set(
-0,
-0.06,
--i*18
-);
-
-scene.add(marker);
-
-laneMarkers.push(marker);
-
+const speedUI = document.getElementById('speed');
+const distanceUI = document.getElementById('distance');
+const scoreUI = document.getElementById('score');
+const bestScoreUI = document.getElementById('bestScore');
+const fpsUI = document.getElementById('fps');
+const needle = document.getElementById('needle');
+const speedValueUI = document.getElementById('speedValue');
+const gearBadgeUI = document.getElementById('gearBadge');
+const nitroBarUI = document.getElementById('nitroBar');
+const timeBadgeUI = document.getElementById('timeBadge');
+const camBadgeUI = document.getElementById('camBadge');
+const soundBadgeUI = document.getElementById('soundBadge');
+const speedVignetteUI = document.getElementById('speedVignette');
+const stuntBannerUI = document.getElementById('stuntBanner');
+const warningUI = document.getElementById('warning');
+const pauseOverlayUI = document.getElementById('pauseOverlay');
+const gameOverUI = document.getElementById('gameOver');
+const finalStatsUI = document.getElementById('finalStats');
+
+let bestScore = Number(localStorage.getItem('highScore')) || 0;
+bestScoreUI.innerText = 'Best : ' + bestScore;
+
+let stuntBannerTimer = 0;
+function showStuntBanner(text, duration = 1.6) {
+  stuntBannerUI.innerText = text;
+  stuntBannerUI.style.display = 'block';
+  stuntBannerTimer = duration;
 }
 
 // ======================
-// PLAYER CAR
+// HIGH-RES PBR TEXTURES & DEDICATED ASSETS
 // ======================
+const maxAniso = renderer.capabilities.getMaxAnisotropy();
+const asphaltPBR = createAsphaltPBR(maxAniso);
+const terrainPBR = createTerrainPBR(maxAniso);
+const carbonPBR = createCarbonFiberPBR(maxAniso);
+const concretePBR = createConcretePBR(maxAniso);
+const barkPBR = createBarkPBR(maxAniso);
+const cloudTexture = createCloudTexture();
+const glowTexture = createGlowTexture();
 
-const carGroup =
-new THREE.Group();
+const terrainAsset = createTerrainAsset(scene, terrainPBR);
+const roadAsset = createRoadAsset(scene, asphaltPBR, concretePBR);
+const guardrailAsset = createGuardrailAsset(scene);
+const streetlightAsset = createStreetlightAsset(scene, concretePBR);
+const treeAsset = createTreeAsset(scene, barkPBR);
+const skyCloudAsset = createSkyCloudAsset(scene, cloudTexture);
+const weatherAsset = createWeatherAsset(scene);
+const birdAsset = createBirdAsset(scene);
+const scenicSkyAsset = createScenicSkyAsset(scene);
+const helicopterAsset = createHelicopterAsset(scene, cubeRenderTarget.texture);
+const roadsidePropsAsset = createRoadsidePropsAsset(scene);
+const rampAsset = createRampAsset(scene);
 
-const body =
-new THREE.Mesh(
-
-new THREE.BoxGeometry(
-3,
-1,
-6
-),
-
-new THREE.MeshStandardMaterial({
-color:0xff0000
-})
-
-);
-
-body.position.y = 0.8;
-
-carGroup.add(body);
-
-const roof =
-new THREE.Mesh(
-
-new THREE.BoxGeometry(
-2,
-1,
-3
-),
-
-new THREE.MeshStandardMaterial({
-color:0x66ccff
-})
-
-);
-
-roof.position.y = 1.8;
-
-carGroup.add(roof);
-
-for(let x of [-1.6,1.6]){
-
-for(let z of [-2.2,2.2]){
-
-const wheel =
-new THREE.Mesh(
-
-new THREE.CylinderGeometry(
-0.5,
-0.5,
-0.5,
-16
-),
-
-new THREE.MeshStandardMaterial({
-color:0x111111
-})
-
-);
-
-wheel.rotation.z =
-Math.PI/2;
-
-wheel.position.set(
-x,
-0.4,
-z
-);
-
-carGroup.add(wheel);
-
-}
-}
-
-carGroup.position.y = 0.1;
-carGroup.position.z = 0;
-
+const {
+  carGroup,
+  bodySuspGroup,
+  spinWheels,
+  frontSteerPivots,
+  tailLightMat,
+  headSpotLights,
+} = createPlayerSupercarAsset(cubeRenderTarget.texture, carbonPBR, glowTexture);
+carGroup.rotation.order = 'YXZ';
 scene.add(carGroup);
+
 // ======================
-// GAME VARIABLES
+// ANTI-AFK RANDOMIZED 3D TRAFFIC FLEET
 // ======================
+const LATERAL_CORRIDORS = [-11.3, -10.0, -7.0, -3.7, 0.0, 3.7, 7.0, 10.0, 11.3];
+const trafficCars = [];
+
+function isSafeSpawn(candidateX, candidateZ) {
+  let nearbyInSlice = 0;
+  for (const other of trafficCars) {
+    const dz = Math.abs(other.userData.z - candidateZ);
+    if (dz < 36 && Math.abs(other.userData.laneX - candidateX) < 3.6) {
+      return false;
+    }
+    if (dz < 48) {
+      nearbyInSlice++;
+    }
+  }
+  return nearbyInSlice < 3;
+}
+
+function pickRandomRoadX(biasNearPlayer = false, playerLaneX = 0) {
+  if (biasNearPlayer) {
+    const jitter = (Math.random() - 0.5) * 1.4;
+    return Math.max(-11.5, Math.min(11.5, playerLaneX + jitter));
+  }
+  const base = LATERAL_CORRIDORS[Math.floor(Math.random() * LATERAL_CORRIDORS.length)];
+  const jitter = (Math.random() - 0.5) * 1.1;
+  return Math.max(-11.5, Math.min(11.5, base + jitter));
+}
+
+function resetTrafficPosition(car, minDist, maxDist, playerLaneX = 0, forceNearPlayer = false) {
+  const targetPlayer = forceNearPlayer || Math.random() < 0.45;
+  let chosenX = pickRandomRoadX(targetPlayer, playerLaneX);
+  let chosenZ = -minDist - Math.random() * (maxDist - minDist);
+
+  for (let attempt = 0; attempt < 16; attempt++) {
+    const x = pickRandomRoadX((forceNearPlayer && attempt < 10) || (attempt < 5 && targetPlayer), playerLaneX);
+    const z = -minDist - Math.random() * (maxDist - minDist);
+    if (isSafeSpawn(x, z)) {
+      chosenX = x;
+      chosenZ = z;
+      break;
+    }
+  }
+
+  car.rotation.order = 'YXZ';
+  car.userData.laneX = chosenX;
+  car.userData.z = chosenZ;
+  car.userData.targetX = chosenX;
+  car.userData.laneTimer = targetPlayer ? 99 : 1.8 + Math.random() * 3.5;
+  car.userData.canWeave = !targetPlayer && car.userData.type !== 'truck' && Math.random() < 0.45;
+  car.userData.passed = false;
+  car.userData.honked = false;
+  car.userData.speed =
+    car.userData.type === 'truck'
+      ? 0.24 + Math.random() * 0.1
+      : 0.28 + Math.random() * 0.22;
+}
+
+for (let i = 0; i < 26; i++) {
+  const t = createTrafficVehicle(cubeRenderTarget.texture);
+  const forceTargetX = i === 0 ? 0 : i === 2 ? -7.0 : i === 4 ? 7.0 : i === 6 ? -3.5 : i === 7 ? 3.5 : 0;
+  const force = i === 0 || i === 2 || i === 4 || i === 6 || i === 7;
+  resetTrafficPosition(t, 260 + i * 98, 330 + i * 102, forceTargetX, force);
+  scene.add(t);
+  trafficCars.push(t);
+}
+
+// ======================
+// ZERO-GC PARTICLE & DRIFT SKIDMARK POOLS
+// ======================
+const PARTICLE_POOL_SIZE = 160;
+const particlePool = [];
+
+for (let i = 0; i < PARTICLE_POOL_SIZE; i++) {
+  const mat = new THREE.SpriteMaterial({
+    map: glowTexture,
+    color: 0x38bdf8,
+    transparent: true,
+    opacity: 0,
+    depthWrite: false,
+  });
+  const sprite = new THREE.Sprite(mat);
+  sprite.visible = false;
+  scene.add(sprite);
+  particlePool.push({
+    sprite,
+    active: false,
+    vx: 0,
+    vy: 0,
+    vz: 0,
+    life: 0,
+    maxLife: 1,
+    baseOpacity: 0.75,
+  });
+}
+
+let poolCursor = 0;
+function spawnParticle(x, y, z, color, vx, vy, vz, life, scale, additive = false, baseOpacity = 0.75) {
+  const p = particlePool[poolCursor];
+  poolCursor = (poolCursor + 1) % PARTICLE_POOL_SIZE;
+
+  p.active = true;
+  p.vx = vx;
+  p.vy = vy;
+  p.vz = vz;
+  p.life = life;
+  p.maxLife = life;
+  p.baseOpacity = baseOpacity;
+
+  p.sprite.position.set(x, y, z);
+  p.sprite.scale.set(scale, scale, 1);
+  p.sprite.material.color.setHex(color);
+  p.sprite.material.opacity = baseOpacity;
+  p.sprite.material.blending = additive ? THREE.AdditiveBlending : THREE.NormalBlending;
+  p.sprite.visible = true;
+}
+
+// Pre-allocated tire skidmarks left on asphalt during drifts & hard braking
+const SKID_POOL_SIZE = 180;
+const skidGeo = new THREE.PlaneGeometry(0.38, 2.8);
+skidGeo.rotateX(-Math.PI / 2);
+const skidMat = new THREE.MeshBasicMaterial({
+  color: 0x09090b,
+  transparent: true,
+  opacity: 0.55,
+  depthWrite: false,
+});
+const skidPool = [];
+for (let i = 0; i < SKID_POOL_SIZE; i++) {
+  const mesh = new THREE.Mesh(skidGeo, skidMat);
+  mesh.visible = false;
+  mesh.rotation.order = 'YXZ';
+  scene.add(mesh);
+  skidPool.push({ mesh, active: false, laneX: 0, z: 0, yaw: 0 });
+}
+let skidCursor = 0;
+let skidCooldown = 0;
+
+function spawnSkidMark(laneX, z, yaw) {
+  const s = skidPool[skidCursor];
+  skidCursor = (skidCursor + 1) % SKID_POOL_SIZE;
+  s.active = true;
+  s.laneX = laneX;
+  s.z = z;
+  s.yaw = yaw;
+  s.mesh.visible = true;
+}
+
+// ======================
+// ENVIRONMENT & CAMERA MODES
+// ======================
+let envModeIdx = 0;
+function setEnvironmentMode(idx) {
+  const mode = ENVIRONMENT_MODES[idx];
+  lighting.applyMode(
+    mode,
+    bloomPass,
+    roadAsset.roadMat,
+    streetlightAsset.lampBulbMat,
+    skyCloudAsset.cloudMat,
+    headSpotLights
+  );
+  timeBadgeUI.innerText = mode.name;
+}
+setEnvironmentMode(0);
+
+const CAMERA_VIEWS = [
+  { name: '📷 CHASE', height: 3.35, dist: 10.2, lookAhead: 48, baseFov: 68 },
+  { name: '📷 FAR CHASE', height: 4.8, dist: 14.2, lookAhead: 52, baseFov: 72 },
+  { name: '📷 HOOD', height: 1.56, dist: 0.25, lookAhead: 65, baseFov: 76 },
+  { name: '📷 BUMPER', height: 0.85, dist: -3.2, lookAhead: 70, baseFov: 80 },
+];
+let camViewIdx = 0;
+
+// ======================
+// GAME STATE, DRIFT & 3D JUMP PHYSICS
+// ======================
+let roadDistance = 0;
+let playerLaneX = 0;
+let playerRelY = 0;
+let playerVelY = 0;
+let airTime = 0;
+let lastRamp = null;
+let airPitch = 0;
+
+let suspOffsetY = 0;
+let suspVelY = 0;
+
+let driftAngle = 0;
+let lateralVel = 0;
+let driftPoints = 0;
+let isDrifting = false;
 
 let speed = 0;
-
 let distance = 0;
-
 let score = 0;
-
+let nitroFuel = 100;
 let gameOver = false;
-
 let paused = false;
-
-let nitro = false;
-
-let audioStarted = false;
-
-const maxSpeed = 0.5;
-
-const cruiseSpeed = 0.3;
-
-const autoAcceleration = 0.0015;
-
-const turboAcceleration = 0.008;
-
-const brakingForce = 0.03;
-
 let grassTimer = 0;
+let frameCount = 0;
+let lastTime = performance.now();
+let fpsSmooth = 60;
+let currentSteerAngle = 0;
 
-// ======================
-// CONTROLS
-// ======================
+const WORLD_SPEED_MULT = 4.2;
+const TRAFFIC_SPEED_MULT = 2.5;
+const GRAVITY = 26.0;
+const maxSpeed = 0.78;
+const nitroMaxSpeed = 1.0;
+const cruiseSpeed = 0.36;
+const autoAcceleration = 0.0022;
+const turboAcceleration = 0.0085;
+const nitroAcceleration = 0.018;
+const brakingForce = 0.032;
 
 const keys = {};
 
-document.addEventListener(
-'keydown',
-e=>{
-
-keys[e.key] = true;
-
-if(
-e.key === "q" ||
-e.key === "Q"
-){
-
-paused = !paused;
-
+function handleFirstInteraction() {
+  if (!sound.started) {
+    sound.unlock();
+    soundBadgeUI.innerText = sound.muted ? '🔇 MUTED' : '🔊 AUDIO ON';
+  }
 }
 
-if(
-gameOver &&
-e.key === "Enter"
-){
+window.addEventListener('pointerdown', handleFirstInteraction);
+window.addEventListener('touchstart', handleFirstInteraction);
 
-location.reload();
+document.addEventListener('keydown', (e) => {
+  handleFirstInteraction();
+  keys[e.code] = true;
+  keys[e.key] = true;
 
-}
+  if (e.key === 'q' || e.key === 'Q') {
+    if (!gameOver) {
+      paused = !paused;
+      pauseOverlayUI.style.display = paused ? 'block' : 'none';
+      sound.playUIClick();
+    }
+  }
 
-}
-);
+  if (e.key === 'h' || e.key === 'H') {
+    if (!paused && !gameOver) sound.playHorn();
+  }
 
-document.addEventListener(
-'keyup',
-e=>{
+  if (e.key === 't' || e.key === 'T') {
+    envModeIdx = (envModeIdx + 1) % ENVIRONMENT_MODES.length;
+    setEnvironmentMode(envModeIdx);
+    sound.playUIClick();
+  }
 
-keys[e.key] = false;
+  if (e.key === 'c' || e.key === 'C') {
+    camViewIdx = (camViewIdx + 1) % CAMERA_VIEWS.length;
+    camBadgeUI.innerText = CAMERA_VIEWS[camViewIdx].name;
+    sound.playUIClick();
+  }
 
-}
-);
+  if (e.key === 'm' || e.key === 'M') {
+    const muted = sound.toggleMute();
+    soundBadgeUI.innerText = muted ? '🔇 MUTED' : '🔊 AUDIO ON';
+  }
 
-// ======================
-// CLOUDS
-// ======================
+  if (gameOver && e.key === 'Enter') {
+    location.reload();
+  }
+});
 
-const clouds = [];
+document.addEventListener('keyup', (e) => {
+  keys[e.code] = false;
+  keys[e.key] = false;
+});
 
-for(let i=0;i<20;i++){
-
-const cloud =
-new THREE.Group();
-
-for(let j=0;j<4;j++){
-
-const puff =
-new THREE.Mesh(
-
-new THREE.SphereGeometry(
-5,
-16,
-16
-),
-
-new THREE.MeshBasicMaterial({
-color:0xffffff
-})
-
-);
-
-puff.position.x =
-j * 4;
-
-cloud.add(puff);
-
-}
-
-cloud.position.set(
-
--400 +
-Math.random()*800,
-
-120 +
-Math.random()*80,
-
--300 -
-Math.random()*3000
-
-);
-
-scene.add(cloud);
-
-clouds.push(cloud);
-
+function checkTrafficCollision(pLaneX, pRelY, traffic) {
+  // Fly right over cars when soaring high off a ramp!
+  if (pRelY > 2.15) return false;
+  const dx = Math.abs(pLaneX - traffic.userData.laneX);
+  const dz = Math.abs(0 - traffic.userData.z);
+  const hitWidth = traffic.userData.type === 'truck' ? 2.75 : 2.52;
+  return dx < hitWidth && dz < 2.85 + traffic.userData.halfZ;
 }
 
 // ======================
-// MOUNTAINS
+// MAIN ANIMATION LOOP
 // ======================
+function animate() {
+  requestAnimationFrame(animate);
 
-const mountains = [];
+  const now = performance.now();
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+  const step = dt * 60;
 
-for(let i=0;i<40;i++){
+  const instantFps = dt > 0 ? 1 / dt : 60;
+  fpsSmooth = fpsSmooth * 0.9 + instantFps * 0.1;
+  fpsUI.innerText = 'FPS : ' + Math.round(fpsSmooth);
 
-const mountain =
-new THREE.Mesh(
+  const envMode = ENVIRONMENT_MODES[envModeIdx];
 
-new THREE.ConeGeometry(
+  if (paused) {
+    sound.update({
+      speed,
+      maxSpeed,
+      nitro: false,
+      braking: false,
+      steering: false,
+      onGrass: false,
+      isRain: envMode.isRain,
+      airborne: false,
+      driftIntensity: 0,
+      paused: true,
+      gameOver,
+    });
+    composer.render();
+    return;
+  }
 
-40 +
-Math.random()*60,
+  if (gameOver) {
+    sound.update({
+      speed: 0,
+      maxSpeed,
+      nitro: false,
+      braking: false,
+      steering: false,
+      onGrass: false,
+      isRain: false,
+      airborne: false,
+      driftIntensity: 0,
+      paused,
+      gameOver: true,
+    });
+    if (score > bestScore) {
+      bestScore = Math.floor(score);
+      bestScoreUI.innerText = 'Best : ' + bestScore;
+      localStorage.setItem('highScore', bestScore);
+    }
+    finalStatsUI.innerText = `Score: ${Math.floor(score)}  |  Best: ${bestScore}`;
+    gameOverUI.style.display = 'block';
+    composer.render();
+    return;
+  }
 
-100 +
-Math.random()*100,
+  // Acceleration, Braking & Nitro (Space = Nitro, Shift = Drift)
+  const accelPressed = keys['ArrowUp'] || keys['w'] || keys['W'];
+  const brakePressed = keys['ArrowDown'] || keys['s'] || keys['S'];
+  const nitroPressed = keys['Space'] && nitroFuel > 1 && speed > 0.12;
+  const shiftPressed = keys['ShiftLeft'] || keys['ShiftRight'];
 
-4
+  const leftPressed = keys['ArrowLeft'] || keys['a'] || keys['A'];
+  const rightPressed = keys['ArrowRight'] || keys['d'] || keys['D'];
+  const steerInput = (rightPressed ? 1 : 0) - (leftPressed ? 1 : 0);
+  const steering = steerInput !== 0;
 
-),
+  if (nitroPressed) {
+    speed += nitroAcceleration * step;
+    nitroFuel = Math.max(0, nitroFuel - 24 * dt);
+  } else {
+    nitroFuel = Math.min(100, nitroFuel + 8.5 * dt);
+    if (accelPressed) {
+      speed += turboAcceleration * step;
+    } else if (speed < cruiseSpeed) {
+      speed += autoAcceleration * step;
+    } else if (speed > cruiseSpeed) {
+      speed -= 0.0025 * step;
+    }
+  }
 
-new THREE.MeshStandardMaterial({
+  if (brakePressed && !steering) {
+    speed -= brakingForce * step;
+  } else if (brakePressed && steering) {
+    speed -= brakingForce * 0.25 * step; // power-slide slows slightly
+  }
 
-color:0x666666
+  const currentCap = nitroPressed ? nitroMaxSpeed : maxSpeed;
+  speed = Math.max(0, Math.min(currentCap, speed));
+  nitroBarUI.style.width = `${nitroFuel}%`;
 
-})
+  tailLightMat.emissiveIntensity = brakePressed ? 5.6 : 1.7;
 
-);
+  // ======================
+  // RAMP / BOOST / HAZARD & 3D JUMP PHYSICS
+  // ======================
+  const rampEval = rampAsset.evaluatePlayerInteraction(playerLaneX, playerRelY);
+  const roadGroundY = rampEval.groundHeight;
+  let airborne = playerRelY > roadGroundY + 0.09 || playerVelY > 0.1;
 
-const side =
+  if (rampEval.boostTriggered) {
+    speed = Math.min(nitroMaxSpeed, speed + 0.3);
+    nitroFuel = Math.min(100, nitroFuel + 45);
+    score += 600;
+    sound.playBoostPad();
+    showStuntBanner('⚡ TURBO BOOST PAD! +600', 1.4);
+  }
 
-Math.random() > 0.5
+  if (rampEval.hazardHit) {
+    sound.playCrash();
+    gameOver = true;
+  }
 
-? 1
+  if (airborne) {
+    playerVelY -= GRAVITY * dt;
+    playerRelY += playerVelY * dt;
+    airTime += dt;
 
-: -1;
+    if (playerRelY <= roadGroundY) {
+      const impact = Math.abs(playerVelY);
+      playerRelY = roadGroundY;
+      playerVelY = 0;
+      airborne = false;
 
-mountain.position.set(
+      if (impact > 2.5) {
+        suspVelY = -Math.min(1.6, impact * 0.11);
+        sound.playLandingThud(Math.min(1.2, impact / 15));
+        // Landing tire spark burst
+        const fLand = getRoadFrame(roadDistance, 0);
+        for (let k = 0; k < 10; k++) {
+          spawnParticle(
+            fLand.x + playerLaneX + (Math.random() - 0.5) * 2.2,
+            fLand.y + playerRelY + 0.2,
+            1.5,
+            0xfbbf24,
+            (Math.random() - 0.5) * 0.12,
+            0.05 + Math.random() * 0.08,
+            0.08,
+            0.25,
+            0.65,
+            true,
+            0.9
+          );
+        }
+      }
+      if (airTime > 0.35) {
+        const airBonus = Math.floor(airTime * 1400);
+        score += airBonus;
+        nitroFuel = Math.min(100, nitroFuel + airTime * 22);
+        showStuntBanner(`🚀 AIR TIME ${airTime.toFixed(1)}s! +${airBonus}`, 1.7);
+      }
+      airTime = 0;
+      lastRamp = null;
+    }
+  } else {
+    if (rampEval.onRamp) {
+      playerRelY = rampEval.groundHeight;
+      lastRamp = rampEval.onRamp;
+    } else {
+      // Just exited the launch tip of a ramp!
+      if (lastRamp && playerRelY > 0.65) {
+        const isMega = lastRamp.kind === 'mega';
+        playerVelY = (isMega ? 20.5 : 12.2) * Math.max(0.48, speed);
+        airborne = true;
+        airTime = 0.02;
+        sound.playRampLaunch(isMega);
+        showStuntBanner(isMega ? '🔥 MEGA RAMP LAUNCH!' : '⚡ LAUNCH JUMP!', 1.5);
+      } else {
+        playerRelY = 0;
+      }
+      lastRamp = null;
+      playerVelY = 0;
+    }
+  }
 
-side *
+  // Spring suspension bounce
+  suspVelY += (-suspOffsetY * 95 - suspVelY * 14) * dt;
+  suspOffsetY += suspVelY * dt;
 
-(
+  // ======================
+  // DRIFTING & COUNTER-STEER PHYSICS
+  // ======================
+  const wantDrift = !airborne && speed > 0.26 && (shiftPressed || (brakePressed && steering));
+  if (wantDrift && steering) {
+    isDrifting = true;
+    const targetSlip = -steerInput * 0.44; // tail swings opposite turn direction
+    driftAngle += (targetSlip - driftAngle) * 0.14 * step;
+    lateralVel += steerInput * (0.042 + speed * 0.025) * step;
+    lateralVel = Math.max(-0.46, Math.min(0.46, lateralVel));
+  } else {
+    driftAngle *= Math.pow(0.86, step);
+    lateralVel *= Math.pow(0.78, step);
+    if (isDrifting && Math.abs(driftAngle) < 0.09) {
+      isDrifting = false;
+      if (driftPoints >= 60) {
+        const banked = Math.floor(driftPoints);
+        score += banked;
+        showStuntBanner(`🔥 DRIFT BANKED +${banked}!`, 1.5);
+      }
+      driftPoints = 0;
+    }
+  }
 
-500 +
+  const gripSteer = steerInput * (0.24 + speed * 0.12) * step;
+  playerLaneX += (isDrifting ? lateralVel * step + gripSteer * 0.55 : gripSteer);
 
-Math.random()*400
+  const driftIntensity = Math.min(1, Math.abs(driftAngle) / 0.44);
+  if (isDrifting && driftIntensity > 0.25 && !airborne) {
+    const mult = (1 + driftIntensity * 2).toFixed(1);
+    driftPoints += speed * driftIntensity * 420 * dt;
+    nitroFuel = Math.min(100, nitroFuel + 16 * dt);
+    showStuntBanner(`🔥 DRIFTING +${Math.floor(driftPoints)} (x${mult})`, 0.25);
+  }
 
-),
+  // Physical front wheel steer (subtle counter-steer during drift!)
+  const targetWheelSteer = isDrifting ? -steerInput * 0.18 + driftAngle * 0.65 : -steerInput * 0.28;
+  currentSteerAngle += (targetWheelSteer - currentSteerAngle) * 0.22 * step;
+  for (const pivot of frontSteerPivots) {
+    pivot.rotation.y = currentSteerAngle;
+  }
 
-40,
+  // Road clamping & off-road grass penalty
+  playerLaneX = Math.max(-13.6, Math.min(13.6, playerLaneX));
+  const onGrass = !airborne && Math.abs(playerLaneX) > 12.2;
+  if (onGrass) {
+    grassTimer += dt;
+    speed *= Math.pow(0.975, step);
+    warningUI.style.display = 'block';
+    if (grassTimer >= 2.2) {
+      sound.playCrash();
+      gameOver = true;
+    }
+  } else {
+    grassTimer = 0;
+    warningUI.style.display = 'none';
+  }
 
--300 -
-i*180
+  // Advance along 3D highway spline
+  const worldAdvance = speed * WORLD_SPEED_MULT * step;
+  roadDistance += worldAdvance;
 
-);
+  const f0 = getRoadFrame(roadDistance, 0);
 
-scene.add(mountain);
+  // Align car to 3D road frame + ramp/air pitch + drift yaw + suspension roll/pitch
+  carGroup.position.set(
+    f0.x + playerLaneX,
+    f0.y - playerLaneX * f0.bank + playerRelY,
+    0
+  );
 
-mountains.push(mountain);
+  const targetPitch = airborne
+    ? Math.max(-0.35, Math.min(0.45, playerVelY * 0.025))
+    : rampEval.onRamp
+      ? f0.pitch + rampEval.rampSlope
+      : f0.pitch;
+  airPitch += (targetPitch - airPitch) * (airborne ? 0.16 : 0.3) * step;
 
+  carGroup.rotation.y = f0.yaw + driftAngle;
+  carGroup.rotation.x = airPitch;
+  carGroup.rotation.z = -f0.bank;
+
+  // Suspension body articulation (nitro squat, brake dive, turn roll, landing bounce)
+  const targetSuspPitch = (nitroPressed ? -0.032 : 0) + (brakePressed && !isDrifting ? 0.045 : 0);
+  const targetSuspRoll = -steerInput * 0.08 - driftAngle * 0.16;
+  bodySuspGroup.position.y = suspOffsetY;
+  bodySuspGroup.rotation.x += (targetSuspPitch - bodySuspGroup.rotation.x) * 0.2 * step;
+  bodySuspGroup.rotation.z += (targetSuspRoll - bodySuspGroup.rotation.z) * 0.2 * step;
+
+  // Spin wheels
+  if (!airborne) {
+    for (const w of spinWheels) {
+      w.rotation.x -= worldAdvance / 0.46;
+    }
+  }
+
+  // Drift Tire Skidmarks pinned to 3D highway surface
+  skidCooldown -= dt;
+  if (!airborne && !onGrass && ((isDrifting && driftIntensity > 0.25) || (brakePressed && speed > 0.3)) && skidCooldown <= 0) {
+    skidCooldown = 0.035;
+    const cosD = Math.cos(driftAngle);
+    const sinD = Math.sin(driftAngle);
+    for (const rx of [-1.32, 1.32]) {
+      const worldRearX = playerLaneX + rx * cosD + 1.9 * sinD;
+      const worldRearZ = 1.9 * cosD - rx * sinD;
+      spawnSkidMark(worldRearX, worldRearZ, f0.yaw + driftAngle);
+    }
+  }
+
+  for (const s of skidPool) {
+    if (!s.active) continue;
+    s.z += worldAdvance;
+    if (s.z > 65) {
+      s.active = false;
+      s.mesh.visible = false;
+      continue;
+    }
+    const fs = getRoadFrame(roadDistance, s.z);
+    s.mesh.position.set(fs.x + s.laneX, fs.y + 0.03 - s.laneX * fs.bank, s.z);
+    s.mesh.rotation.set(fs.pitch, s.yaw, -fs.bank);
+  }
+
+  // Nitro flames, drift tire smoke & wet rain spray
+  if (nitroPressed) {
+    for (const ex of [-0.74, 0.74]) {
+      spawnParticle(
+        carGroup.position.x + ex + (Math.random() - 0.5) * 0.06,
+        carGroup.position.y + 0.4 + (Math.random() - 0.5) * 0.04,
+        3.32,
+        Math.random() < 0.65 ? 0x38bdf8 : 0xfb923c,
+        (Math.random() - 0.5) * 0.02,
+        0.008,
+        0.14 + speed * 0.16,
+        0.11,
+        0.78,
+        true,
+        0.85
+      );
+    }
+  }
+
+  const emittingSmoke = !airborne && ((isDrifting && driftIntensity > 0.22) || (brakePressed && speed > 0.25) || (onGrass && speed > 0.15) || (envMode.isRain && speed > 0.25));
+  if (emittingSmoke) {
+    const pColor = onGrass ? 0x6b705c : envMode.isRain ? 0xcbd5e1 : 0xe2e8f0;
+    const pOp = isDrifting ? 0.42 : envMode.isRain ? 0.22 : 0.32;
+    for (const wx of [-1.34, 1.34]) {
+      if (Math.random() < (isDrifting ? 0.85 : 0.5)) {
+        spawnParticle(
+          carGroup.position.x + wx,
+          carGroup.position.y + 0.22,
+          2.05,
+          pColor,
+          (Math.random() - 0.5) * 0.06,
+          0.035 + Math.random() * 0.03,
+          0.14,
+          isDrifting ? 0.36 : 0.24,
+          isDrifting ? 1.8 : 1.25,
+          false,
+          pOp
+        );
+      }
+    }
+  }
+
+  for (const p of particlePool) {
+    if (!p.active) continue;
+    p.life -= dt;
+    if (p.life <= 0) {
+      p.active = false;
+      p.sprite.visible = false;
+      continue;
+    }
+    p.sprite.position.x += p.vx * step;
+    p.sprite.position.y += p.vy * step;
+    p.sprite.position.z += p.vz * step;
+    p.sprite.material.opacity = (p.life / p.maxLife) * p.baseOpacity;
+    p.sprite.scale.multiplyScalar(1 + 0.025 * step);
+  }
+
+  // ======================
+  // 3D CAMERA FOLLOW (TRACKS ROAD CURVE, HILLS & JUMPS!)
+  // ======================
+  const camCfg = CAMERA_VIEWS[camViewIdx];
+  const targetFov = camCfg.baseFov + (speed / nitroMaxSpeed) * 20 + (nitroPressed ? 5 : 0) + (airborne ? 4 : 0);
+  camera.fov += (targetFov - camera.fov) * 0.08 * step;
+  camera.updateProjectionMatrix();
+
+  const shake = (nitroPressed ? 0.045 : 0) + (onGrass ? 0.095 : 0) + (isDrifting ? 0.025 : 0);
+  const shakeX = shake ? (Math.random() - 0.5) * shake : 0;
+  const shakeY = shake ? (Math.random() - 0.5) * shake : 0;
+
+  const camDist = camCfg.dist - (nitroPressed && camViewIdx < 2 ? 0.85 : 0);
+  const desiredCamX = f0.x + playerLaneX - Math.sin(f0.yaw) * camDist;
+  const desiredCamY = f0.y + playerRelY * 0.72 + camCfg.height - Math.sin(f0.pitch) * camDist * 0.6;
+  const desiredCamZ = Math.cos(f0.yaw) * camDist;
+
+  const camFollowRate = camViewIdx >= 2 ? 0.6 : 0.16;
+  camera.position.x += (desiredCamX - camera.position.x) * camFollowRate * step + shakeX;
+  camera.position.y += (desiredCamY - camera.position.y) * 0.22 * step + shakeY;
+  camera.position.z = desiredCamZ;
+
+  const fLook = getRoadFrame(roadDistance, -camCfg.lookAhead);
+  camera.lookAt(
+    fLook.x + playerLaneX * (camViewIdx >= 2 ? 0.9 : 0.5),
+    fLook.y + 1.2 + playerRelY * 0.4,
+    -camCfg.lookAhead
+  );
+
+  speedVignetteUI.style.opacity = nitroPressed ? '0.65' : (speed / nitroMaxSpeed > 0.78 ? '0.28' : '0');
+
+  if (stuntBannerTimer > 0) {
+    stuntBannerTimer -= dt;
+    if (stuntBannerTimer <= 0) {
+      stuntBannerUI.style.display = 'none';
+    }
+  }
+
+  // ======================
+  // UPDATE ALL 3D ASSETS ON SPLINE
+  // ======================
+  const speedRatio = speed / maxSpeed;
+  const isDarkOrRain = envModeIdx >= 1;
+  const speedKMH = Math.floor(speed * 345);
+
+  terrainAsset.update(roadDistance);
+  roadAsset.update(roadDistance, worldAdvance, speedRatio, sound);
+  guardrailAsset.update(roadDistance, worldAdvance);
+  streetlightAsset.update(roadDistance, worldAdvance, speedRatio, sound, isDarkOrRain);
+  treeAsset.update(roadDistance, worldAdvance, speedRatio, playerLaneX, sound);
+  skyCloudAsset.update(speed * 0.3, step);
+  weatherAsset.update(envMode.isRain, carGroup.position.x, speed * 0.25, step);
+  birdAsset.update(roadDistance, worldAdvance, dt, step, isDarkOrRain, playerLaneX, sound);
+  scenicSkyAsset.update(roadDistance, worldAdvance, dt, speed, step);
+  helicopterAsset.update(roadDistance, worldAdvance, dt, step, isDarkOrRain, playerLaneX, sound);
+  roadsidePropsAsset.update(roadDistance, worldAdvance, speedKMH);
+  rampAsset.update(roadDistance, worldAdvance, dt);
+
+  // ======================
+  // TRAFFIC UPDATE ON 3D SPLINE + BLINKERS + COLLISION
+  // ======================
+  const blinkPhase = Math.sin(now * 0.015) > 0;
+  for (const traffic of trafficCars) {
+    const trafficAdvance = traffic.userData.speed * TRAFFIC_SPEED_MULT * step;
+    traffic.userData.z += worldAdvance - trafficAdvance;
+
+    for (const w of traffic.userData.wheels) {
+      w.rotation.x -= trafficAdvance / 0.45;
+    }
+
+    let shiftingDir = 0;
+    const clearX = rampAsset.getClearLaneForTraffic(traffic.userData.laneX, traffic.userData.z);
+    if (clearX !== null) {
+      traffic.userData.targetX = clearX;
+      const xDiff = traffic.userData.targetX - traffic.userData.laneX;
+      if (Math.abs(xDiff) > 0.06) {
+        shiftingDir = Math.sign(xDiff);
+        traffic.userData.laneX += shiftingDir * Math.min(Math.abs(xDiff), 0.14 * step);
+      }
+    } else if (traffic.userData.canWeave && traffic.userData.z < -85 && traffic.userData.z > -1600) {
+      traffic.userData.laneTimer -= dt;
+      if (traffic.userData.laneTimer <= 0) {
+        traffic.userData.laneTimer = 2.0 + Math.random() * 3.0;
+        const nextX = pickRandomRoadX(Math.random() < 0.35, playerLaneX);
+        if (isSafeSpawn(nextX, traffic.userData.z)) {
+          traffic.userData.targetX = nextX;
+        }
+      }
+      const xDiff = traffic.userData.targetX - traffic.userData.laneX;
+      if (Math.abs(xDiff) > 0.06) {
+        shiftingDir = Math.sign(xDiff);
+        const shift = shiftingDir * Math.min(Math.abs(xDiff), 0.055 * step);
+        traffic.userData.laneX += shift;
+      }
+    }
+
+    if (traffic.userData.leftSignal && traffic.userData.rightSignal) {
+      traffic.userData.leftSignal.visible = shiftingDir < 0 && blinkPhase;
+      traffic.userData.rightSignal.visible = shiftingDir > 0 && blinkPhase;
+    }
+
+    const ft = getRoadFrame(roadDistance, traffic.userData.z);
+    traffic.position.set(
+      ft.x + traffic.userData.laneX,
+      ft.y - traffic.userData.laneX * ft.bank,
+      traffic.userData.z
+    );
+    traffic.rotation.set(ft.pitch, ft.yaw - shiftingDir * 0.08, -ft.bank);
+
+    const dx = traffic.userData.laneX - playerLaneX;
+    const dz = traffic.userData.z;
+    const pan = Math.max(-1, Math.min(1, dx / 14));
+
+    if (!traffic.userData.honked && Math.abs(dx) < 3.4 && dz < -6 && dz > -32 && speed > traffic.userData.speed * 0.65) {
+      traffic.userData.honked = true;
+      sound.playTrafficHorn(pan);
+    }
+
+    if (!traffic.userData.passed && dz > 2 && dz < 18 && Math.abs(dx) < 16) {
+      traffic.userData.passed = true;
+      const rel = Math.min(1.2, Math.abs(worldAdvance - trafficAdvance) * 0.5);
+      sound.playTrafficPassBy(pan, Math.max(0.35, rel));
+    }
+
+    if (traffic.userData.z > 90) {
+      resetTrafficPosition(traffic, 2100, 3000, playerLaneX);
+    } else if (traffic.userData.z < -3150) {
+      resetTrafficPosition(traffic, 1500, 2600, playerLaneX);
+    }
+
+    if (checkTrafficCollision(playerLaneX, playerRelY, traffic)) {
+      sound.playCrash();
+      gameOver = true;
+    }
+  }
+
+  sound.update({
+    speed,
+    maxSpeed,
+    nitro: nitroPressed,
+    braking: brakePressed,
+    steering,
+    onGrass,
+    isRain: envMode.isRain,
+    airborne,
+    driftIntensity: isDrifting ? driftIntensity : 0,
+    paused,
+    gameOver,
+  });
+
+  // Update Distance, Score, Gear & Speedometer
+  distance += speed * 0.025 * step;
+  score += speed * (nitroPressed ? 12 : 6.5) * step;
+  if (score > bestScore) {
+    bestScore = Math.floor(score);
+    bestScoreUI.innerText = 'Best : ' + bestScore;
+  }
+
+  const gear = speedKMH < 40 ? '1' : speedKMH < 85 ? '2' : speedKMH < 135 ? '3' : speedKMH < 190 ? '4' : speedKMH < 245 ? '5' : nitroPressed ? 'N6' : '6';
+  speedUI.innerText = `Speed : ${speedKMH} km/h`;
+  speedValueUI.innerText = speedKMH;
+  gearBadgeUI.innerText = gear;
+  distanceUI.innerText = `Distance : ${distance.toFixed(1)} km`;
+  scoreUI.innerText = `Score : ${Math.floor(score)}`;
+
+  const angle = -120 + (speed / nitroMaxSpeed) * 240;
+  needle.style.transform = `translateX(-50%) rotate(${angle}deg)`;
+
+  lighting.updateShadowTarget(carGroup.position.x);
+
+  // Real-time 128px CubeCamera reflections (every 6 frames for locked 60 FPS)
+  frameCount++;
+  if (frameCount % 6 === 0) {
+    carGroup.visible = false;
+    cubeCamera.position.set(carGroup.position.x, carGroup.position.y + 1.45, 0);
+    cubeCamera.update(renderer, scene);
+    carGroup.visible = true;
+  }
+
+  composer.render();
 }
 
-// ======================
-// TREES
-// ======================
-
-const trees = [];
-
-function createTree(x,z){
-
-const group =
-new THREE.Group();
-
-const trunk =
-new THREE.Mesh(
-
-new THREE.CylinderGeometry(
-0.3,
-0.4,
-2
-),
-
-new THREE.MeshStandardMaterial({
-color:0x8b4513
-})
-
-);
-
-trunk.position.y = 1;
-
-group.add(trunk);
-
-const leaves =
-new THREE.Mesh(
-
-new THREE.ConeGeometry(
-1.8,
-4,
-8
-),
-
-new THREE.MeshStandardMaterial({
-color:0x228b22
-})
-
-);
-
-leaves.position.y = 4;
-
-group.add(leaves);
-
-group.position.set(
-x,
-0,
-z
-);
-
-scene.add(group);
-
-trees.push(group);
-
-}
-
-for(let i=0;i<250;i++){
-
-createTree(
--60,
--i*25
-);
-
-createTree(
-60,
--i*25
-);
-
-}
-
-// ======================
-// TRAFFIC
-// ======================
-
-const trafficCars = [];
-
-function spawnTraffic(){
-
-const colors = [
-
-0x0000ff,
-0xffff00,
-0xff00ff,
-0xffffff,
-0x00ffff
-
-];
-
-const traffic =
-new THREE.Mesh(
-
-new THREE.BoxGeometry(
-3,
-1,
-6
-),
-
-new THREE.MeshStandardMaterial({
-
-color:
-colors[
-Math.floor(
-Math.random()*colors.length
-)
-]
-
-})
-
-);
-
-const lanes = [
-
--15,
--7.5,
-0,
-7.5,
-15
-
-];
-
-traffic.position.set(
-
-lanes[
-Math.floor(
-Math.random()*5
-)
-],
-
-0.5,
-
--1000 -
-Math.random()*3000
-
-);
-
-traffic.userData.speed =
-
-0.1 +
-
-Math.random()*0.3;
-
-scene.add(
-traffic
-);
-
-trafficCars.push(
-traffic
-);
-
-}
-
-for(let i=0;i<20;i++){
-
-spawnTraffic();
-
-}
-
-// ======================
-// COLLISION
-// ======================
-
-function checkCollision(a,b){
-
-return (
-
-Math.abs(
-a.position.x -
-b.position.x
-) < 3
-
-&&
-
-Math.abs(
-a.position.z -
-b.position.z
-) < 5
-
-);
-
-}
-// ======================
-// ANIMATION LOOP
-// ======================
-function animate(){
-
-requestAnimationFrame(
-animate
-);
-
-const now =
-performance.now();
-
-fps =
-
-1000 /
-
-(
-now -
-lastTime
-);
-
-lastTime = now;
-
-fpsUI.innerText =
-
-"FPS : " +
-
-Math.round(
-fps
-);
-
-if(paused){
-
-renderer.render(
-scene,
-camera
-);
-
-return;
-
-}
-
-// ======================
-// GAME OVER
-// ======================
-
-if(gameOver){
-
-if(
-
-score > bestScore
-
-){
-
-bestScore =
-
-Math.floor(
-score
-);
-
-bestScoreUI.innerText =
-
-"Best : " +
-
-bestScore;
-
-localStorage.setItem(
-
-"highScore",
-
-bestScore
-
-);
-
-}
-
-gameOverUI.style.display =
-"block";
-
-renderer.render(
-scene,
-camera
-);
-
-return;
-
-}
-
-// ======================
-// AUTO ACCELERATION
-// ======================
-
-if(
-speed < cruiseSpeed
-){
-
-speed +=
-autoAcceleration;
-
-}
-
-if(
-speed > cruiseSpeed &&
-!(
-keys["ArrowUp"] ||
-keys["w"]
-)
-){
-
-speed -=
-0.002;
-
-}
-
-// ======================
-// TURBO
-// ======================
-
-if(
-keys["ArrowUp"] ||
-keys["w"]
-){
-
-speed +=
-turboAcceleration;
-
-}
-
-// ======================
-// BRAKE
-// ======================
-
-let braking = false;
-
-if(
-keys["ArrowDown"] ||
-keys["s"]
-){
-
-speed -=
-brakingForce;
-
-braking = true;
-
-}
-
-if(speed < 0){
-
-speed = 0;
-
-}
-
-if(speed > maxSpeed){
-
-speed = maxSpeed;
-
-}
-
-// ======================
-// STEERING
-// ======================
-
-let steering = false;
-
-if(
-keys["ArrowLeft"] ||
-keys["a"]
-){
-
-carGroup.position.x -=
-0.30;
-
-carGroup.rotation.z =
-Math.min(
-0.25,
-carGroup.rotation.z + 0.02
-);
-
-steering = true;
-
-}
-
-if(
-keys["ArrowRight"] ||
-keys["d"]
-){
-
-carGroup.position.x +=
-0.30;
-
-carGroup.rotation.z =
-Math.max(
--0.25,
-carGroup.rotation.z - 0.02
-);
-
-steering = true;
-
-}
-
-// ======================
-// RETURN TO CENTER
-// ======================
-
-if(!steering){
-
-carGroup.rotation.z *=
-0.90;
-
-}
-
-// ======================
-// BRAKING DRIFT
-// ======================
-
-if(braking){
-
-carGroup.rotation.y =
-
-Math.sin(
-
-Date.now()*0.01
-
-) * 0.03;
-
-}else{
-
-carGroup.rotation.y *=
-0.90;
-
-}
-
-// ======================
-// ROAD LIMITS
-// ======================
-
-if(
-carGroup.position.x < -14
-){
-
-carGroup.position.x = -14;
-
-}
-
-if(
-carGroup.position.x > 14
-){
-
-carGroup.position.x = 14;
-
-}
-
-// ======================
-// GRASS PENALTY
-// ======================
-
-if(
-
-Math.abs(
-carGroup.position.x
-) > 12
-
-){
-
-grassTimer +=
-
-1/60;
-
-speed *= 0.97;
-
-warningUI.style.display =
-"block";
-
-if(
-grassTimer >= 2
-){
-
-gameOver = true;
-
-}
-
-}
-else{
-
-grassTimer = 0;
-
-warningUI.style.display =
-"none";
-
-}
-
-// ======================
-// CAMERA FOLLOW
-// ======================
-
-camera.position.x +=
-
-(
-carGroup.position.x -
-camera.position.x
-)
-
-* 0.08;
-
-camera.position.y = 5;
-
-camera.position.z =
-
-carGroup.position.z +
-15;
-
-camera.lookAt(
-
-carGroup.position.x,
-
-1,
-
-carGroup.position.z - 40
-
-);
-
-// ======================
-// SPEEDOMETER
-// ======================
-
-const speedKMH =
-
-Math.floor(
-speed * 100
-);
-
-if(
-idleSound.isPlaying
-){
-
-idleSound.setPlaybackRate(
-
-0.8 +
-
-speed * 0.4
-
-);
-
-}
-
-if(
-runSound.isPlaying
-){
-
-runSound.setPlaybackRate(
-
-0.8 +
-
-speed
-
-);
-
-}
-
-speedUI.innerText =
-
-"Speed : " +
-speedKMH +
-" km/h";
-
-const angle =
-
--120 +
-
-(
-speed /
-maxSpeed
-)
-
-* 240;
-
-needle.style.transform =
-
-`rotate(${angle}deg)`;
-
-// ======================
-// ROAD MARKERS
-// ======================
-
-for(
-
-let marker of laneMarkers
-
-){
-
-marker.position.z +=
-
-speed * 25;
-
-if(
-
-marker.position.z > 100
-
-){
-
-marker.position.z =
-
--5000;
-
-}
-
-}
-
-// ======================
-// CLOUDS
-// ======================
-
-for(
-
-let cloud of clouds
-
-){
-
-cloud.position.x +=
-0.05;
-
-cloud.position.z +=
-speed * 0.8;
-
-if(
-
-cloud.position.x > 500
-
-){
-
-cloud.position.x =
--500;
-
-}
-
-if(
-
-cloud.position.z > 200
-
-){
-
-cloud.position.z =
--3000;
-
-}
-
-}
-
-// ======================
-// TREES
-// ======================
-
-for(
-
-let tree of trees
-
-){
-
-tree.position.z +=
-
-speed * 18;
-
-if(
-
-tree.position.z > 100
-
-){
-
-tree.position.z =
-
--6000;
-
-}
-
-}
-
-// ======================
-// MOUNTAINS
-// ======================
-
-for(
-
-let mountain of mountains
-
-){
-
-mountain.position.z +=
-
-speed * 3;
-
-if(
-
-mountain.position.z > 200
-
-){
-
-mountain.position.z =
-
--7000;
-
-}
-
-}
-
-// ======================
-// TRAFFIC
-// ======================
-
-for(
-
-let traffic of trafficCars
-
-){
-
-traffic.position.z +=
-
-(speed * 25)
-
--
-
-(
-
-traffic.userData.speed * 10
-
-);
-
-if(
-
-traffic.position.z > 100
-
-){
-
-traffic.position.z =
-
--1000 -
-
-Math.random()*4000;
-
-const lanes = [
-
--15,
--7.5,
-0,
-7.5,
-15
-
-];
-
-traffic.position.x =
-
-lanes[
-Math.floor(
-Math.random()*5
-)
-];
-
-}
-
-if(
-
-checkCollision(
-carGroup,
-traffic
-)
-
-){
-
-gameOver = true;
-
-}
-
-}
-
-// ======================
-// DISTANCE
-// ======================
-
-distance +=
-
-speed * 0.025;
-
-score +=
-
-speed * 6;
-
-// ======================
-// HIGH SCORE LIVE UPDATE
-// ======================
-
-if(
-
-score > bestScore
-
-){
-
-bestScore =
-
-Math.floor(
-score
-);
-
-bestScoreUI.innerText =
-
-"Best : " +
-
-bestScore;
-
-}
-
-// ======================
-// HUD
-// ======================
-
-distanceUI.innerText =
-
-"Distance : " +
-
-distance.toFixed(1) +
-
-" km";
-
-scoreUI.innerText =
-
-"Score : " +
-
-Math.floor(
-score
-);
-
-// ======================
-// RENDER
-// ======================
-
-renderer.render(
-scene,
-camera
-);
-
-}
-
-// ======================
-// RESIZE
-// ======================
-
-window.addEventListener(
-
-'resize',
-
-()=>{
-
-camera.aspect =
-
-window.innerWidth /
-
-window.innerHeight;
-
-camera.updateProjectionMatrix();
-
-renderer.setSize(
-
-window.innerWidth,
-
-window.innerHeight
-
-);
-
-}
-
-);
-
-// ======================
-// START
-// ======================
+window.addEventListener('resize', resize);
 
 animate();
