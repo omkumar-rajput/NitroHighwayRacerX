@@ -65,7 +65,7 @@ Press **`T`** anytime while driving to seamlessly switch atmospheric scattering,
   - **5. Hyperion X-450** (**`450 km/h` Boost**) — Catamaran-pod Le Mans hypercar with Venturi channels, dorsal shark-fin, neon wheel rings & hybrid tri-turbine roar.
 - **Endless Mode + 5 Closed-Circuit Track Maps with Top-Right Minimap** (`src/config/tracks.js`): Race **Endless Expressway** or 5 seamless closed-loop circuits (**Pacific Tri-Oval**, **Alpine Peak Circuit**, **Neon Figure-8 GP**, **Redline Twin-Apex**, **Apex Hyper-Ring**) with 3D checkered Start/Finish gates, lap tracking (`LAP 1/3`), and a live top-right Minimap.
 - **Unlimited-Friend WebRTC Multiplayer, Car Combat & Endless Stop** (`src/core/multiplayer.js`): Host a room for **many friends simultaneously** with live **Joined Devices Lobby**, **Custom Sprint Distance tab** (`5 km` / `10 km` / `Custom km` / `Endless`), a **`🛑 STOP RACE`** button in Endless Multiplayer to crown podium winners, **car-to-car Takedown & Side-Slam combat (`E` / Nitro ram + `⚔️ KO` tracking)**, floating player nameplates, and collidable road assets (**Explosive Fuel Barrels**, **Breakaway Barriers**, and **Roadwork Barricades**).
-- **Next-Level 3D Afterburner Nitro FX & Warp Streaks**: Nested Mach shock-cone exhaust flames, traveling shock-diamond rings, dynamic rear asphalt plasma point lighting, animated HUD nitro shimmer, and 3D peripheral hyperspeed wind streaks (`weatherAsset.js`).
+- **Next-Level 3D Afterburner Nitro FX**: Nested Mach shock-cone exhaust flames, traveling shock-diamond rings, dynamic rear asphalt plasma point lighting, and animated HUD nitro shimmer.
 - **Advanced Crash Explosions & Blinking Respawn Shield**: Collisions trigger 3D fireball/debris explosions, trauma shake, and a blinking invulnerable shield respawn onto a clear lane (`3` lives in Solo Endless, unlimited timed respawn in Circuits & Multiplayer).
 - **Dynamic Mountain World & Snowfall Theme**: Instanced chalet night lights across mountain slopes, peak aviation beacons, alpine waterfalls, random **landslides & rockslides** with dust plumes, and a **❄️ Snowfall** weather mode (`weatherAsset.js`).
 - **Broad 38m 4-Lane Expressway, Ramps & Pickups**: 44 dense randomized AI traffic bots in Solo (zero in Multiplayer) with ramp avoidance, speed-only cyan Boost Pads, floating rotating **N₂O Nitro Cylinders (`+50% Nitro`)**, red/white Roadwork Barricades, and aerial jump-landing camera angles.
@@ -87,7 +87,7 @@ Press **`T`** anytime while driving to seamlessly switch atmospheric scattering,
 | **`S`** / **`↓`** | Brake (or Brake + Steer to initiate Drift) |
 | **`A`** / **`D`** or **`←`** / **`→`** | Steer Left / Right |
 | **`Shift`** + Steer | Power Drift (builds Drift Combo) |
-| **`Space`** | Nitro Boost (up to `450 km/h` + 3D afterburner cones & warp streaks) |
+| **`Space`** | Nitro Boost (up to `450 km/h` + 3D afterburner cones) |
 | **`E`** | Combat Side-Slam / Ram Surge (`⚔️ Takedown` in Multiplayer) |
 | **`C`** | Cycle Camera (`Chase`, `Far Chase`, `Driver`, `Bonnet`) |
 | **`T`** | Cycle Sky / Weather (`Clear Day`, `Golden Sunset`, `Midnight Neon`, `Rainstorm`, `Snowfall`) |

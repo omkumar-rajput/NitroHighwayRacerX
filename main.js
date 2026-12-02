@@ -1485,7 +1485,6 @@ function animate() {
     treeAsset.update(0, 0, 0, 0, sound);
     skyCloudAsset.update(0.04, step);
     weatherAsset.update(envMode.isRain, envMode.isSnow, carGroup.position.x, 0.05, step);
-    weatherAsset.updateWarp(false, 0, 0, 0, step);
     playerCar.updateNitroFX(false, false, dt, now * 0.001);
     birdAsset.update(0, 0, dt, step, envMode.isNightLight, 0, sound);
     scenicSkyAsset.update(0, 0, dt, 0.08, step);
@@ -2082,7 +2081,6 @@ function animate() {
   treeAsset.update(roadDistance, worldAdvance, speedRatio, playerLaneX, sound);
   skyCloudAsset.update(speed * 0.3, step);
   weatherAsset.update(envMode.isRain, envMode.isSnow, carGroup.position.x, speed * 0.25, step);
-  weatherAsset.updateWarp(nitroPressed || boostPadActive || speedKMH > 335, camera.position.x, camera.position.y, speed / carBoostMaxSpeed, step);
   birdAsset.update(roadDistance, worldAdvance, dt, step, envMode.isNightLight, playerLaneX, sound);
   scenicSkyAsset.update(roadDistance, worldAdvance, dt, speed, step);
   helicopterAsset.update(roadDistance, worldAdvance, dt, step, envMode.isNightLight, playerLaneX, sound);

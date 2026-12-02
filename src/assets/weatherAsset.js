@@ -80,35 +80,6 @@ export function createWeatherAsset(scene) {
     });
   }
 
-  // 3. Peripheral Hyper-Speed Nitro Warp Air Streaks
-  const WARP_COUNT = 220;
-  const warpPos = new Float32Array(WARP_COUNT * 6);
-  const warpGeo = new THREE.BufferGeometry();
-  warpGeo.setAttribute('position', new THREE.BufferAttribute(warpPos, 3));
-  const warpMat = new THREE.LineBasicMaterial({
-    color: 0x67e8f9,
-    transparent: true,
-    opacity: 0,
-    blending: THREE.AdditiveBlending,
-    depthWrite: false,
-  });
-  const warpLines = new THREE.LineSegments(warpGeo, warpMat);
-  warpLines.visible = false;
-  warpLines.frustumCulled = false;
-  scene.add(warpLines);
-
-  const warps = [];
-  for (let i = 0; i < WARP_COUNT; i++) {
-    const ang = Math.random() * Math.PI * 2;
-    const rad = 5.5 + Math.random() * 14.5;
-    warps.push({
-      ox: Math.cos(ang) * rad,
-      oy: Math.max(-1.5, Math.sin(ang) * rad * 0.65 + 2.5),
-      z: 16 - Math.random() * 95,
-      len: 4.5 + Math.random() * 7.5,
-    });
-  }
-
   let timeAcc = 0;
 
   function update(isRain, isSnow, carX, speed, step) {
@@ -165,35 +136,5 @@ export function createWeatherAsset(scene) {
     }
   }
 
-  function updateWarp(active, camX, camY, intensity, step) {
-    if (!active && warpMat.opacity <= 0.02) {
-      warpLines.visible = false;
-      return;
-    }
-    warpLines.visible = true;
-    const targetOp = active ? Math.min(0.68, 0.35 + intensity * 0.35) : 0;
-    warpMat.opacity += (targetOp - warpMat.opacity) * Math.min(1, 0.16 * step);
-    const posArr = warpGeo.attributes.position.array;
-    const advance = (4.5 + intensity * 6.5) * step;
-
-    for (let i = 0; i < WARP_COUNT; i++) {
-      const w = warps[i];
-      w.z += advance;
-      if (w.z > 20) {
-        w.z = -90 - Math.random() * 25;
-      }
-      const x = camX + w.ox;
-      const y = camY + w.oy;
-      const base = i * 6;
-      posArr[base] = x;
-      posArr[base + 1] = y;
-      posArr[base + 2] = w.z;
-      posArr[base + 3] = x;
-      posArr[base + 4] = y;
-      posArr[base + 5] = w.z - w.len * (0.8 + intensity * 0.7);
-    }
-    warpGeo.attributes.position.needsUpdate = true;
-  }
-
-  return { update, updateWarp };
+  return { update };
 }
