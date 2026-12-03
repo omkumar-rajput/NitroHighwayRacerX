@@ -1,39 +1,38 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 
 /**
- * Six AAA Cinematic Lighting, Atmospheric Scattering & Weather Environments:
- * - Sunny Afternoon (default crisp daylight)
- * - Golden Sunset (low solar scatter + warm amber rims)
- * - Cloudy Overcast (soft diffused sky + slate storm haze)
- * - Rainstorm (wet puddle reflection boost + mist + storm sky)
- * - Night Highway (moonlight + sodium/LED streetlights + vibrant neon contrast)
- * - Alpine Snowfall (crisp overcast winter sky + snow ground reflection)
+ * Six AAA Cinematic Lighting & Weather Environments backed by Real 1K PolyHaven CC0 Sky HDRIs:
+ * - Authentic photographic cloudscapes, sun coronas, golden sunsets, overcast storm skies & starlight
+ * - Real equirectangular HDR environment maps feeding reflections across clearcoat cars, glass & wet tarmac
  */
 export const ENVIRONMENT_MODES = [
   {
     name: '☀ SUNNY AFTERNOON',
-    elevation: 28,
+    hdrUrl: './assets/hdr/sunny.hdr',
+    bgIntensity: 0.92,
+    elevation: 32,
     azimuth: 145,
-    turbidity: 4.5,
-    rayleigh: 1.55,
+    turbidity: 4.0,
+    rayleigh: 1.5,
     mieCoefficient: 0.004,
     mieDirectionalG: 0.82,
     sunColor: 0xfff5e4,
-    sunInt: 1.85,
-    hemiSky: 0x8bb6ed,
+    sunInt: 1.9,
+    hemiSky: 0x8db8ee,
     hemiGround: 0x3b4232,
-    hemiInt: 0.62,
-    fogColor: 0x8db2d1,
-    fogDensity: 0.00058,
-    exposure: 0.86,
+    hemiInt: 0.56,
+    fogColor: 0xa2bdd4,
+    fogDensity: 0.00042,
+    exposure: 0.9,
     bloomStr: 0.16,
-    envIntensity: 0.26,
+    envIntensity: 0.95,
     roadRoughness: 0.96,
     roadMetalness: 0.02,
-    puddleFactor: 0.06,
+    puddleFactor: 0.05,
     cloudColor: 0xf8fafc,
-    cloudOpacity: 0.74,
+    cloudOpacity: 0.14,
     warmth: 0.02,
     isNightLight: false,
     isRain: false,
@@ -41,6 +40,8 @@ export const ENVIRONMENT_MODES = [
   },
   {
     name: '🌅 GOLDEN SUNSET',
+    hdrUrl: './assets/hdr/sunset.hdr',
+    bgIntensity: 0.95,
     elevation: 6.5,
     azimuth: 172,
     turbidity: 8.8,
@@ -48,27 +49,29 @@ export const ENVIRONMENT_MODES = [
     mieCoefficient: 0.011,
     mieDirectionalG: 0.89,
     sunColor: 0xff9e54,
-    sunInt: 2.05,
-    hemiSky: 0xd98360,
+    sunInt: 2.1,
+    hemiSky: 0xe28a64,
     hemiGround: 0x2f2536,
-    hemiInt: 0.58,
-    fogColor: 0xb6715f,
-    fogDensity: 0.00068,
-    exposure: 0.86,
-    bloomStr: 0.26,
-    envIntensity: 0.34,
+    hemiInt: 0.54,
+    fogColor: 0xbf7d68,
+    fogDensity: 0.00052,
+    exposure: 0.92,
+    bloomStr: 0.25,
+    envIntensity: 1.05,
     roadRoughness: 0.88,
-    roadMetalness: 0.05,
-    puddleFactor: 0.14,
+    roadMetalness: 0.04,
+    puddleFactor: 0.12,
     cloudColor: 0xfdba8c,
-    cloudOpacity: 0.72,
-    warmth: 0.08,
+    cloudOpacity: 0.18,
+    warmth: 0.07,
     isNightLight: true,
     isRain: false,
     isSnow: false,
   },
   {
     name: '☁ CLOUDY OVERCAST',
+    hdrUrl: './assets/hdr/cloudy.hdr',
+    bgIntensity: 0.88,
     elevation: 36,
     azimuth: 118,
     turbidity: 14.0,
@@ -79,17 +82,17 @@ export const ENVIRONMENT_MODES = [
     sunInt: 1.15,
     hemiSky: 0x9aa8b8,
     hemiGround: 0x383e46,
-    hemiInt: 0.76,
-    fogColor: 0x82909e,
-    fogDensity: 0.00095,
-    exposure: 0.82,
+    hemiInt: 0.72,
+    fogColor: 0x8e9ba8,
+    fogDensity: 0.00072,
+    exposure: 0.88,
     bloomStr: 0.12,
-    envIntensity: 0.24,
-    roadRoughness: 0.76,
+    envIntensity: 0.82,
+    roadRoughness: 0.74,
     roadMetalness: 0.08,
-    puddleFactor: 0.32,
+    puddleFactor: 0.34,
     cloudColor: 0xcbd5e1,
-    cloudOpacity: 0.9,
+    cloudOpacity: 0.2,
     warmth: -0.03,
     isNightLight: false,
     isRain: false,
@@ -97,6 +100,8 @@ export const ENVIRONMENT_MODES = [
   },
   {
     name: '⛈ RAINSTORM',
+    hdrUrl: './assets/hdr/rain.hdr',
+    bgIntensity: 0.88,
     elevation: 18,
     azimuth: 132,
     turbidity: 16.5,
@@ -104,20 +109,20 @@ export const ENVIRONMENT_MODES = [
     mieCoefficient: 0.032,
     mieDirectionalG: 0.62,
     sunColor: 0x9ab0ca,
-    sunInt: 0.95,
+    sunInt: 1.05,
     hemiSky: 0x586980,
     hemiGround: 0x1a222d,
-    hemiInt: 0.68,
-    fogColor: 0x3e4d5f,
-    fogDensity: 0.00135,
-    exposure: 0.88,
-    bloomStr: 0.32,
-    envIntensity: 0.32,
-    roadRoughness: 0.38,
+    hemiInt: 0.65,
+    fogColor: 0x455466,
+    fogDensity: 0.00098,
+    exposure: 0.92,
+    bloomStr: 0.3,
+    envIntensity: 0.92,
+    roadRoughness: 0.36,
     roadMetalness: 0.22,
-    puddleFactor: 0.88,
+    puddleFactor: 0.9,
     cloudColor: 0x526072,
-    cloudOpacity: 0.95,
+    cloudOpacity: 0.24,
     warmth: -0.05,
     isNightLight: true,
     isRain: true,
@@ -125,6 +130,8 @@ export const ENVIRONMENT_MODES = [
   },
   {
     name: '🌙 NIGHT HIGHWAY',
+    hdrUrl: './assets/hdr/night.hdr',
+    bgIntensity: 1.12,
     elevation: -2.8,
     azimuth: 165,
     turbidity: 1.2,
@@ -132,27 +139,29 @@ export const ENVIRONMENT_MODES = [
     mieCoefficient: 0.002,
     mieDirectionalG: 0.72,
     sunColor: 0x8ea9e6,
-    sunInt: 0.78,
+    sunInt: 0.85,
     hemiSky: 0x263962,
     hemiGround: 0x0b101b,
-    hemiInt: 0.54,
-    fogColor: 0x0b1325,
-    fogDensity: 0.00115,
-    exposure: 0.96,
-    bloomStr: 0.42,
-    envIntensity: 0.38,
-    roadRoughness: 0.64,
-    roadMetalness: 0.12,
-    puddleFactor: 0.26,
+    hemiInt: 0.52,
+    fogColor: 0x0e172a,
+    fogDensity: 0.00088,
+    exposure: 1.02,
+    bloomStr: 0.4,
+    envIntensity: 0.88,
+    roadRoughness: 0.6,
+    roadMetalness: 0.14,
+    puddleFactor: 0.28,
     cloudColor: 0x1e293b,
-    cloudOpacity: 0.62,
-    warmth: -0.05,
+    cloudOpacity: 0.15,
+    warmth: -0.04,
     isNightLight: true,
     isRain: false,
     isSnow: false,
   },
   {
     name: '❄ SNOWFALL',
+    hdrUrl: './assets/hdr/snow.hdr',
+    bgIntensity: 0.92,
     elevation: 22,
     azimuth: 138,
     turbidity: 11.5,
@@ -160,20 +169,20 @@ export const ENVIRONMENT_MODES = [
     mieCoefficient: 0.025,
     mieDirectionalG: 0.72,
     sunColor: 0xedf6ff,
-    sunInt: 1.32,
+    sunInt: 1.38,
     hemiSky: 0xbcd0e6,
     hemiGround: 0x73869c,
-    hemiInt: 0.82,
-    fogColor: 0xaec1d6,
-    fogDensity: 0.00125,
-    exposure: 0.8,
+    hemiInt: 0.78,
+    fogColor: 0xaabdd1,
+    fogDensity: 0.00092,
+    exposure: 0.86,
     bloomStr: 0.14,
-    envIntensity: 0.22,
-    roadRoughness: 0.72,
+    envIntensity: 0.85,
+    roadRoughness: 0.68,
     roadMetalness: 0.08,
     puddleFactor: 0.24,
     cloudColor: 0xe2e8f0,
-    cloudOpacity: 0.88,
+    cloudOpacity: 0.18,
     warmth: -0.04,
     isNightLight: false,
     isRain: false,
@@ -182,19 +191,23 @@ export const ENVIRONMENT_MODES = [
 ];
 
 export function createLightingSystem(scene, renderer) {
-  const sky = new Sky();
-  sky.scale.setScalar(12000);
-  scene.add(sky);
+  // Fast analytical Sky fallback used only during first ~150ms before PolyHaven HDR completes loading
+  const fallbackSky = new Sky();
+  fallbackSky.scale.setScalar(12000);
+  scene.add(fallbackSky);
 
   const pmremGenerator = new THREE.PMREMGenerator(renderer);
   pmremGenerator.compileEquirectangularShader();
-  let envRT = null;
-  let activeMode = ENVIRONMENT_MODES[0];
 
-  const hemiLight = new THREE.HemisphereLight(0x9ec5f8, 0x3b4232, 0.88);
+  const rgbeLoader = new RGBELoader();
+  const hdrCache = new Map();
+  let activeMode = ENVIRONMENT_MODES[0];
+  let requestSerial = 0;
+
+  const hemiLight = new THREE.HemisphereLight(0x8db8ee, 0x3b4232, 0.56);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfff5e4, 2.85);
+  const sunLight = new THREE.DirectionalLight(0xfff5e4, 1.9);
   sunLight.position.set(42, 72, -30);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
@@ -213,32 +226,54 @@ export function createLightingSystem(scene, renderer) {
   const sunVec = new THREE.Vector3();
   const shadowSunOffset = new THREE.Vector3(36, 62, 18);
 
+  function loadHdrEntry(url) {
+    if (!hdrCache.has(url)) {
+      const p = rgbeLoader.loadAsync(url).then((tex) => {
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        const envRT = pmremGenerator.fromEquirectangular(tex);
+        return { bgTex: tex, envTex: envRT.texture, envRT };
+      });
+      hdrCache.set(url, p);
+    }
+    return hdrCache.get(url);
+  }
+
   function applyMode(mode, bloomPass, roadMat, lampBulbMat, cloudMat, headSpotLights) {
     activeMode = mode;
+    const token = ++requestSerial;
 
-    const uniforms = sky.material.uniforms;
+    // Update fallback Sky parameters immediately
+    const uniforms = fallbackSky.material.uniforms;
     uniforms.turbidity.value = mode.turbidity;
     uniforms.rayleigh.value = mode.rayleigh;
     uniforms.mieCoefficient.value = mode.mieCoefficient;
     uniforms.mieDirectionalG.value = mode.mieDirectionalG;
-
     const phi = THREE.MathUtils.degToRad(90 - mode.elevation);
     const theta = THREE.MathUtils.degToRad(mode.azimuth);
     sunVec.setFromSphericalCoords(1, phi, theta);
     uniforms.sunPosition.value.copy(sunVec);
 
-    if (envRT) envRT.dispose();
-    envRT = pmremGenerator.fromScene(sky, 0.035);
-    scene.environment = envRT.texture;
-    if ('environmentIntensity' in scene) {
-      scene.environmentIntensity = mode.envIntensity ?? 1.0;
-    }
+    // Load & apply real PolyHaven 1K HDR skybox + PMREM reflections
+    loadHdrEntry(mode.hdrUrl)
+      .then((entry) => {
+        if (token !== requestSerial) return;
+        fallbackSky.visible = false;
+        scene.background = entry.bgTex;
+        scene.environment = entry.envTex;
+        if ('backgroundIntensity' in scene) {
+          scene.backgroundIntensity = mode.bgIntensity ?? 0.92;
+        }
+        if ('environmentIntensity' in scene) {
+          scene.environmentIntensity = mode.envIntensity ?? 0.9;
+        }
+      })
+      .catch(() => {
+        fallbackSky.visible = true;
+      });
 
-    // Keep shadow directional light above horizon even in night mode for crisp moonlit shadows
     const dirElev = Math.max(mode.elevation, 20);
     const dirPhi = THREE.MathUtils.degToRad(90 - dirElev);
-    const dirVec = new THREE.Vector3().setFromSphericalCoords(95, dirPhi, theta);
-    shadowSunOffset.copy(dirVec);
+    shadowSunOffset.setFromSphericalCoords(95, dirPhi, theta);
 
     sunLight.color.setHex(mode.sunColor);
     sunLight.intensity = mode.sunInt;
@@ -260,9 +295,9 @@ export function createLightingSystem(scene, renderer) {
     if (roadMat) {
       roadMat.roughness = mode.roadRoughness;
       roadMat.metalness = mode.roadMetalness;
-      roadMat.envMapIntensity = 0.28 + (mode.puddleFactor ?? 0.08) * 0.75;
+      roadMat.envMapIntensity = 0.45 + (mode.puddleFactor ?? 0.08) * 0.95;
       if (roadMat.userData.dryRoughnessMap && roadMat.userData.wetRoughnessMap) {
-        const useWet = (mode.puddleFactor ?? 0) > 0.35 || mode.isRain;
+        const useWet = (mode.puddleFactor ?? 0) > 0.3 || mode.isRain;
         roadMat.roughnessMap = useWet
           ? roadMat.userData.wetRoughnessMap
           : roadMat.userData.dryRoughnessMap;
@@ -284,6 +319,13 @@ export function createLightingSystem(scene, renderer) {
       bloomPass.strength = mode.bloomStr;
     }
   }
+
+  // Quietly warm-cache remaining 5 HDR skyboxes so pressing 'T' switches instantaneously
+  setTimeout(() => {
+    for (const m of ENVIRONMENT_MODES) {
+      loadHdrEntry(m.hdrUrl).catch(() => {});
+    }
+  }, 1200);
 
   function updateQuality(preset) {
     if (!preset) return;
@@ -307,7 +349,7 @@ export function createLightingSystem(scene, renderer) {
   }
 
   function getEnvMap() {
-    return envRT ? envRT.texture : null;
+    return scene.environment || null;
   }
 
   function getCurrentMode() {

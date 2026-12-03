@@ -40,8 +40,8 @@ function createBillboardTexture(bgColor, accentColor, headline, subline) {
  * - Granite Rock Outcrops
  */
 export function createRoadsidePropsAsset(scene) {
-  const steelMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.78, roughness: 0.32 });
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.92, flatShading: true });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.84, roughness: 0.28 });
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0x5c5852, roughness: 0.92, metalness: 0.04 });
 
   // ======================
   // HIGHWAY BILLBOARDS
@@ -164,9 +164,19 @@ export function createRoadsidePropsAsset(scene) {
   }
 
   // ======================
-  // ROADSIDE BOULDERS & ROCK OUTCROPS
+  // ROADSIDE BOULDERS & MILEPOST DELINEATORS
   // ======================
-  const rockGeo = new THREE.DodecahedronGeometry(1.0, 1);
+  const rockGeo = new THREE.IcosahedronGeometry(1.0, 2);
+  const rPos = rockGeo.attributes.position;
+  for (let i = 0; i < rPos.count; i++) {
+    const x = rPos.getX(i);
+    const y = rPos.getY(i);
+    const z = rPos.getZ(i);
+    const d = 1 + Math.sin(x * 3.4 + y * 2.1) * Math.cos(z * 2.8) * 0.24;
+    rPos.setXYZ(i, x * d, y * d * (y < 0 ? 0.65 : 1), z * d);
+  }
+  rockGeo.computeVertexNormals();
+
   const rocks = [];
   const ROCK_COUNT = 36;
   const ROCK_SPAN = 2880;

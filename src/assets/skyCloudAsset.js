@@ -1,39 +1,36 @@
 import * as THREE from 'three';
 
 /**
- * Multi-layered atmospheric cloud deck:
- * Blends sweeping high-altitude cirrus sheets with closer drifted cumulus banks
- * that react smoothly to sunlight tinting and camera movement.
+ * Lightweight high-altitude atmospheric parallax wisps drifting across the PolyHaven HDRI skybox
+ * without obscuring the photographic sky clouds.
  */
 export function createSkyCloudAsset(scene, cloudTexture) {
   const cloudMat = new THREE.MeshBasicMaterial({
     map: cloudTexture,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.14,
     depthWrite: false,
     fog: true,
     side: THREE.DoubleSide,
   });
 
   const clouds = [];
-  const DECK_COUNT = 44;
+  const DECK_COUNT = 22;
 
   for (let i = 0; i < DECK_COUNT; i++) {
-    const isHighDeck = i >= 26;
-    const width = isHighDeck ? 420 + Math.random() * 260 : 190 + Math.random() * 140;
-    const depth = isHighDeck ? 260 + Math.random() * 160 : 115 + Math.random() * 90;
+    const width = 260 + Math.random() * 200;
+    const depth = 150 + Math.random() * 110;
     const cloud = new THREE.Mesh(new THREE.PlaneGeometry(width, depth), cloudMat);
     cloud.rotation.x = -Math.PI / 2;
     cloud.rotation.z = (Math.random() - 0.5) * 0.6;
     cloud.position.set(
-      (Math.random() - 0.5) * (isHighDeck ? 2400 : 1350),
-      isHighDeck ? 260 + Math.random() * 110 : 125 + Math.random() * 65,
+      (Math.random() - 0.5) * 1800,
+      195 + Math.random() * 115,
       -Math.random() * 2400 + 220
     );
     cloud.userData = {
-      driftX: (Math.random() - 0.5) * (isHighDeck ? 1.8 : 3.2),
-      parallaxFactor: isHighDeck ? 0.14 : 0.28,
-      baseY: cloud.position.y,
+      driftX: (Math.random() - 0.5) * 2.2,
+      parallaxFactor: 0.16,
     };
     scene.add(cloud);
     clouds.push(cloud);

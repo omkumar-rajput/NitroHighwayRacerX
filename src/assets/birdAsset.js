@@ -1,95 +1,81 @@
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { getRoadFrame } from '../core/roadSpline.js';
 
+const birdLoader = new GLTFLoader();
+
 /**
- * Animated flocks of 3D birds with independently flapping wings soaring across
- * the highway valley sky (retreat during heavy rainstorm/midnight).
+ * Animated V-Formation Flocks using real MIT-licensed Three.js GLTF Animated Birds
+ * (`Stork.glb` and `Parrot.glb`) with morph-target wing flapping via `THREE.AnimationMixer`.
  */
 export function createBirdAsset(scene) {
-  const birdMat = new THREE.MeshStandardMaterial({
-    color: 0x1e293b,
-    roughness: 0.7,
-    side: THREE.DoubleSide,
-  });
-  const wingGeo = new THREE.BufferGeometry();
-  // Sleek swept gull/falcon wing triangle (hinged at x = 0)
-  const wingVerts = new Float32Array([
-    0, 0, 0.25,
-    0, 0, -0.25,
-    1.15, 0.08, -0.05,
-  ]);
-  wingGeo.setAttribute('position', new THREE.BufferAttribute(wingVerts, 3));
-  wingGeo.computeVertexNormals();
-
-  const bodyGeo = new THREE.ConeGeometry(0.11, 0.65, 6);
-  bodyGeo.rotateX(Math.PI / 2);
-
   const flocks = [];
-  const FLOCK_COUNT = 12;
+  const FLOCK_COUNT = 9;
+  const mixers = [];
 
   for (let f = 0; f < FLOCK_COUNT; f++) {
     const flockGroup = new THREE.Group();
-    const birds = [];
-    const birdCount = 6 + Math.floor(Math.random() * 5);
-
-    for (let b = 0; b < birdCount; b++) {
-      const bird = new THREE.Group();
-
-      const body = new THREE.Mesh(bodyGeo, birdMat);
-      bird.add(body);
-
-      const leftWingPivot = new THREE.Group();
-      const leftWing = new THREE.Mesh(wingGeo, birdMat);
-      leftWing.scale.x = -1;
-      leftWingPivot.add(leftWing);
-      bird.add(leftWingPivot);
-
-      const rightWingPivot = new THREE.Group();
-      const rightWing = new THREE.Mesh(wingGeo, birdMat);
-      rightWingPivot.add(rightWing);
-      bird.add(rightWingPivot);
-
-      // Loose V-formation offset
-      const row = Math.ceil(b / 2);
-      const side = b % 2 === 0 ? 1 : -1;
-      bird.position.set(
-        b === 0 ? 0 : side * row * (2.6 + Math.random() * 1.2),
-        (Math.random() - 0.5) * 2.0,
-        row * (2.2 + Math.random() * 1.0)
-      );
-      bird.scale.setScalar(1.35 + Math.random() * 0.65);
-
-      flockGroup.add(bird);
-      birds.push({
-        leftWingPivot,
-        rightWingPivot,
-        phase: Math.random() * Math.PI * 2,
-        flapSpeed: 7.5 + Math.random() * 3.5,
-      });
-    }
-
     const dirX = Math.random() < 0.5 ? 1 : -1;
-    const baseY = 14 + Math.random() * 26;
-    const offsetX = (Math.random() - 0.5) * 90;
-    flockGroup.position.set(offsetX, baseY, -120 - f * 220);
+    const baseY = 18 + Math.random() * 28;
+    const offsetX = (Math.random() - 0.5) * 85;
+    flockGroup.position.set(offsetX, baseY, -120 - f * 260);
     flockGroup.rotation.y = dirX > 0 ? -0.45 : 0.45;
     scene.add(flockGroup);
 
     flocks.push({
       group: flockGroup,
-      birds,
       offsetX,
       baseY,
       vx: dirX * (0.09 + Math.random() * 0.08),
       vz: 0.08 + Math.random() * 0.08,
       chirped: false,
+      isParrot: f % 2 === 1,
     });
   }
 
-  let timeAcc = 0;
+  function populateFlock(flock, gltf, scaleVal) {
+    const birdCount = 5 + Math.floor(Math.random() * 3);
+    const clip = gltf.animations && gltf.animations[0];
+
+    for (let b = 0; b < birdCount; b++) {
+      const bird = gltf.scene.clone(true);
+      bird.scale.setScalar(scaleVal * (0.85 + Math.random() * 0.35));
+      const row = Math.ceil(b / 2);
+      const side = b % 2 === 0 ? 1 : -1;
+      bird.position.set(
+        b === 0 ? 0 : side * row * (2.8 + Math.random() * 1.1),
+        (Math.random() - 0.5) * 1.8,
+        row * (2.4 + Math.random() * 0.9)
+      );
+      flock.group.add(bird);
+
+      if (clip) {
+        const mixer = new THREE.AnimationMixer(bird);
+        const action = mixer.clipAction(clip);
+        action.timeScale = 0.85 + Math.random() * 0.35;
+        action.time = Math.random() * clip.duration;
+        action.play();
+        mixers.push(mixer);
+      }
+    }
+  }
+
+  birdLoader.load('./assets/models/chars/Stork.glb', (gltf) => {
+    for (const fl of flocks) {
+      if (!fl.isParrot) populateFlock(fl, gltf, 0.022);
+    }
+  });
+
+  birdLoader.load('./assets/models/chars/Parrot.glb', (gltf) => {
+    for (const fl of flocks) {
+      if (fl.isParrot) populateFlock(fl, gltf, 0.024);
+    }
+  });
 
   function update(roadDistance, worldAdvance, dt, step, isDarkOrRain, playerLaneX, sound) {
-    timeAcc += dt;
+    for (const m of mixers) {
+      m.update(dt);
+    }
 
     for (const flock of flocks) {
       flock.group.visible = !isDarkOrRain;
@@ -105,15 +91,9 @@ export function createBirdAsset(scene) {
       flock.group.position.x = f.x + flock.offsetX;
       flock.group.position.y = f.y + flock.baseY;
 
-      for (const b of flock.birds) {
-        const flap = Math.sin(timeAcc * b.flapSpeed + b.phase) * 0.62;
-        b.leftWingPivot.rotation.z = -flap;
-        b.rightWingPivot.rotation.z = flap;
-      }
-
       if (!flock.chirped && flock.group.position.z > -35 && flock.group.position.z < 10) {
         flock.chirped = true;
-        if (Math.abs(flock.offsetX - playerLaneX) < 55) {
+        if (Math.abs(flock.offsetX - playerLaneX) < 55 && sound?.playBirdChirp) {
           const pan = Math.max(-1, Math.min(1, (flock.offsetX - playerLaneX) / 45));
           sound.playBirdChirp(pan);
         }
@@ -121,7 +101,7 @@ export function createBirdAsset(scene) {
 
       if (flock.group.position.z > 90) {
         flock.group.position.z = -2400 - Math.random() * 500;
-        flock.baseY = 16 + Math.random() * 34;
+        flock.baseY = 18 + Math.random() * 34;
         flock.chirped = false;
       }
     }

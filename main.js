@@ -1267,7 +1267,7 @@ function startRace({ multiplayer, seed, sprintKm, withCountdown }) {
 
   const f0 = getRoadFrame(0, 0);
   carGroup.position.set(f0.x + playerLaneX, f0.y, 0);
-  carGroup.rotation.set(f0.pitch, f0.yaw, -f0.bank);
+  carGroup.rotation.set(f0.pitch, f0.yaw, 0);
   camera.position.set(f0.x + playerLaneX, f0.y + 3.9, 10.8);
   camera.lookAt(f0.x + playerLaneX, f0.y + 1.2, -56);
 
@@ -1514,7 +1514,7 @@ function animate() {
     showcaseAngle += dt * 0.36;
     const f0 = getRoadFrame(0, 0);
     carGroup.position.set(f0.x + 0.35, f0.y, 0);
-    carGroup.rotation.set(f0.pitch, f0.yaw, -f0.bank);
+    carGroup.rotation.set(f0.pitch, f0.yaw, 0);
     roofGroup.visible = true;
     seatedDriverGroup.visible = false;
     carGroup.visible = true;
@@ -1586,13 +1586,13 @@ function animate() {
     }
 
     const f0 = getRoadFrame(roadDistance, 0);
-    carGroup.position.set(f0.x + playerLaneX, f0.y - playerLaneX * f0.bank, 0);
-    carGroup.rotation.set(f0.pitch, f0.yaw, -f0.bank);
+    carGroup.position.set(f0.x + playerLaneX, f0.y, 0);
+    carGroup.rotation.set(f0.pitch, f0.yaw, 0);
 
     for (const r of remoteRacers.values()) {
       const fr = getRoadFrame(roadDistance, 0);
-      r.carAsset.carGroup.position.set(fr.x + r.state.laneX, fr.y - r.state.laneX * fr.bank, 0);
-      r.carAsset.carGroup.rotation.set(fr.pitch, fr.yaw, -fr.bank);
+      r.carAsset.carGroup.position.set(fr.x + r.state.laneX, fr.y, 0);
+      r.carAsset.carGroup.rotation.set(fr.pitch, fr.yaw, 0);
     }
 
     camera.position.set(f0.x + playerLaneX, f0.y + 3.9, 10.8);
@@ -1897,8 +1897,17 @@ function animate() {
   }
   steeringWheelGroup.rotation.z = currentSteerAngle * 2.8;
 
-  // Road bounds & Grass Shoulder
-  playerLaneX = Math.max(-ROAD_CLAMP_X, Math.min(ROAD_CLAMP_X, playerLaneX));
+  // Road bounds, Guardrail Deflection & Shoulder Warning
+  if (Math.abs(playerLaneX) > ROAD_CLAMP_X) {
+    const wallSign = Math.sign(playerLaneX);
+    playerLaneX = wallSign * ROAD_CLAMP_X;
+    lateralVel = -wallSign * 0.14;
+    if (speed > 0.25) {
+      speed *= Math.pow(0.985, step);
+      const fw = getRoadFrame(roadDistance, 0);
+      spawnParticle(fw.x + playerLaneX + wallSign * 1.1, fw.y + 0.55, 0.2, 0xfbbf24, -wallSign * 0.14, 0.08, 0.12, 0.22, 0.9, true, 0.95);
+    }
+  }
   const onGrass = !airborne && Math.abs(playerLaneX) > GRASS_WARN_X;
   if (onGrass && invulnTimer <= 0) {
     grassTimer += dt;
@@ -1956,7 +1965,7 @@ function animate() {
 
   carGroup.position.set(
     f0.x + playerLaneX,
-    f0.y - playerLaneX * f0.bank + playerRelY,
+    f0.y + playerRelY,
     0
   );
 
@@ -1969,7 +1978,7 @@ function animate() {
 
   carGroup.rotation.y = f0.yaw + driftAngle;
   carGroup.rotation.x = airPitch;
-  carGroup.rotation.z = -f0.bank;
+  carGroup.rotation.z = 0;
 
   const targetSuspPitch = (nitroPressed || boostPadActive ? -0.035 : 0) + (brakePressed && !isDrifting ? 0.045 : 0);
   const targetSuspRoll = -steerInput * 0.08 - driftAngle * 0.16;
@@ -2005,8 +2014,8 @@ function animate() {
       continue;
     }
     const fs = getRoadFrame(roadDistance, s.z);
-    s.mesh.position.set(fs.x + s.laneX, fs.y + 0.03 - s.laneX * fs.bank, s.z);
-    s.mesh.rotation.set(fs.pitch, s.yaw, -fs.bank);
+    s.mesh.position.set(fs.x + s.laneX, fs.y + 0.03, s.z);
+    s.mesh.rotation.set(fs.pitch, s.yaw, 0);
   }
 
   // Advanced Multi-Stage 3D Afterburner Plasma Plumes & Warp Streaks
@@ -2087,18 +2096,21 @@ function animate() {
 
   const airLookDip = Math.min(9.5, playerRelY * 1.15);
 
+  const camOffsets = playerCar.getCameraOffsets();
   if (camCfg.mode === 'cockpit') {
     carGroup.updateMatrixWorld(true);
-    _cockpitCamPos.set(-0.49 + shakeX * 0.2, 1.44 + shakeY * 0.2, -0.04);
-    _cockpitCamLook.set(-0.49, 1.24 - airLookDip, -40);
+    const [cx, cy, cz] = camOffsets.cockpit;
+    _cockpitCamPos.set(cx + shakeX * 0.2, cy + shakeY * 0.2, cz);
+    _cockpitCamLook.set(cx, cy - 0.14 - airLookDip, -40);
     carGroup.localToWorld(_cockpitCamPos);
     carGroup.localToWorld(_cockpitCamLook);
     camera.position.copy(_cockpitCamPos);
     camera.lookAt(_cockpitCamLook);
   } else if (camCfg.mode === 'bonnet') {
     carGroup.updateMatrixWorld(true);
-    _cockpitCamPos.set(shakeX * 0.2, 1.28 + shakeY * 0.2, -1.94);
-    _cockpitCamLook.set(0, 1.02 - airLookDip, -44);
+    const [bx, by, bz] = camOffsets.bonnet;
+    _cockpitCamPos.set(bx + shakeX * 0.2, by + shakeY * 0.2, bz);
+    _cockpitCamLook.set(bx, by - 0.22 - airLookDip, -44);
     carGroup.localToWorld(_cockpitCamPos);
     carGroup.localToWorld(_cockpitCamLook);
     camera.position.copy(_cockpitCamPos);
@@ -2201,10 +2213,10 @@ function animate() {
       const ft = getRoadFrame(roadDistance, traffic.userData.z);
       traffic.position.set(
         ft.x + traffic.userData.laneX,
-        ft.y - traffic.userData.laneX * ft.bank,
+        ft.y,
         traffic.userData.z
       );
-      traffic.rotation.set(ft.pitch, ft.yaw - shiftingDir * 0.08, -ft.bank);
+      traffic.rotation.set(ft.pitch, ft.yaw - shiftingDir * 0.08, 0);
 
       const dx = traffic.userData.laneX - playerLaneX;
       const dz = traffic.userData.z;
@@ -2292,10 +2304,10 @@ function animate() {
         r.carAsset.updateNitroFX(r.state.nitro, false, dt, now * 0.001);
 
         const fr = getRoadFrame(roadDistance, rRelZ);
-        rCar.position.set(fr.x + r.state.laneX, fr.y - r.state.laneX * fr.bank + r.state.relY, rRelZ);
+        rCar.position.set(fr.x + r.state.laneX, fr.y + r.state.relY, rRelZ);
         rCar.rotation.y = fr.yaw + r.state.driftAngle;
         rCar.rotation.x = fr.pitch + r.state.airPitch;
-        rCar.rotation.z = -fr.bank;
+        rCar.rotation.z = 0;
         r.carAsset.tailLightMat.emissiveIntensity = r.state.braking ? 5.6 : 1.7;
 
         for (const w of r.carAsset.spinWheels) {

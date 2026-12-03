@@ -190,8 +190,9 @@ export function createRampAsset(scene) {
       map: tex,
       emissiveMap: tex,
       emissive: 0xffffff,
-      emissiveIntensity: 0.55,
-      roughness: 0.32,
+      emissiveIntensity: 0.24,
+      roughness: 0.42,
+      metalness: 0.22,
     });
     const deck = new THREE.Mesh(new THREE.PlaneGeometry(width * 0.96, slopeLen), deckMat);
     deck.rotation.order = 'YXZ';
@@ -199,10 +200,17 @@ export function createRampAsset(scene) {
     deck.position.set(0, height * 0.5 + 0.04, 0);
     group.add(deck);
 
+    // Structural steel girder ribs flanking the ramp sides
+    for (const rx of [-width * 0.48, width * 0.48]) {
+      const support = new THREE.Mesh(new THREE.BoxGeometry(0.18, height * 0.85, 0.35), steelMat);
+      support.position.set(rx, height * 0.42, -halfLen * 0.72);
+      group.add(support);
+    }
+
     const railMat = new THREE.MeshStandardMaterial({
       color: glowHex,
       emissive: glowHex,
-      emissiveIntensity: 2.4,
+      emissiveIntensity: 1.35,
     });
     for (const rx of [-width * 0.48, width * 0.48]) {
       const rail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, slopeLen), railMat);
@@ -512,8 +520,8 @@ export function createRampAsset(scene) {
       }
 
       const f = getRoadFrame(roadDistance, c.z);
-      c.mesh.position.set(f.x + c.laneX, f.y - c.laneX * f.bank, c.z);
-      c.mesh.rotation.set(f.pitch, f.yaw, -f.bank);
+      c.mesh.position.set(f.x + c.laneX, f.y, c.z);
+      c.mesh.rotation.set(f.pitch, f.yaw, 0);
 
       if (c.kind === 'hazard' && c.mesh.userData.beacons) {
         c.mesh.userData.beacons[0].visible = blinkOn;

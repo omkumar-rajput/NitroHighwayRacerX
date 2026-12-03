@@ -3,34 +3,130 @@ import { getRoadFrame } from '../core/roadSpline.js';
 import { ridgedTerrainHeight } from './terrainAsset.js';
 
 /**
+ * Generates a realistic 4-legged tapered high-voltage steel lattice transmission tower
+ * using merged BoxGeometry struts & cross-arms cleanly in a single InstancedMesh draw call.
+ */
+function buildLatticePylonGeometry() {
+  const parts = [];
+  const H = 28;
+  const baseSpread = 2.6;
+  const topSpread = 0.72;
+
+  const pushBox = (w, h, d, x, y, z, rx = 0, rz = 0) => {
+    const g = new THREE.BoxGeometry(w, h, d);
+    if (rx) g.rotateX(rx);
+    if (rz) g.rotateZ(rz);
+    g.translate(x, y, z);
+    parts.push(g);
+  };
+
+  // 4 slanted corner legs
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const dx = sx * (baseSpread - topSpread);
+      const dz = sz * (baseSpread - topSpread);
+      const len = Math.sqrt(H * H + dx * dx + dz * dz);
+      const rx = -sz * 0.068;
+      const rz = sx * 0.068;
+      pushBox(0.24, len, 0.24, sx * (baseSpread + topSpread) * 0.5, H * 0.5, sz * (baseSpread + topSpread) * 0.5, rx, rz);
+    }
+  }
+
+  // Horizontal structural ring girts & diagonal X-braces up the tower
+  for (let tier = 0; tier < 5; tier++) {
+    const t = (tier + 0.5) / 5;
+    const y = t * 23;
+    const sp = baseSpread + (topSpread - baseSpread) * t;
+    pushBox(sp * 2, 0.16, 0.16, 0, y, -sp);
+    pushBox(sp * 2, 0.16, 0.16, 0, y, sp);
+    pushBox(0.16, 0.16, sp * 2, -sp, y, 0);
+    pushBox(0.16, 0.16, sp * 2, sp, y, 0);
+  }
+
+  // Upper spire cone & twin cross-arm assemblies
+  pushBox(12.4, 0.26, 0.36, 0, 21.5, 0);
+  pushBox(9.6, 0.24, 0.32, 0, 25.4, 0);
+  pushBox(0.26, 4.2, 0.26, 0, 27.2, 0);
+
+  // Merge non-indexed geometries cleanly
+  let totalVerts = 0;
+  const nonIndexed = parts.map((p) => {
+    const ni = p.index ? p.toNonIndexed() : p;
+    totalVerts += ni.attributes.position.count;
+    return ni;
+  });
+
+  const pos = new Float32Array(totalVerts * 3);
+  const norm = new Float32Array(totalVerts * 3);
+  let offset = 0;
+  for (const g of nonIndexed) {
+    const pArr = g.attributes.position.array;
+    const nArr = g.attributes.normal.array;
+    pos.set(pArr, offset * 3);
+    norm.set(nArr, offset * 3);
+    offset += g.attributes.position.count;
+  }
+
+  const merged = new THREE.BufferGeometry();
+  merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+  return merged;
+}
+
+/**
+ * Sculpted multi-octave craggy granite boulder geometry replacing low-poly dodecahedrons.
+ */
+function buildCraggyBoulderGeometry() {
+  const geo = new THREE.IcosahedronGeometry(1.0, 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const strata = Math.sin(x * 3.1 + y * 2.4) * Math.cos(z * 2.9 - x * 1.7) * 0.24;
+    const chip = Math.sin(y * 7.2 + z * 5.8) * 0.1;
+    const flatten = y < 0 ? 0.72 : 1.0;
+    const r = 1.0 + strata + chip;
+    pos.setXYZ(i, x * r, y * r * flatten, z * r);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
  * Advanced AAA Valley & Mountain World Dressing:
- * - Instanced Mountain Village & Chalet Window Lights
- * - High-Voltage Steel Lattice Transmission Pylons along foothills
- * - Blinking Peak Radio/Aviation Beacon Towers
- * - Shimmering Alpine Cliff Waterfalls
- * - Roadside Weathered Granite Boulders & Scree
- * - Distant City Skyline Silhouettes & Window Shimmer
- * - Live Random Landslides & Rockslides
+ * - Pitched-roof Alpine Mountain Chalets & Warm Night Windows
+ * - Steel 4-Legged Lattice High-Voltage Transmission Towers
+ * - Peak Aviation Beacon Towers
+ * - Craggy Sculpted Granite Cliff Boulders & Scree
+ * - Frothy Cliff Waterfalls, Distant Skyline & Active Mountain Landslides
  */
 export function createMountainDecorAsset(scene, glowTexture) {
   const dummy = new THREE.Object3D();
 
-  // 1. Mountain Village & Chalet Window Lights (160 instanced chalets)
+  // 1. Pitched-Roof Mountain Chalets & Glowing Windows
   const VILLAGE_COUNT = 160;
-  const chaletGeo = new THREE.BoxGeometry(2.6, 1.6, 2.6);
+  const chaletGeo = new THREE.BoxGeometry(2.6, 1.5, 2.8);
   const chaletMat = new THREE.MeshStandardMaterial({
-    color: 0x334155,
+    color: 0x3f4752,
     emissive: 0xffb347,
-    emissiveIntensity: 0.1,
-    roughness: 0.65,
+    emissiveIntensity: 0.08,
+    roughness: 0.72,
   });
   const chaletInst = new THREE.InstancedMesh(chaletGeo, chaletMat, VILLAGE_COUNT);
+  chaletInst.castShadow = true;
   chaletInst.frustumCulled = false;
   scene.add(chaletInst);
 
-  const WINDOW_COUNT = 160;
+  const roofGeo = new THREE.ConeGeometry(2.3, 1.25, 4);
+  roofGeo.rotateY(Math.PI / 4);
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x452b1f, roughness: 0.85 });
+  const roofInst = new THREE.InstancedMesh(roofGeo, roofMat, VILLAGE_COUNT);
+  roofInst.frustumCulled = false;
+  scene.add(roofInst);
+
   const winMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
-  const winInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.72, 2.75), winMat, WINDOW_COUNT);
+  const winInst = new THREE.InstancedMesh(new THREE.BoxGeometry(1.5, 0.72, 2.9), winMat, VILLAGE_COUNT);
   winInst.frustumCulled = false;
   scene.add(winInst);
 
@@ -45,20 +141,20 @@ export function createMountainDecorAsset(scene, glowTexture) {
       distFromRoad,
       z,
       yaw: Math.random() * Math.PI,
-      scale: 0.9 + Math.random() * 1.1,
+      scale: 0.9 + Math.random() * 1.05,
     });
   }
 
-  // 2. High-Peak Radio Towers with Blinking Red Aviation Beacons (14 towers)
+  // 2. Peak Aviation Towers with Blinking Red Beacons
   const TOWER_COUNT = 14;
   const TOWER_SPAN = 2800;
-  const towerMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.75, roughness: 0.35 });
+  const towerMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.82, roughness: 0.34 });
   const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
   const towers = [];
   for (let i = 0; i < TOWER_COUNT; i++) {
     const sideSign = i % 2 === 0 ? -1 : 1;
     const tg = new THREE.Group();
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.75, 28, 8), towerMat);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.72, 28, 8), towerMat);
     mast.position.y = 14;
     tg.add(mast);
 
@@ -76,44 +172,39 @@ export function createMountainDecorAsset(scene, glowTexture) {
     towers.push(tg);
   }
 
-  // 3. High-Voltage Steel Transmission Lattice Pylons (20 towers + cross-arms)
-  const PYLON_COUNT = 20;
+  // 3. Detailed 4-Legged Steel Lattice Transmission Towers (18 towers)
+  const PYLON_COUNT = 18;
   const PYLON_SPAN = 3200;
+  const pylonGeo = buildLatticePylonGeometry();
   const pylonMat = new THREE.MeshStandardMaterial({
-    color: 0x52606d,
-    metalness: 0.82,
-    roughness: 0.34,
+    color: 0x5f6b7a,
+    metalness: 0.85,
+    roughness: 0.36,
   });
-  const pylonBodyGeo = new THREE.CylinderGeometry(0.7, 2.4, 26, 4);
-  const pylonArmGeo = new THREE.BoxGeometry(11.5, 0.45, 0.75);
-  const pylonBodyInst = new THREE.InstancedMesh(pylonBodyGeo, pylonMat, PYLON_COUNT);
-  const pylonArmInst = new THREE.InstancedMesh(pylonArmGeo, pylonMat, PYLON_COUNT);
-  pylonBodyInst.castShadow = true;
-  pylonBodyInst.frustumCulled = false;
-  pylonArmInst.frustumCulled = false;
-  scene.add(pylonBodyInst);
-  scene.add(pylonArmInst);
+  const pylonInst = new THREE.InstancedMesh(pylonGeo, pylonMat, PYLON_COUNT);
+  pylonInst.castShadow = true;
+  pylonInst.frustumCulled = false;
+  scene.add(pylonInst);
 
   const pylons = [];
   for (let i = 0; i < PYLON_COUNT; i++) {
     pylons.push({
       sideSign: i % 2 === 0 ? -1 : 1,
-      distFromRoad: 48 + (i % 3) * 14,
+      distFromRoad: 50 + (i % 3) * 16,
       z: 140 - i * (PYLON_SPAN / PYLON_COUNT),
     });
   }
 
-  // 4. Roadside Weathered Granite Boulders & Scree Clusters (110 rocks)
-  const ROCK_COUNT = 110;
+  // 4. Sculpted Craggy Granite Boulders & Cliff Outcrops (120 clusters)
+  const ROCK_COUNT = 120;
   const ROCK_SPAN = 2200;
-  const rockGeo = new THREE.DodecahedronGeometry(1.0, 1);
+  const craggyGeo = buildCraggyBoulderGeometry();
   const rockMat = new THREE.MeshStandardMaterial({
-    color: 0x67635c,
-    roughness: 0.94,
+    color: 0x5c5852,
+    roughness: 0.92,
     metalness: 0.04,
-    flatShading: true,
   });
-  const rockInst = new THREE.InstancedMesh(rockGeo, rockMat, ROCK_COUNT);
+  const rockInst = new THREE.InstancedMesh(craggyGeo, rockMat, ROCK_COUNT);
   rockInst.castShadow = true;
   rockInst.receiveShadow = true;
   rockInst.frustumCulled = false;
@@ -123,22 +214,22 @@ export function createMountainDecorAsset(scene, glowTexture) {
   for (let i = 0; i < ROCK_COUNT; i++) {
     rocks.push({
       sideSign: i % 2 === 0 ? -1 : 1,
-      distFromRoad: 4.2 + Math.random() * 24,
+      distFromRoad: 4.5 + Math.random() * 26,
       z: 200 - (i / ROCK_COUNT) * ROCK_SPAN,
-      sx: 0.85 + Math.random() * 2.2,
-      sy: 0.55 + Math.random() * 1.4,
-      sz: 0.85 + Math.random() * 2.0,
-      rx: Math.random() * Math.PI,
-      ry: Math.random() * Math.PI,
+      sx: 1.0 + Math.random() * 2.4,
+      sy: 0.65 + Math.random() * 1.5,
+      sz: 0.95 + Math.random() * 2.1,
+      rx: (Math.random() - 0.5) * 0.4,
+      ry: Math.random() * Math.PI * 2,
     });
   }
 
-  // 5. Distant Valley Skyline Silhouettes (42 far urban towers with subtle night glow)
+  // 5. Distant Valley Skyline Silhouettes (42 far urban towers)
   const SKYLINE_COUNT = 42;
   const SKYLINE_SPAN = 3400;
-  const skylineGeo = new THREE.BoxGeometry(10, 1, 10);
+  const skylineGeo = new THREE.BoxGeometry(11, 1, 11);
   const skylineMat = new THREE.MeshStandardMaterial({
-    color: 0x2b3442,
+    color: 0x262f3d,
     emissive: 0xffd180,
     emissiveIntensity: 0.04,
     roughness: 0.72,
@@ -152,26 +243,26 @@ export function createMountainDecorAsset(scene, glowTexture) {
   for (let i = 0; i < SKYLINE_COUNT; i++) {
     skylines.push({
       sideSign: i % 3 === 0 ? -1 : 1,
-      distFromRoad: 240 + Math.random() * 280,
+      distFromRoad: 245 + Math.random() * 285,
       z: 100 - (i / SKYLINE_COUNT) * SKYLINE_SPAN,
-      height: 18 + Math.random() * 58,
+      height: 18 + Math.random() * 62,
       width: 0.8 + Math.random() * 1.4,
     });
   }
 
-  // 6. Alpine Cliff Waterfalls (8 cascades)
+  // 6. Alpine Cliff Waterfalls
   const FALL_COUNT = 8;
   const FALL_SPAN = 2800;
   const fallMat = new THREE.MeshBasicMaterial({
-    color: 0xbae6fd,
+    color: 0xdbeafe,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.48,
     side: THREE.DoubleSide,
   });
   const waterfalls = [];
   for (let i = 0; i < FALL_COUNT; i++) {
     const sideSign = i % 2 === 0 ? 1 : -1;
-    const fall = new THREE.Mesh(new THREE.PlaneGeometry(7.5, 68), fallMat);
+    const fall = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 68), fallMat);
     fall.userData = {
       sideSign,
       distFromRoad: 72 + Math.random() * 45,
@@ -181,18 +272,16 @@ export function createMountainDecorAsset(scene, glowTexture) {
     waterfalls.push(fall);
   }
 
-  // 7. Random Active Landslides & Rockslides (tumbling mountain boulders + dust sprites)
+  // 7. Live Random Landslides & Rockslides
   const BOULDER_COUNT = 22;
-  const boulderGeo = new THREE.DodecahedronGeometry(1.0, 1);
   const boulderMat = new THREE.MeshStandardMaterial({
     color: 0x6b645c,
     roughness: 0.92,
-    flatShading: true,
   });
   const boulders = [];
 
   for (let i = 0; i < BOULDER_COUNT; i++) {
-    const mesh = new THREE.Mesh(boulderGeo, boulderMat);
+    const mesh = new THREE.Mesh(craggyGeo, boulderMat);
     const scale = 1.0 + Math.random() * 1.45;
     mesh.scale.set(scale * 1.15, scale * 0.9, scale);
     mesh.castShadow = true;
@@ -269,12 +358,13 @@ export function createMountainDecorAsset(scene, glowTexture) {
     const nightBoost = isNightLight ? 1.0 : 0.08;
     chaletMat.emissiveIntensity = isNightLight ? 0.65 : 0.04;
     skylineMat.emissiveIntensity = isNightLight ? 0.42 : 0.02;
+    roofMat.color.setHex(isSnow ? 0xdbeafe : 0x452b1f);
     winInst.visible = isNightLight;
     beaconMat.color.setHex(beaconBlink ? 0xff2222 : 0x550000);
     boulderMat.color.setHex(isSnow ? 0x94a3b8 : 0x6b645c);
-    rockMat.color.setHex(isSnow ? 0x94a3b8 : 0x67635c);
+    rockMat.color.setHex(isSnow ? 0x94a3b8 : 0x5c5852);
 
-    // 1. Update Village Chalets & Glowing Windows
+    // 1. Pitched-roof Chalets & Glowing Windows
     for (let i = 0; i < VILLAGE_COUNT; i++) {
       const v = villages[i];
       v.z += worldAdvance;
@@ -285,19 +375,24 @@ export function createMountainDecorAsset(scene, glowTexture) {
       const lx = v.sideSign * (19.4 + v.distFromRoad);
       const terrainH = ridgedTerrainHeight(v.distFromRoad, s, v.sideSign);
 
-      dummy.position.set(f.x + lx, f.y + terrainH + 0.6 * v.scale, v.z);
+      dummy.position.set(f.x + lx, f.y + terrainH + 0.55 * v.scale, v.z);
       dummy.rotation.set(0, v.yaw + f.yaw, 0);
       dummy.scale.setScalar(v.scale);
       dummy.updateMatrix();
       chaletInst.setMatrixAt(i, dummy.matrix);
 
+      dummy.position.set(f.x + lx, f.y + terrainH + 1.85 * v.scale, v.z);
+      dummy.updateMatrix();
+      roofInst.setMatrixAt(i, dummy.matrix);
+
       if (isNightLight) {
-        dummy.position.y += 0.25 * v.scale;
+        dummy.position.set(f.x + lx, f.y + terrainH + 0.72 * v.scale, v.z);
         dummy.updateMatrix();
         winInst.setMatrixAt(i, dummy.matrix);
       }
     }
     chaletInst.instanceMatrix.needsUpdate = true;
+    roofInst.instanceMatrix.needsUpdate = true;
     if (isNightLight) winInst.instanceMatrix.needsUpdate = true;
 
     // 2. Peak Aviation Towers
@@ -312,7 +407,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
       t.userData.strobe.visible = beaconBlink || nightBoost > 0.5;
     }
 
-    // 3. High-Voltage Pylons
+    // 3. 4-Legged Lattice Pylons
     for (let i = 0; i < PYLON_COUNT; i++) {
       const p = pylons[i];
       p.z += worldAdvance;
@@ -320,24 +415,15 @@ export function createMountainDecorAsset(scene, glowTexture) {
       const s = roadDistance - p.z;
       const f = getRoadFrame(roadDistance, p.z);
       const th = ridgedTerrainHeight(p.distFromRoad, s, p.sideSign);
-      const px = f.x + p.sideSign * (19.4 + p.distFromRoad);
-      const py = f.y + th - 1.0;
-
-      dummy.position.set(px, py + 12.5, p.z);
-      dummy.rotation.set(0, f.yaw + Math.PI * 0.25, 0);
+      dummy.position.set(f.x + p.sideSign * (19.4 + p.distFromRoad), f.y + th - 1.2, p.z);
+      dummy.rotation.set(0, f.yaw, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
-      pylonBodyInst.setMatrixAt(i, dummy.matrix);
-
-      dummy.position.set(px, py + 21.5, p.z);
-      dummy.rotation.set(0, f.yaw, 0);
-      dummy.updateMatrix();
-      pylonArmInst.setMatrixAt(i, dummy.matrix);
+      pylonInst.setMatrixAt(i, dummy.matrix);
     }
-    pylonBodyInst.instanceMatrix.needsUpdate = true;
-    pylonArmInst.instanceMatrix.needsUpdate = true;
+    pylonInst.instanceMatrix.needsUpdate = true;
 
-    // 4. Roadside Boulders
+    // 4. Sculpted Craggy Granite Boulders
     for (let i = 0; i < ROCK_COUNT; i++) {
       const r = rocks[i];
       r.z += worldAdvance;
@@ -345,7 +431,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
       const s = roadDistance - r.z;
       const f = getRoadFrame(roadDistance, r.z);
       const th = ridgedTerrainHeight(r.distFromRoad, s, r.sideSign);
-      dummy.position.set(f.x + r.sideSign * (19.5 + r.distFromRoad), f.y + th + r.sy * 0.35, r.z);
+      dummy.position.set(f.x + r.sideSign * (19.5 + r.distFromRoad), f.y + th + r.sy * 0.28, r.z);
       dummy.rotation.set(r.rx, r.ry, 0);
       dummy.scale.set(r.sx, r.sy, r.sz);
       dummy.updateMatrix();
@@ -353,7 +439,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
     }
     rockInst.instanceMatrix.needsUpdate = true;
 
-    // 5. Distant Valley Skyline Silhouettes
+    // 5. Distant Skyline Silhouettes
     for (let i = 0; i < SKYLINE_COUNT; i++) {
       const sk = skylines[i];
       sk.z += worldAdvance * 0.72;
@@ -370,7 +456,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
     skylineInst.instanceMatrix.needsUpdate = true;
 
     // 6. Waterfalls
-    fallMat.opacity = isSnow ? 0.35 : 0.52 + Math.sin(timeAcc * 4) * 0.08;
+    fallMat.opacity = isSnow ? 0.35 : 0.48 + Math.sin(timeAcc * 4) * 0.08;
     for (const wf of waterfalls) {
       wf.userData.z += worldAdvance;
       if (wf.userData.z > 280) wf.userData.z -= FALL_SPAN;
@@ -408,8 +494,8 @@ export function createMountainDecorAsset(scene, glowTexture) {
       const s = roadDistance - b.z;
       const f = getRoadFrame(roadDistance, b.z);
 
-      if (b.distFromRoad > 1.8) {
-        b.distFromRoad = Math.max(1.8, b.distFromRoad - b.velIn * dt);
+      if (b.distFromRoad > 2.2) {
+        b.distFromRoad = Math.max(2.2, b.distFromRoad - b.velIn * dt);
         b.velDown += 24 * dt;
         b.yOffset -= b.velDown * dt;
         if (b.yOffset < 0) {
@@ -429,7 +515,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
       b.mesh.position.set(bx, by, b.z);
 
       if (b.dust) {
-        const dustAlpha = b.distFromRoad > 2.0 ? 0.45 : Math.max(0, 0.45 - b.settledTimer * 0.28);
+        const dustAlpha = b.distFromRoad > 2.4 ? 0.45 : Math.max(0, 0.45 - b.settledTimer * 0.28);
         b.dust.position.set(bx, by + 1.8, b.z);
         const dScale = 5.5 + (65 - b.distFromRoad) * 0.08;
         b.dust.scale.set(dScale, dScale, 1);

@@ -239,6 +239,59 @@ export function createAsphaltPBR(anisotropy = 16) {
 
   const normalMap = buildNormalFromHeight(heights, size, 0.72, 1, repeatY, anisotropy);
 
+  // Overlay real 1K PolyHaven Photogrammetry Asphalt (preserve yellow shoulder & wheel wear overlays)
+  const overlayImg = (url, targetCanvas, onComposite) => {
+    const im = new Image();
+    im.src = url;
+    im.onload = () => {
+      onComposite(im);
+    };
+  };
+
+  overlayImg('./assets/pbr/asphalt_diff.jpg', albedoCanvas, (im) => {
+    actx.save();
+    actx.globalAlpha = 0.85;
+    actx.drawImage(im, 0, 0, size, size);
+    actx.globalAlpha = 0.36;
+    actx.fillStyle = '#08090c';
+    actx.fillRect(0, 0, size, size);
+    actx.restore();
+    // Re-draw crisp wheel tracks, shoulders & yellow shoulder lines on top
+    for (const cx of laneCenters) {
+      for (const off of [-38, 38]) {
+        const gx = cx + off;
+        const g = actx.createLinearGradient(gx - 34, 0, gx + 34, 0);
+        g.addColorStop(0, 'rgba(6,8,12,0)');
+        g.addColorStop(0.5, 'rgba(6,8,12,0.42)');
+        g.addColorStop(1, 'rgba(6,8,12,0)');
+        actx.fillStyle = g;
+        actx.fillRect(gx - 34, 0, 68, size);
+      }
+    }
+    actx.fillStyle = '#25282e';
+    actx.fillRect(0, 0, 44, size);
+    actx.fillRect(size - 44, 0, 44, size);
+    actx.fillStyle = '#eab308';
+    actx.fillRect(48, 0, 10, size);
+    actx.fillRect(size - 58, 0, 10, size);
+    map.needsUpdate = true;
+  });
+
+  overlayImg('./assets/pbr/asphalt_nor.jpg', null, (im) => {
+    const nc = normalMap.image;
+    const nctx = nc.getContext('2d');
+    nctx.drawImage(im, 0, 0, size, size);
+    normalMap.needsUpdate = true;
+  });
+
+  overlayImg('./assets/pbr/asphalt_rough.jpg', roughCanvas, (im) => {
+    rctx.save();
+    rctx.globalAlpha = 0.72;
+    rctx.drawImage(im, 0, 0, size, size);
+    rctx.restore();
+    roughnessMap.needsUpdate = true;
+  });
+
   return { map, normalMap, roughnessMap, wetRoughnessMap, aoMap };
 }
 
@@ -285,31 +338,71 @@ export function createTerrainPBR(anisotropy = 16) {
   map.colorSpace = THREE.SRGBColorSpace;
 
   const normalMap = buildNormalFromHeight(heights, size, 3.1, repeat, repeat, anisotropy);
+
+  // Blend real PolyHaven 1K Forest Ground & Stratified Cliff Rock Photogrammetry onto Terrain
+  const grassIm = new Image();
+  grassIm.src = './assets/pbr/grass_diff.jpg';
+  grassIm.onload = () => {
+    ctx.save();
+    ctx.globalAlpha = 0.65;
+    ctx.drawImage(grassIm, 0, 0, size, size);
+    const rockIm = new Image();
+    rockIm.src = './assets/pbr/rock_diff.jpg';
+    rockIm.onload = () => {
+      ctx.globalAlpha = 0.42;
+      ctx.drawImage(rockIm, 0, 0, size, size);
+      // Light neutral uplift so vertex biome colors keep clean tonal fidelity
+      ctx.globalAlpha = 0.28;
+      ctx.fillStyle = '#d4d8dc';
+      ctx.fillRect(0, 0, size, size);
+      ctx.restore();
+      map.needsUpdate = true;
+    };
+  };
+
+  const norIm = new Image();
+  norIm.src = './assets/pbr/rock_nor.jpg';
+  norIm.onload = () => {
+    const nctx = normalMap.image.getContext('2d');
+    nctx.drawImage(norIm, 0, 0, size, size);
+    normalMap.needsUpdate = true;
+  };
+
   return { map, normalMap };
 }
 
 /**
- * High-Detail Organic Foliage / Pine-Bough Cluster Sprite Sheet (Alpha Cutout).
+ * High-Detail 512x512 Botanical Leaf & Needle Cluster Sprite Sheet (Alpha Cutout).
  */
 export function createFoliageClusterTexture() {
-  const size = 256;
+  const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, size, size);
 
-  for (let i = 0; i < 65; i++) {
+  for (let i = 0; i < 190; i++) {
     const ang = hash2d(i, 1) * Math.PI * 2;
-    const rad = hash2d(i, 2) * 84;
-    const cx = 128 + Math.cos(ang) * rad;
-    const cy = 128 + Math.sin(ang) * rad;
-    const r = 16 + hash2d(i, 3) * 24;
-    const shade = 140 + Math.floor(hash2d(i, 4) * 95);
-    ctx.fillStyle = `rgba(${Math.floor(shade * 0.85)}, ${shade}, ${Math.floor(shade * 0.72)}, 0.96)`;
+    const rad = Math.pow(hash2d(i, 2), 0.72) * 195;
+    const cx = 256 + Math.cos(ang) * rad;
+    const cy = 256 + Math.sin(ang) * rad;
+    const len = 18 + hash2d(i, 3) * 30;
+    const wid = len * (0.28 + hash2d(i, 5) * 0.24);
+    const depth = 1 - rad / 210;
+    const l = Math.floor(110 + depth * 95 + hash2d(i, 4) * 40);
+    ctx.fillStyle = `rgba(${Math.floor(l * 0.78)}, ${Math.min(255, l)}, ${Math.floor(l * 0.64)}, 0.96)`;
     ctx.beginPath();
-    ctx.ellipse(cx, cy, r * 1.15, r * 0.72, ang, 0, Math.PI * 2);
+    ctx.ellipse(cx, cy, len, wid, ang + (hash2d(i, 6) - 0.5) * 0.6, 0, Math.PI * 2);
     ctx.fill();
+
+    // Subtle crisp leaf highlight vein
+    ctx.strokeStyle = `rgba(${Math.min(255, l + 28)}, ${Math.min(255, l + 40)}, ${Math.floor(l * 0.72)}, 0.45)`;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - Math.cos(ang) * len * 0.7, cy - Math.sin(ang) * len * 0.7);
+    ctx.lineTo(cx + Math.cos(ang) * len * 0.7, cy + Math.sin(ang) * len * 0.7);
+    ctx.stroke();
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -434,6 +527,20 @@ export function createBarkPBR(anisotropy = 8) {
   map.colorSpace = THREE.SRGBColorSpace;
 
   const normalMap = buildNormalFromHeight(heights, size, 2.4, 2, 3, anisotropy);
+
+  const bIm = new Image();
+  bIm.src = './assets/pbr/bark_diff.jpg';
+  bIm.onload = () => {
+    ctx.drawImage(bIm, 0, 0, size, size);
+    map.needsUpdate = true;
+  };
+  const bnIm = new Image();
+  bnIm.src = './assets/pbr/bark_nor.jpg';
+  bnIm.onload = () => {
+    normalMap.image.getContext('2d').drawImage(bnIm, 0, 0, size, size);
+    normalMap.needsUpdate = true;
+  };
+
   return { map, normalMap };
 }
 

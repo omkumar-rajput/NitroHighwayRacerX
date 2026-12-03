@@ -35,17 +35,19 @@ body {
   position: absolute;
   top: 18px;
   left: 18px;
-  color: #fff;
-  font-size: 17px;
-  font-weight: 600;
+  color: #f8fafc;
+  font-size: 14.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   z-index: 100;
-  background: rgba(10, 14, 22, 0.65);
-  backdrop-filter: blur(10px);
+  background: linear-gradient(155deg, rgba(11, 16, 28, 0.82), rgba(7, 10, 18, 0.72));
+  backdrop-filter: blur(16px);
   padding: 13px 16px;
-  border-radius: 14px;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.85);
-  min-width: 245px;
+  border-radius: 16px;
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+  min-width: 262px;
 }
 
 #hud > div {
@@ -64,23 +66,26 @@ body {
 }
 
 #nitroContainer .label {
-  font-size: 11.5px;
-  letter-spacing: 1.2px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
   color: #38bdf8;
 }
 
 #nitroTrack {
   flex: 1;
-  height: 10px;
-  background: rgba(255, 255, 255, 0.15);
+  height: 9px;
+  background: rgba(255, 255, 255, 0.12);
   border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
   overflow: hidden;
 }
 
 #nitroBar {
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, #0ea5e9, #38bdf8, #f97316);
+  background: linear-gradient(90deg, #0ea5e9, #38bdf8, #fb923c);
+  box-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
   border-radius: 999px;
   transition: width 0.06s linear;
 }
@@ -94,11 +99,20 @@ body {
 
 .badge {
   font-size: 10.5px;
-  padding: 4px 8px;
+  font-weight: 700;
+  padding: 4px 9px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  letter-spacing: 0.3px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
+  letter-spacing: 0.4px;
+}
+
+.badge:hover {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(56, 189, 248, 0.55);
+  transform: translateY(-1px);
 }
 
 /* TOP-RIGHT MINIMAP & LAPS */
@@ -267,41 +281,45 @@ body {
 /* SPEEDOMETER */
 #speedometer {
   position: absolute;
-  bottom: 24px;
-  right: 24px;
-  width: 196px;
-  height: 196px;
+  bottom: 22px;
+  right: 22px;
+  width: 202px;
+  height: 202px;
   z-index: 100;
 }
 
 #dial {
   position: relative;
-  width: 196px;
-  height: 196px;
+  width: 202px;
+  height: 202px;
   border-radius: 50%;
-  background: radial-gradient(circle at center, #1b2230 0%, #090c12 85%);
-  border: 5px solid rgba(255, 255, 255, 0.85);
-  box-shadow: 0 0 28px rgba(0, 0, 0, 0.75), inset 0 0 20px rgba(56, 189, 248, 0.25);
+  background:
+    radial-gradient(circle at center, rgba(14, 19, 32, 0.94) 58%, rgba(6, 9, 17, 0.96) 100%),
+    conic-gradient(from 215deg, rgba(56, 189, 248, 0.85) 0deg, rgba(249, 115, 22, 0.88) 180deg, rgba(239, 68, 68, 0.95) 260deg, rgba(255, 255, 255, 0.12) 260deg);
+  border: 3px solid rgba(255, 255, 255, 0.78);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.75), inset 0 0 26px rgba(56, 189, 248, 0.25);
+  font-variant-numeric: tabular-nums;
 }
 
 #needle {
   position: absolute;
-  width: 5px;
-  height: 74px;
-  background: linear-gradient(to top, #ef4444, #fb923c);
+  width: 4.5px;
+  height: 76px;
+  background: linear-gradient(to top, #ef4444, #fb923c, #fef08a);
   left: 50%;
   bottom: 50%;
   border-radius: 4px;
   transform-origin: bottom center;
   transform: translateX(-50%) rotate(-120deg);
-  box-shadow: 0 0 10px rgba(239, 68, 68, 0.85);
+  box-shadow: 0 0 14px rgba(249, 115, 22, 0.9);
 }
 
 #center {
   position: absolute;
   width: 16px;
   height: 16px;
-  background: #fff;
+  background: #f8fafc;
+  border: 2px solid #0f172a;
   border-radius: 50%;
   left: 50%;
   top: 50%;
@@ -310,16 +328,16 @@ body {
 
 #gearBadge {
   position: absolute;
-  top: 30px;
+  top: 28px;
   left: 50%;
   transform: translateX(-50%);
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 900;
   color: #38bdf8;
-  background: rgba(56, 189, 248, 0.15);
-  border: 1px solid rgba(56, 189, 248, 0.4);
-  padding: 2px 9px;
-  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  padding: 2px 10px;
+  border-radius: 7px;
 }
 
 #speedValue {
@@ -327,21 +345,21 @@ body {
   width: 100%;
   text-align: center;
   bottom: 22px;
-  font-size: 26px;
-  font-weight: 800;
+  font-size: 28px;
+  font-weight: 900;
   color: #fff;
-  text-shadow: 0 0 8px rgba(56, 189, 248, 0.6);
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.75);
 }
 
 #carMiniLabel {
   position: absolute;
   width: 100%;
   text-align: center;
-  top: 55px;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.9px;
-  color: rgba(255, 255, 255, 0.58);
+  top: 56px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: rgba(255, 255, 255, 0.65);
   text-transform: uppercase;
 }
 
@@ -350,13 +368,14 @@ body {
   position: absolute;
   bottom: 16px;
   left: 18px;
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 12px;
-  background: rgba(10, 14, 22, 0.6);
-  backdrop-filter: blur(8px);
-  padding: 7px 13px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(248, 250, 252, 0.9);
+  font-size: 11.5px;
+  background: linear-gradient(90deg, rgba(10, 14, 24, 0.8), rgba(15, 23, 42, 0.68));
+  backdrop-filter: blur(12px);
+  padding: 8px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
   z-index: 100;
 }
 
@@ -438,12 +457,12 @@ body {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  background: rgba(9, 13, 24, 0.78);
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 14px;
-  padding: 9px 14px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  background: linear-gradient(90deg, rgba(10, 14, 26, 0.86), rgba(15, 23, 42, 0.78), rgba(10, 14, 26, 0.86));
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(56, 189, 248, 0.24);
+  border-radius: 16px;
+  padding: 9px 15px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .lobby-kicker {
@@ -519,13 +538,13 @@ body {
   position: absolute;
   top: 84px;
   bottom: 16px;
-  background: rgba(9, 13, 24, 0.82);
-  backdrop-filter: blur(15px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  border-radius: 16px;
+  background: linear-gradient(165deg, rgba(10, 14, 26, 0.84), rgba(6, 9, 17, 0.78));
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 18px;
   padding: 13px 14px;
   overflow-y: auto;
-  box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.1);
 }
 
 #leftDock {

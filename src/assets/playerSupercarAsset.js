@@ -8,6 +8,15 @@ dracoLoader.setDecoderPath('./assets/draco/');
 const gltfLoader = new GLTFLoader();
 gltfLoader.setDRACOLoader(dracoLoader);
 
+const modelCache = new Map();
+function loadModelProto(url) {
+  if (!modelCache.has(url)) {
+    const p = gltfLoader.loadAsync(url).then((gltf) => gltf.scene);
+    modelCache.set(url, p);
+  }
+  return modelCache.get(url);
+}
+
 let cachedAoTexture = null;
 function getContactAoTexture() {
   if (!cachedAoTexture) {
@@ -28,7 +37,7 @@ function getContactAoTexture() {
         data[i] = 0;
         data[i + 1] = 0;
         data[i + 2] = 0;
-        data[i + 3] = Math.round(Math.max(0, 255 - lum) * 0.92);
+        data[i + 3] = Math.round(Math.max(0, 255 - lum) * 0.94);
       }
       ctx.putImageData(id, 0, 0);
       cachedAoTexture.needsUpdate = true;
@@ -37,255 +46,140 @@ function getContactAoTexture() {
   return cachedAoTexture;
 }
 
-let cachedFerrariPromise = null;
-function loadFerrariPrototype() {
-  if (!cachedFerrariPromise) {
-    cachedFerrariPromise = new Promise((resolve, reject) => {
-      gltfLoader.load(
-        './assets/models/ferrari.glb',
-        (gltf) => resolve(gltf.scene),
-        undefined,
-        (err) => {
-          console.warn('Ferrari GLB load warning, using fallback chassis:', err);
-          reject(err);
-        }
-      );
-    });
-  }
-  return cachedFerrariPromise;
-}
+/**
+ * Per-car real-world GLB normalization specs derived from Three.js world bounds inspection.
+ */
+const CAR_MODEL_SPECS = {
+  'apex-rs': {
+    // Porsche 911 GT3: native front +Z, native width ~3.36
+    url: './assets/models/cars/porsche_911.glb',
+    rotY: Math.PI,
+    targetWidth: 2.66,
+    aoSize: [3.6, 7.6],
+    exhausts: [[-0.24, 0.42, 3.05], [0.24, 0.42, 3.05]],
+    cockpitCam: [-0.42, 1.38, -0.58],
+    bonnetCam: [0, 1.32, -1.35],
+    paintMatches: ['paint', 'coat'],
+    glassMatches: ['window', 'glass'],
+    tailMatches: ['brake', 'tail', 'rearlight'],
+    headMatches: ['lights'],
+    rimMatches: ['silver', 'rim'],
+  },
+  'viper-gtr': {
+    // 1970 Chevrolet Chevelle SS 454: native front +Z, native width ~0.019
+    url: './assets/models/cars/chevelle_ss.glb',
+    rotY: Math.PI,
+    targetWidth: 2.68,
+    aoSize: [3.7, 7.8],
+    exhausts: [[-0.86, 0.36, 3.15], [0.86, 0.36, 3.15]],
+    cockpitCam: [-0.45, 1.42, -0.62],
+    bonnetCam: [0, 1.34, -1.38],
+    paintMatches: ['carpaint', 'paint'],
+    glassMatches: ['window', 'int_glass', 'glass'],
+    tailMatches: ['tail', 'brake'],
+    headMatches: ['head', 'light'],
+    rimMatches: ['ext_metal', 'chrome', 'rim'],
+  },
+  'solaris-v10': {
+    // Ferrari 458 Italia: native front -Z, native width ~2.26
+    url: './assets/models/ferrari.glb',
+    rotY: 0,
+    targetWidth: 2.66,
+    aoSize: [3.7, 7.5],
+    exhausts: [[-0.14, 0.54, 2.9], [0.14, 0.54, 2.9]],
+    cockpitCam: [-0.46, 1.36, -0.05],
+    bonnetCam: [0, 1.24, -1.78],
+    isFerrari: true,
+    paintMatches: ['body_color'],
+    glassMatches: ['glass_gray'],
+    tailMatches: ['taillight_glass'],
+    headMatches: ['projector_glass'],
+    rimMatches: ['metal_chrome', 'metal_gray'],
+  },
+  'nitro-xgt': {
+    // Lamborghini Aventador: native front -X -> rotY = -PI/2 aligns -X onto -Z
+    url: './assets/models/cars/lamborghini_aventador.glb',
+    rotY: -Math.PI / 2,
+    targetWidth: 2.74,
+    aoSize: [3.8, 7.8],
+    exhausts: [[-0.22, 0.56, 3.0], [0.22, 0.56, 3.0]],
+    cockpitCam: [-0.46, 1.3, -0.65],
+    bonnetCam: [0, 1.24, -1.42],
+    paintMatches: ['mt_body'],
+    glassMatches: ['mt_glass_translucent', 'mt_windscreens'],
+    tailMatches: ['mt_turnlights'],
+    headMatches: ['mt_light_emissive'],
+    rimMatches: ['mt_chrome', 'mt_metal_brushed'],
+  },
+  'hyperion-450': {
+    // McLaren P1 GTR: native front +Z
+    url: './assets/models/cars/mclaren_p1_gtr.glb',
+    rotY: Math.PI,
+    targetWidth: 2.74,
+    aoSize: [3.85, 7.8],
+    exhausts: [[-0.18, 0.62, 2.95], [0.18, 0.62, 2.95]],
+    cockpitCam: [-0.4, 1.34, -0.62],
+    bonnetCam: [0, 1.26, -1.45],
+    paintMatches: ['main_body', 'body'],
+    glassMatches: ['headlight_glass', 'windshield', 'glass'],
+    tailMatches: ['brake'],
+    headMatches: ['headlight_light'],
+    rimMatches: ['rims', 'disk'],
+  },
+};
 
-function createBespokeKitGeometry(paintMat, carbonMat, accentMat, glassMat) {
-  const variantGroups = {};
-
-  // 1. APEX STREET RS — JDM Widebody Splitter, Canards, Roof Scoop & Ducktail
-  {
-    const g = new THREE.Group();
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.06, 0.44), carbonMat);
-    lip.position.set(0, 0.22, -3.14);
-    g.add(lip);
-
-    for (const sx of [-1, 1]) {
-      const canard = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.42), accentMat);
-      canard.position.set(sx * 1.32, 0.34, -2.92);
-      canard.rotation.z = sx * 0.28;
-      g.add(canard);
-
-      const skirt = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 2.55), carbonMat);
-      skirt.position.set(sx * 1.36, 0.22, 0.22);
-      g.add(skirt);
-    }
-
-    const ducktail = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.26, 0.38), carbonMat);
-    ducktail.position.set(0, 1.34, 2.84);
-    ducktail.rotation.x = 0.48;
-    ducktail.castShadow = true;
-    g.add(ducktail);
-
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(2.16, 0.04, 0.08), accentMat);
-    trim.position.set(0, 1.45, 2.98);
-    g.add(trim);
-
-    variantGroups['apex-rs'] = g;
-  }
-
-  // 2. VIPER GT-R — GT3 Racing Diveplanes, Twin Stripes & Forged Endurance Wing
-  {
-    const g = new THREE.Group();
-    const wing = new THREE.Mesh(new THREE.BoxGeometry(2.74, 0.07, 0.56), carbonMat);
-    wing.position.set(0, 1.66, 2.86);
-    wing.rotation.x = 0.08;
-    wing.castShadow = true;
-    g.add(wing);
-
-    for (const sx of [-1, 1]) {
-      const strut = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.52, 0.26), carbonMat);
-      strut.position.set(sx * 0.68, 1.38, 2.74);
-      g.add(strut);
-
-      const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.36, 0.68), accentMat);
-      endplate.position.set(sx * 1.37, 1.66, 2.86);
-      g.add(endplate);
-
-      const splitterBlade = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.14, 0.44), accentMat);
-      splitterBlade.position.set(sx * 1.24, 0.36, -2.96);
-      g.add(splitterBlade);
-    }
-
-    const splitter = new THREE.Mesh(new THREE.BoxGeometry(2.64, 0.06, 0.5), carbonMat);
-    splitter.position.set(0, 0.22, -3.14);
-    g.add(splitter);
-
-    variantGroups['viper-gtr'] = g;
-  }
-
-  // 3. SOLARIS V10 — Italian Corsa Aero Fins, Louvers & Titanium Deck Spoiler
-  {
-    const g = new THREE.Group();
-    const louverBase = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.04, 1.05), carbonMat);
-    louverBase.position.set(0, 1.36, 1.56);
-    g.add(louverBase);
-
-    for (let i = 0; i < 4; i++) {
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.045, 0.14), paintMat);
-      slat.position.set(0, 1.39 - i * 0.028, 1.22 + i * 0.24);
-      slat.rotation.x = -0.22;
-      g.add(slat);
-    }
-
-    const lip = new THREE.Mesh(new THREE.BoxGeometry(2.22, 0.12, 0.34), carbonMat);
-    lip.position.set(0, 1.33, 2.86);
-    lip.rotation.x = 0.32;
-    g.add(lip);
-
-    const diffuser = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.08, 0.24), carbonMat);
-    diffuser.position.set(0, 0.22, 2.76);
-    g.add(diffuser);
-
-    variantGroups['solaris-v10'] = g;
-  }
-
-  // 4. NITRO X-GT — Twin-Turbo Carbon Front Aero, Twin Roof Scoops & Swan-Neck Wing
-  {
-    const g = new THREE.Group();
-    const splitter = new THREE.Mesh(new THREE.BoxGeometry(2.7, 0.06, 0.56), carbonMat);
-    splitter.position.set(0, 0.21, -3.16);
-    g.add(splitter);
-
-    const splitterEdge = new THREE.Mesh(new THREE.BoxGeometry(2.72, 0.03, 0.1), accentMat);
-    splitterEdge.position.set(0, 0.21, -3.41);
-    g.add(splitterEdge);
-
-    const wingMain = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.065, 0.54), carbonMat);
-    wingMain.position.set(0, 1.68, 2.84);
-    wingMain.rotation.x = 0.08;
-    wingMain.castShadow = true;
-    g.add(wingMain);
-
-    for (const sx of [-1, 1]) {
-      const swan = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.5, 0.32), carbonMat);
-      swan.position.set(sx * 0.66, 1.44, 2.66);
-      swan.rotation.x = -0.35;
-      g.add(swan);
-
-      const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.34, 0.66), accentMat);
-      endplate.position.set(sx * 1.34, 1.66, 2.84);
-      g.add(endplate);
-    }
-
-    variantGroups['nitro-xgt'] = g;
-  }
-
-  // 5. HYPERION X-450 — LMP Le Mans Dorsal Fin + Biplane Active DRS Wing (450 km/h)
-  {
-    const g = new THREE.Group();
-    const dorsalFin = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.44, 1.68), paintMat);
-    dorsalFin.position.set(0, 1.72, 1.56);
-    dorsalFin.rotation.x = -0.14;
-    dorsalFin.castShadow = true;
-    g.add(dorsalFin);
-
-    const finGlow = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.05, 1.52), accentMat);
-    finGlow.position.set(0, 1.88, 1.56);
-    finGlow.rotation.x = -0.14;
-    g.add(finGlow);
-
-    const upperWing = new THREE.Mesh(new THREE.BoxGeometry(2.84, 0.06, 0.54), carbonMat);
-    upperWing.position.set(0, 1.82, 2.84);
-    upperWing.rotation.x = 0.1;
-    upperWing.castShadow = true;
-    g.add(upperWing);
-
-    const drsFlap = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.04, 0.24), accentMat);
-    drsFlap.position.set(0, 1.94, 3.02);
-    drsFlap.rotation.x = 0.24;
-    g.add(drsFlap);
-
-    const splitter = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.06, 0.64), carbonMat);
-    splitter.position.set(0, 0.2, -3.22);
-    g.add(splitter);
-
-    const frontLaser = new THREE.Mesh(new THREE.BoxGeometry(2.82, 0.03, 0.08), accentMat);
-    frontLaser.position.set(0, 0.21, -3.52);
-    g.add(frontLaser);
-
-    for (const sx of [-1, 1]) {
-      const tower = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.68, 0.34), carbonMat);
-      tower.position.set(sx * 0.72, 1.48, 2.74);
-      g.add(tower);
-
-      const endplate = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.52, 0.78), carbonMat);
-      endplate.position.set(sx * 1.42, 1.78, 2.86);
-      g.add(endplate);
-    }
-
-    variantGroups['hyperion-450'] = g;
-  }
-
-  return variantGroups;
+function matchesAny(str, list) {
+  if (!str || !list) return false;
+  const s = str.toLowerCase();
+  return list.some((k) => s.includes(k));
 }
 
 /**
- * AAA Photorealistic Player & Rival Supercar System:
- * Uses local MIT-licensed Ferrari 458 GLTF + Draco + Baked Contact AO Shadow,
- * wrapped seamlessly with bespoke car bodykits for all 5 selectable machines,
- * spinning alloys, rotating steering wheel, PBR clearcoat paint, afterburners & headlights.
+ * Multi-Model GLTF Supercar Fleet Loader & Grounding Engine:
+ * Loads all 5 genuine real-world famous car GLBs (`Porsche 911 GT3`, `Chevelle SS 454`,
+ * `Ferrari 458 Italia`, `Lamborghini Aventador`, `McLaren P1 GTR`), normalizes scale/yaw,
+ * mathematically grounds tires to exact `y = 0.000`, binds live HDR reflections & Contact AO.
  */
 export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carConfig = null, isRival = false) {
   const carGroup = new THREE.Group();
   const bodySuspGroup = new THREE.Group();
   carGroup.add(bodySuspGroup);
 
-  // Baked Ground Contact AO Shadow directly underneath chassis
+  // Baked Ground Contact AO Shadow directly at y = 0.025 underneath chassis
   const aoMat = new THREE.MeshBasicMaterial({
     map: getContactAoTexture(),
     transparent: true,
-    opacity: 0.92,
+    opacity: 0.94,
     depthWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: -2,
   });
-  const aoPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.85, 7.6), aoMat);
+  const aoPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 7.6), aoMat);
   aoPlane.rotation.x = -Math.PI / 2;
-  aoPlane.position.set(0, 0.03, 0.22);
+  aoPlane.position.set(0, 0.025, 0);
   carGroup.add(aoPlane);
 
   const paintMat = new THREE.MeshPhysicalMaterial({
     color: carConfig ? carConfig.paintHex : 0xb91c1c,
-    metalness: 0.75,
-    roughness: 0.15,
+    metalness: 0.78,
+    roughness: 0.14,
     clearcoat: 1.0,
     clearcoatRoughness: 0.04,
     envMap,
-    envMapIntensity: 1.45,
-  });
-
-  const accentMat = new THREE.MeshStandardMaterial({
-    color: carConfig ? carConfig.accentHex : 0xf97316,
-    emissive: carConfig ? carConfig.accentHex : 0xf97316,
-    emissiveIntensity: 0.75,
-    roughness: 0.22,
-    metalness: 0.55,
-  });
-
-  const carbonMat = new THREE.MeshStandardMaterial({
-    map: carbonPBR.map,
-    normalMap: carbonPBR.normalMap,
-    roughness: 0.34,
-    metalness: 0.42,
+    envMapIntensity: 1.35,
   });
 
   const rimMat = new THREE.MeshStandardMaterial({
-    color: 0xe2e8f0,
+    color: carConfig ? carConfig.wheelHex : 0xe2e8f0,
     metalness: 0.92,
     roughness: 0.14,
     envMap,
-    envMapIntensity: 1.4,
+    envMapIntensity: 1.3,
   });
 
   const caliperMat = new THREE.MeshStandardMaterial({
     color: carConfig ? carConfig.caliperHex : 0xf59e0b,
-    metalness: 0.55,
+    metalness: 0.65,
     roughness: 0.25,
   });
 
@@ -308,10 +202,18 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     roughness: 0.04,
     clearcoat: 1.0,
     transparent: true,
-    opacity: 0.32,
+    opacity: 0.34,
+    envMap,
+    envMapIntensity: 1.6,
   });
 
-  // External proxy groups preserved synchronously for main.js API
+  const carbonMat = new THREE.MeshStandardMaterial({
+    map: carbonPBR.map,
+    normalMap: carbonPBR.normalMap,
+    roughness: 0.34,
+    metalness: 0.42,
+  });
+
   const roofGroup = new THREE.Group();
   bodySuspGroup.add(roofGroup);
 
@@ -320,26 +222,15 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
   bodySuspGroup.add(steeringWheelGroup);
 
   const seatedDriverGroup = new THREE.Group();
-  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 12), paintMat);
-  helmet.position.set(-0.49, 1.38, 0.22);
-  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.08, 0.16), glassMat);
-  visor.position.set(-0.49, 1.38, 0.12);
-  seatedDriverGroup.add(helmet, visor);
   bodySuspGroup.add(seatedDriverGroup);
 
   const frontSteerPivots = [];
   const spinWheels = [];
 
-  // Fallback temporary stealth silhouette (rendered <100ms while GLB resolves cleanly)
-  const fallbackMesh = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.92, 5.8), paintMat);
-  fallbackMesh.position.set(0, 0.65, 0.2);
+  // Fallback temporary stealth silhouette (rendered cleanly while GLB resolves)
+  const fallbackMesh = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.92, 5.8), paintMat);
+  fallbackMesh.position.set(0, 0.56, 0);
   bodySuspGroup.add(fallbackMesh);
-
-  // Bespoke 5-car aero kit mounting directly over the GLB
-  const variantGroups = createBespokeKitGeometry(paintMat, carbonMat, accentMat, glassMat);
-  for (const vGroup of Object.values(variantGroups)) {
-    bodySuspGroup.add(vGroup);
-  }
 
   // Headlight SpotLight beams (player only)
   const headSpotLights = [];
@@ -400,20 +291,20 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
   const nozzles = [];
   for (let i = 0; i < 2; i++) {
     const nGroup = new THREE.Group();
-    const outerCone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 2.35, 14, 1, true), outerFlameMat);
+    const outerCone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 2.25, 14, 1, true), outerFlameMat);
     outerCone.rotation.x = Math.PI / 2;
-    outerCone.position.z = 1.15;
+    outerCone.position.z = 1.1;
     nGroup.add(outerCone);
 
-    const innerCone = new THREE.Mesh(new THREE.ConeGeometry(0.12, 1.45, 12), innerCoreMat);
+    const innerCone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1.4, 12), innerCoreMat);
     innerCone.rotation.x = Math.PI / 2;
-    innerCone.position.z = 0.7;
+    innerCone.position.z = 0.65;
     nGroup.add(innerCone);
 
     const rings = [];
     for (let r = 0; r < 3; r++) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.11 - r * 0.022, 0.024, 8, 16), diamondMat);
-      ring.position.z = 0.45 + r * 0.48;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.105 - r * 0.02, 0.022, 8, 16), diamondMat);
+      ring.position.z = 0.42 + r * 0.46;
       nGroup.add(ring);
       rings.push(ring);
     }
@@ -429,24 +320,51 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     bodySuspGroup.add(nitroLight);
   }
 
-  // Mount high-detail Ferrari GLB asynchronously and swap into bodySuspGroup & carGroup cleanly
-  let glbModel = null;
-  loadFerrariPrototype().then((proto) => {
-    const model = proto.clone(true);
-    const MODEL_SCALE = 1.42;
-    model.scale.setScalar(MODEL_SCALE);
-    model.position.set(0, 0, 0);
+  // Active model holder & prebuilt instance map per carId so switching 1..5 is instant once loaded!
+  const modelHolder = new THREE.Group();
+  bodySuspGroup.add(modelHolder);
+  const builtModels = new Map();
+  let activeCarId = null;
+  let activeSpec = CAR_MODEL_SPECS['nitro-xgt'];
+  let activeRequestToken = 0;
 
-    const wheelNodes = {};
-    let steeringNode = null;
+  function buildNormalizedCarModel(carId, proto) {
+    const spec = CAR_MODEL_SPECS[carId] || CAR_MODEL_SPECS['nitro-xgt'];
+    const rawClone = proto.clone(true);
 
-    model.traverse((obj) => {
+    // Orient forward axis toward -Z first inside orientPivot
+    const orientPivot = new THREE.Group();
+    rawClone.rotation.y = spec.rotY;
+    orientPivot.add(rawClone);
+    orientPivot.updateMatrixWorld(true);
+
+    const rawBox = new THREE.Box3().setFromObject(orientPivot);
+    const rawSize = new THREE.Vector3();
+    rawBox.getSize(rawSize);
+    const uniScale = spec.targetWidth / Math.max(0.001, rawSize.x);
+    orientPivot.scale.setScalar(uniScale);
+    orientPivot.updateMatrixWorld(true);
+
+    const scaledBox = new THREE.Box3().setFromObject(orientPivot);
+    const scaledCenter = new THREE.Vector3();
+    scaledBox.getCenter(scaledCenter);
+
+    // Zero X-center, Z-center, and lift exact bottom tire contact mathematically to y = 0.000!
+    orientPivot.position.x -= scaledCenter.x;
+    orientPivot.position.z -= scaledCenter.z;
+    orientPivot.position.y -= scaledBox.min.y;
+    orientPivot.updateMatrixWorld(true);
+
+    const localWheelNodes = {};
+    let localSteeringNode = null;
+
+    rawClone.traverse((obj) => {
       if (!obj.isMesh) {
-        if (obj.name === 'wheel_fl' || obj.name === 'wheel_fr' || obj.name === 'wheel_rl' || obj.name === 'wheel_rr') {
-          wheelNodes[obj.name] = obj;
+        if (spec.isFerrari && ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr'].includes(obj.name)) {
+          localWheelNodes[obj.name] = obj;
         }
-        if (obj.name === 'steering_wheel') {
-          steeringNode = obj;
+        if (spec.isFerrari && obj.name === 'steering_wheel') {
+          localSteeringNode = obj;
         }
         return;
       }
@@ -457,13 +375,14 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
       const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
       const nextMats = mats.map((m) => {
         const mName = m?.name || '';
-        if (mName === 'Body_Color') return paintMat;
-        if (mName === 'Glass_Gray') return glassMat;
-        if (mName === 'Taillight_Glass' || obj.name === 'lights_red') return tailLightMat;
-        if (mName === 'Projector_Glass' || obj.name === 'lights') return headLightMat;
-        if (mName === 'metal_chrome' || mName === 'metal_gray') return rimMat;
-        if (mName === 'brakes' || obj.name.includes('brake')) return caliperMat;
-        if (mName === 'Carbon_Fiber') return carbonMat;
+        const oName = obj.name || '';
+        if (matchesAny(mName, spec.paintMatches)) return paintMat;
+        if (matchesAny(mName, spec.glassMatches)) return glassMat;
+        if (matchesAny(mName, spec.tailMatches) || matchesAny(oName, spec.tailMatches)) return tailLightMat;
+        if (matchesAny(mName, spec.headMatches) || matchesAny(oName, spec.headMatches)) return headLightMat;
+        if (matchesAny(mName, spec.rimMatches)) return rimMat;
+        if (mName.toLowerCase().includes('brake') && !mName.toLowerCase().includes('light')) return caliperMat;
+        if (mName.toLowerCase().includes('carbon')) return carbonMat;
         const cloned = m.clone();
         if (envMap) cloned.envMap = envMap;
         return cloned;
@@ -471,62 +390,82 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
       obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
     });
 
-    // Reparent GLB wheels into cleanly oriented steerPivots & spinGroups grounded in carGroup
-    for (const wName of ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr']) {
-      const wNode = wheelNodes[wName];
-      if (!wNode) continue;
-      const steerPivot = new THREE.Group();
-      steerPivot.position.set(
-        wNode.position.x * MODEL_SCALE,
-        wNode.position.y * MODEL_SCALE,
-        wNode.position.z * MODEL_SCALE
-      );
-      const spinGroup = new THREE.Group();
-      wNode.position.set(0, 0, 0);
-      wNode.scale.setScalar(MODEL_SCALE);
-      spinGroup.add(wNode);
-      steerPivot.add(spinGroup);
-      carGroup.add(steerPivot);
+    const carWrap = new THREE.Group();
+    carWrap.add(orientPivot);
+    const wheelsOut = [];
+    const frontOut = [];
+    let steerHolder = null;
 
-      spinWheels.push(spinGroup);
-      if (wName === 'wheel_fl' || wName === 'wheel_fr') {
-        frontSteerPivots.push(steerPivot);
+    // Preserve Ferrari authentic hierarchical steering wheel & front/rear spin wheels
+    if (spec.isFerrari) {
+      for (const wName of ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr']) {
+        const wNode = localWheelNodes[wName];
+        if (!wNode) continue;
+        const steerPivot = new THREE.Group();
+        steerPivot.position.set(
+          wNode.position.x * uniScale - scaledCenter.x,
+          wNode.position.y * uniScale - scaledBox.min.y,
+          wNode.position.z * uniScale - scaledCenter.z
+        );
+        const spinGroup = new THREE.Group();
+        wNode.position.set(0, 0, 0);
+        wNode.scale.setScalar(uniScale);
+        spinGroup.add(wNode);
+        steerPivot.add(spinGroup);
+        carWrap.add(steerPivot);
+        wheelsOut.push(spinGroup);
+        if (wName === 'wheel_fl' || wName === 'wheel_fr') frontOut.push(steerPivot);
+      }
+
+      if (localSteeringNode) {
+        steerHolder = new THREE.Group();
+        steerHolder.scale.setScalar(uniScale);
+        localSteeringNode.position.set(0, 0, 0);
+        localSteeringNode.rotation.set(Math.PI / 2, 0, 0);
+        steerHolder.add(localSteeringNode);
       }
     }
 
-    // Reparent GLB steering wheel cleanly into steeringWheelGroup so z-rotation steers flat & true
-    if (steeringNode) {
-      steeringNode.updateMatrixWorld(true);
-      const alignPivot = new THREE.Group();
-      alignPivot.scale.setScalar(MODEL_SCALE);
-      // Tilt inner GLB steering assembly to face -Z flat toward the cockpit camera
-      steeringNode.position.set(0, 0, 0);
-      steeringNode.rotation.set(Math.PI / 2, 0, 0);
-      alignPivot.add(steeringNode);
-      steeringWheelGroup.add(alignPivot);
-      steeringWheelGroup.position.set(-0.49, 1.13, -0.49);
+    return { carWrap, wheelsOut, frontOut, steerHolder, spec };
+  }
+
+  function activateBuiltModel(carId) {
+    const entry = builtModels.get(carId);
+    if (!entry) return;
+
+    while (modelHolder.children.length > 0) {
+      modelHolder.remove(modelHolder.children[0]);
+    }
+    if (fallbackMesh.parent) fallbackMesh.parent.remove(fallbackMesh);
+
+    while (steeringWheelGroup.children.length > 0) {
+      steeringWheelGroup.remove(steeringWheelGroup.children[0]);
     }
 
-    bodySuspGroup.remove(fallbackMesh);
-    bodySuspGroup.add(model);
-    glbModel = model;
-  }).catch(() => {});
+    frontSteerPivots.length = 0;
+    spinWheels.length = 0;
+
+    modelHolder.add(entry.carWrap);
+    frontSteerPivots.push(...entry.frontOut);
+    spinWheels.push(...entry.wheelsOut);
+
+    if (entry.steerHolder) {
+      steeringWheelGroup.add(entry.steerHolder);
+      steeringWheelGroup.position.set(-0.41, 1.01, -0.46);
+    }
+
+    activeSpec = entry.spec;
+    aoPlane.scale.set(entry.spec.aoSize[0] / 3.8, entry.spec.aoSize[1] / 7.6, 1);
+
+    nozzles[0].nGroup.position.set(...entry.spec.exhausts[0]);
+    nozzles[1].nGroup.position.set(...entry.spec.exhausts[1]);
+  }
 
   function layoutExhaustNozzles(carId) {
-    if (carId === 'solaris-v10') {
-      nozzles[0].nGroup.position.set(-0.14, 0.56, 3.05);
-      nozzles[1].nGroup.position.set(0.14, 0.56, 3.05);
-      nozzles.forEach((n) => n.nGroup.scale.setScalar(0.85));
-    } else if (carId === 'hyperion-450') {
-      nozzles[0].nGroup.position.set(0, 0.48, 3.08);
-      nozzles[1].nGroup.position.set(0, 0.48, 3.08);
-      nozzles[0].nGroup.scale.set(1.5, 1.5, 1.45);
-      nozzles[1].nGroup.scale.set(0.95, 0.95, 1.65);
-    } else {
-      nozzles[0].nGroup.position.set(-0.82, 0.42, 3.05);
-      nozzles[1].nGroup.position.set(0.82, 0.42, 3.05);
-      nozzles.forEach((n) => n.nGroup.scale.setScalar(0.95));
-    }
+    const spec = CAR_MODEL_SPECS[carId] || CAR_MODEL_SPECS['nitro-xgt'];
+    nozzles[0].nGroup.position.set(...spec.exhausts[0]);
+    nozzles[1].nGroup.position.set(...spec.exhausts[1]);
+    nozzles.forEach((n) => n.nGroup.scale.setScalar(carId === 'hyperion-450' ? 1.3 : 0.92));
   }
 
   let flameBlend = 0;
@@ -553,7 +492,7 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
       n.innerCone.scale.set(flickerR, flickerZ * flameBlend, flickerR);
 
       for (let r = 0; r < n.rings.length; r++) {
-        const travel = ((timeSec * 6.5 + r * 0.33 + n.phase * 0.2) % 1);
+        const travel = (timeSec * 6.5 + r * 0.33 + n.phase * 0.2) % 1;
         n.rings[r].position.z = 0.3 + travel * 1.95 * flameBlend;
         const ringPulse = (1 - travel * 0.65) * (0.9 + Math.sin(timeSec * 50 + r) * 0.18);
         n.rings[r].scale.setScalar(Math.max(0.2, ringPulse));
@@ -568,16 +507,51 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
 
   function applyCarConfig(cfg) {
     if (!cfg) return;
+    activeCarId = cfg.id;
     paintMat.color.setHex(cfg.paintHex);
-    accentMat.color.setHex(cfg.accentHex);
-    accentMat.emissive.setHex(cfg.accentHex);
     caliperMat.color.setHex(cfg.caliperHex);
     rimMat.color.setHex(cfg.wheelHex || 0xe2e8f0);
     layoutExhaustNozzles(cfg.id);
 
-    for (const [id, vGroup] of Object.entries(variantGroups)) {
-      vGroup.visible = id === cfg.id;
+    if (builtModels.has(cfg.id)) {
+      activateBuiltModel(cfg.id);
+      return;
     }
+
+    const spec = CAR_MODEL_SPECS[cfg.id] || CAR_MODEL_SPECS['nitro-xgt'];
+    const token = ++activeRequestToken;
+    loadModelProto(spec.url)
+      .then((proto) => {
+        if (!builtModels.has(cfg.id)) {
+          builtModels.set(cfg.id, buildNormalizedCarModel(cfg.id, proto));
+        }
+        if (activeCarId === cfg.id && token === activeRequestToken) {
+          activateBuiltModel(cfg.id);
+        }
+      })
+      .catch((err) => console.warn(`Could not load ${spec.url}:`, err));
+  }
+
+  // Warm-cache all 5 famous player cars smoothly in background after initial car loads (player only)
+  if (!isRival) {
+    setTimeout(() => {
+      Object.entries(CAR_MODEL_SPECS).forEach(([cid, sp]) => {
+        loadModelProto(sp.url)
+          .then((proto) => {
+            if (!builtModels.has(cid)) {
+              builtModels.set(cid, buildNormalizedCarModel(cid, proto));
+            }
+          })
+          .catch(() => {});
+      });
+    }, 900);
+  }
+
+  function getCameraOffsets() {
+    return {
+      cockpit: activeSpec.cockpitCam || [-0.46, 1.38, -0.58],
+      bonnet: activeSpec.bonnetCam || [0, 1.28, -1.55],
+    };
   }
 
   applyCarConfig(carConfig || { id: 'nitro-xgt', paintHex: 0xb91c1c, accentHex: 0xf97316, caliperHex: 0xf59e0b, wheelHex: 0xf1f5f9 });
@@ -595,5 +569,6 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     headSpotLights,
     applyCarConfig,
     updateNitroFX,
+    getCameraOffsets,
   };
 }
