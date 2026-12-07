@@ -1438,6 +1438,23 @@ body.is-mobile #mobileControls.is-active {
   color: rgba(248, 113, 113, 0.95);
 }
 
+.touch-pedal-gas {
+  width: 64px;
+  height: 82px;
+  padding: 4px;
+  color: rgba(134, 239, 172, 0.65);
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
+}
+
+.touch-pedal-gas svg {
+  width: 100%;
+  height: 100%;
+}
+
+.touch-pedal-gas.is-pressed {
+  color: rgba(74, 222, 128, 0.96);
+}
+
 .touch-nitro-orb {
   width: 78px;
   height: 78px;

@@ -105,6 +105,7 @@ const qualityBadgeUI = document.getElementById('qualityBadge');
 const qualityBtns = document.querySelectorAll('.quality-btn');
 const koBadgeUI = document.getElementById('koBadge');
 const soundBadgeUI = document.getElementById('soundBadge');
+const fullscreenBadgeUI = document.getElementById('fullscreenBadge');
 const speedVignetteUI = document.getElementById('speedVignette');
 const crashFlashUI = document.getElementById('crashFlash');
 const stuntBannerUI = document.getElementById('stuntBanner');
@@ -124,6 +125,7 @@ const hornMobileBtn = document.getElementById('hornMobileBtn');
 const mobileControlsUI = document.getElementById('mobileControls');
 const mobileTopHudUI = document.getElementById('mobileTopHud');
 const mobilePauseIcon = document.getElementById('mobilePauseIcon');
+const mobileFsIcon = document.getElementById('mobileFsIcon');
 const mobileCamIcon = document.getElementById('mobileCamIcon');
 const mobileHornIcon = document.getElementById('mobileHornIcon');
 const mobileSoundIcon = document.getElementById('mobileSoundIcon');
@@ -135,6 +137,7 @@ const rotateDismissBtn = document.getElementById('rotateDismissBtn');
 const btnSteerLeft = document.getElementById('btnSteerLeft');
 const btnSteerRight = document.getElementById('btnSteerRight');
 const btnBrake = document.getElementById('btnBrake');
+const btnGas = document.getElementById('btnGas');
 const btnNitro = document.getElementById('btnNitro');
 const btnDrift = document.getElementById('btnDrift');
 const btnSlam = document.getElementById('btnSlam');
@@ -1099,6 +1102,7 @@ function launchHostedMultiplayerRace() {
 
 startMultiBtn.addEventListener('click', () => {
   handleFirstInteraction();
+  requestAppFullscreen();
   sound.playUIClick();
   if (mpClient.role === 'host' && mpClient.roster.size >= 2) {
     launchHostedMultiplayerRace();
@@ -1107,6 +1111,7 @@ startMultiBtn.addEventListener('click', () => {
 
 startSoloBtn.addEventListener('click', () => {
   handleFirstInteraction();
+  requestAppFullscreen();
   sound.playUIClick();
   startRace({
     multiplayer: false,
@@ -1738,6 +1743,7 @@ function returnToGarage() {
 
 restartRaceBtn.addEventListener('click', () => {
   handleFirstInteraction();
+  requestAppFullscreen();
   sound.playUIClick();
   if (isMultiplayer) {
     if (!matchForceStopped && getActiveOthersCount() > 0) {
@@ -1830,6 +1836,51 @@ function detectMobileDevice() {
 let isMobileControls = detectMobileDevice();
 let rotatePromptDismissed = false;
 
+function requestAppFullscreen() {
+  try {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    }
+  } catch {
+    // ignore browser fullscreen restrictions
+  }
+}
+
+function toggleAppFullscreen() {
+  try {
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } else {
+      requestAppFullscreen();
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function updateFullscreenBadge() {
+  const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  if (fullscreenBadgeUI) fullscreenBadgeUI.innerText = isFs ? '⛶ EXIT' : '⛶ FULL';
+  if (mobileFsIcon) mobileFsIcon.innerText = isFs ? '✕' : '⛶';
+}
+
+document.addEventListener('fullscreenchange', updateFullscreenBadge);
+document.addEventListener('webkitfullscreenchange', updateFullscreenBadge);
+
+fullscreenBadgeUI?.addEventListener('click', () => {
+  handleFirstInteraction();
+  sound.playUIClick();
+  toggleAppFullscreen();
+});
+
+mobileFsIcon?.addEventListener('click', () => {
+  handleFirstInteraction();
+  toggleAppFullscreen();
+});
+
 function requestLandscapeLock() {
   if (!isMobileControls) return;
   try {
@@ -1869,6 +1920,7 @@ const touchHoldBindings = [
   { el: btnSteerLeft, key: 'ArrowLeft' },
   { el: btnSteerRight, key: 'ArrowRight' },
   { el: btnBrake, key: 'ArrowDown' },
+  { el: btnGas, key: 'ArrowUp' },
   { el: btnNitro, key: 'Space' },
   { el: btnDrift, key: 'ShiftLeft' },
 ];
@@ -2051,6 +2103,12 @@ document.addEventListener('keydown', (e) => {
     if (document.activeElement?.tagName === 'INPUT') return;
     sound.playUIClick();
     cycleQualityPreset();
+  }
+
+  if (e.key === 'f' || e.key === 'F') {
+    if (document.activeElement?.tagName === 'INPUT') return;
+    sound.playUIClick();
+    toggleAppFullscreen();
   }
 
   if (gamePhase === 'gameover' && e.key === 'Enter') {
@@ -2323,7 +2381,7 @@ function animate() {
   }
 
   const brakePressed = keys['ArrowDown'] || keys['s'] || keys['S'];
-  const accelPressed = keys['ArrowUp'] || keys['w'] || keys['W'] || (isMobileControls && !brakePressed);
+  const accelPressed = keys['ArrowUp'] || keys['w'] || keys['W'];
   const nitroDisabled = isMultiplayer && activeMpSettings.nitroMode === 'off';
   const nitroUnlimited = isMultiplayer && activeMpSettings.nitroMode === 'unlimited';
   if (nitroDisabled) nitroFuel = 0;

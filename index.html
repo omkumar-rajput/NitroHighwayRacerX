@@ -39,6 +39,7 @@
       <span id="qualityBadge" class="badge">⚙ HIGH</span>
       <span id="koBadge" class="badge" style="display: none;">⚔️ 0 KO</span>
       <span id="soundBadge" class="badge">🔊 AUDIO</span>
+      <span id="fullscreenBadge" class="badge">⛶ FULL</span>
       <span id="hornMobileBtn" class="badge mobile-only-badge">📣 HORN</span>
       <span id="pauseMobileBtn" class="badge mobile-only-badge">⏸ PAUSE</span>
     </div>
@@ -101,7 +102,7 @@
 
   <div id="controlsHint" style="display: none;">
     <b>W/↑</b> Accel · <b>S/↓</b> Brake · <b>A/D/←/→</b> Steer · <b>Shift</b> Drift · <b>Space</b> Nitro · <b>E</b> Slam/Fight ·
-    <b>C</b> Camera · <b>T</b> Sky/Snow · <b>G</b> Quality · <b>B</b> Bloom · <b>H</b> Horn · <b>M</b> Mute · <b>Q</b> Pause
+    <b>C</b> Camera · <b>T</b> Sky/Snow · <b>G</b> Quality · <b>B</b> Bloom · <b>F</b> Full · <b>H</b> Horn · <b>M</b> Mute · <b>Q</b> Pause
   </div>
 
   <!-- MOBILE TOUCH CONTROLS (AUTO-SHOWN ON PHONES/TABLETS, HIDDEN ON PC/LAPTOP) -->
@@ -124,6 +125,12 @@
           <svg viewBox="0 0 48 64" aria-hidden="true">
             <rect x="8" y="6" width="32" height="52" rx="7" fill="currentColor" opacity="0.88"/>
             <path d="M12 18 L24 26 L36 18 M12 31 L24 39 L36 31 M12 44 L24 52 L36 44" stroke="rgba(15,23,42,0.75)" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button id="btnGas" class="touch-btn touch-pedal-gas" type="button" aria-label="Accelerate">
+          <svg viewBox="0 0 48 64" aria-hidden="true">
+            <rect x="6" y="4" width="36" height="56" rx="8" fill="currentColor" opacity="0.88"/>
+            <path d="M14 40 L24 26 L34 40 M14 26 L24 14 L34 26" stroke="rgba(15,23,42,0.8)" stroke-width="3.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </button>
         <button id="btnNitro" class="touch-btn touch-nitro-orb" type="button" aria-label="Nitro Boost">
@@ -151,6 +158,7 @@
       <div id="mobileMetaLine" class="mob-meta-line">0.0 km · 0 PTS</div>
     </div>
     <div class="mob-right-icons">
+      <button id="mobileFsIcon" class="mob-icon-btn mob-icon-sm" type="button" aria-label="Fullscreen">⛶</button>
       <button id="mobileHornIcon" class="mob-icon-btn mob-icon-sm" type="button" aria-label="Horn">📣</button>
       <button id="mobileSoundIcon" class="mob-icon-btn mob-icon-sm" type="button" aria-label="Audio">🔊</button>
       <button id="mobileCamIcon" class="mob-icon-btn" type="button" aria-label="Camera">📷</button>
