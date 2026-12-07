@@ -657,22 +657,6 @@ export class SoundEngine {
     }
   }
 
-  playRespawnShield() {
-    if (!this.started) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(320, now);
-    osc.frequency.exponentialRampToValueAtTime(920, now + 0.25);
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(0.14, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-    osc.connect(g);
-    g.connect(this.masterGain);
-    osc.start(now);
-    osc.stop(now + 0.3);
-  }
-
   playUIClick() {
     if (!this.started) return;
     const now = this.ctx.currentTime;

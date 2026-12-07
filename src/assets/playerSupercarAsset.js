@@ -239,22 +239,6 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     }
   }
 
-  // Protective Translucent Shield Bubble during blinking respawn
-  const shieldMesh = new THREE.Mesh(
-    new THREE.SphereGeometry(3.55, 20, 14),
-    new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      transparent: true,
-      opacity: 0.22,
-      wireframe: true,
-      depthWrite: false,
-    })
-  );
-  shieldMesh.scale.set(0.65, 0.45, 1.12);
-  shieldMesh.position.y = 0.95;
-  shieldMesh.visible = false;
-  carGroup.add(shieldMesh);
-
   // Advanced Multi-Stage 3D Afterburner Plasma Plumes
   const afterburnerGroup = new THREE.Group();
   afterburnerGroup.visible = false;
@@ -580,7 +564,6 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     roofGroup,
     steeringWheelGroup,
     seatedDriverGroup,
-    shieldMesh,
     spinWheels,
     frontSteerPivots,
     tailLightMat,

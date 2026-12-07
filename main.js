@@ -103,7 +103,6 @@ const timeBadgeUI = document.getElementById('timeBadge');
 const camBadgeUI = document.getElementById('camBadge');
 const qualityBadgeUI = document.getElementById('qualityBadge');
 const qualityBtns = document.querySelectorAll('.quality-btn');
-const livesBadgeUI = document.getElementById('livesBadge');
 const koBadgeUI = document.getElementById('koBadge');
 const soundBadgeUI = document.getElementById('soundBadge');
 const speedVignetteUI = document.getElementById('speedVignette');
@@ -237,7 +236,6 @@ const {
   roofGroup,
   steeringWheelGroup,
   seatedDriverGroup,
-  shieldMesh,
   spinWheels,
   frontSteerPivots,
   tailLightMat,
@@ -285,7 +283,6 @@ function getOrCreateRemoteRacer(playerId, info) {
         airPitch: 0,
         nitro: false,
         braking: false,
-        invuln: false,
         finished: false,
         dnf: false,
         finishTime: 0,
@@ -430,6 +427,23 @@ function spawnParticle(x, y, z, color, vx, vy, vz, life, scale, additive = false
   p.sprite.visible = true;
 }
 
+function updateParticles(dt, step) {
+  for (const p of particlePool) {
+    if (!p.active) continue;
+    p.life -= dt;
+    if (p.life <= 0) {
+      p.active = false;
+      p.sprite.visible = false;
+      continue;
+    }
+    p.sprite.position.x += p.vx * step;
+    p.sprite.position.y += p.vy * step;
+    p.sprite.position.z += p.vz * step;
+    p.sprite.material.opacity = (p.life / p.maxLife) * p.baseOpacity;
+    p.sprite.scale.multiplyScalar(1 + 0.025 * step);
+  }
+}
+
 const SKID_POOL_SIZE = 180;
 const skidGeo = new THREE.PlaneGeometry(0.38, 2.8);
 skidGeo.rotateX(-Math.PI / 2);
@@ -502,7 +516,7 @@ const _cockpitCamLook = new THREE.Vector3();
 const _projVec = new THREE.Vector3();
 
 // ======================
-// GAME, RESPAWN & MULTIPLAYER STATE
+// GAME & MULTIPLAYER STATE
 // ======================
 let gamePhase = 'lobby'; // 'lobby' | 'countdown' | 'racing' | 'paused' | 'gameover'
 let isMultiplayer = false;
@@ -524,9 +538,7 @@ let slamBoostTimer = 0;
 let combatHitCooldown = 0;
 let latestStandingsSnapshot = [];
 
-// Advanced crash FX & blinking respawn shield state
-let lives = 3;
-let invulnTimer = 0;
+// Crash impact FX state
 let crashTrauma = 0;
 let crashFlashAlpha = 0;
 
@@ -887,20 +899,26 @@ const mpClient = new MultiplayerClient({
   },
   onRemoteFinish(pid, st) {
     const r = remoteRacers.get(pid);
+    const wasFinished = r ? r.state.finished : false;
     if (r) {
       r.state.finished = true;
       r.state.finishTime = st.ft || 0;
     }
-    if (gamePhase === 'racing' && !localFinished) {
+    if (!wasFinished && gamePhase === 'racing' && !localFinished) {
       showStuntBanner(`🏁 ${r ? r.name : 'Rival'} CROSSED THE FINISH!`, 2.0);
     }
   },
   onRemoteDNF(pid) {
     const r = remoteRacers.get(pid);
-    if (r) r.state.dnf = true;
+    if (r && !r.state.dnf) {
+      r.state.dnf = true;
+      if (gamePhase === 'racing') {
+        showStuntBanner(`💥 ${r.name} WRECKED!`, 2.0);
+      }
+    }
   },
   onCombatHit(msg) {
-    if (gamePhase !== 'racing' || invulnTimer > 0) return;
+    if (gamePhase !== 'racing') return;
     if (msg.isTakedown) {
       handlePlayerCrash(`SLAMMED BY ${msg.attackerName || 'RIVAL'}`);
     } else {
@@ -1139,7 +1157,7 @@ function drawMinimap() {
 }
 
 // ======================
-// ADVANCED COLLISION, EXPLOSION DEBRIS & BLINKING RESPAWN
+// COLLISION & WRECK HANDLING (SINGLE RUN, ZERO EXTRA LIVES)
 // ======================
 function spawnCrashExplosion(wx, wy, wz) {
   for (let i = 0; i < 36; i++) {
@@ -1163,47 +1181,51 @@ function spawnCrashExplosion(wx, wy, wz) {
 }
 
 function handlePlayerCrash(sourceLabel = 'COLLISION') {
-  if (invulnTimer > 0) return;
+  if (gamePhase !== 'racing') return;
 
   sound.playCrash();
   crashTrauma = 1.0;
   crashFlashAlpha = 0.9;
+  crashFlashUI.style.opacity = '0.9';
+  warningUI.style.display = 'none';
+  speed = 0;
 
   const f0 = getRoadFrame(roadDistance, 0);
   spawnCrashExplosion(f0.x + playerLaneX, f0.y + playerRelY, 0);
 
   if (!isMultiplayer) {
-    // Solo Endless uses 3 Lives + Crash Shield Recovery on lives 1 & 2
-    lives = Math.max(0, lives - 1);
-    livesBadgeUI.innerText = '❤️'.repeat(Math.max(0, lives)) || '💀';
-    if (lives <= 0) {
-      finishRace('💥 TOTAL WRECK!', `Score: ${Math.floor(score)}  |  Best: ${Math.max(bestScore, Math.floor(score))}`);
-      return;
+    if (score > bestScore) {
+      bestScore = Math.floor(score);
+      bestScoreUI.innerText = 'Best : ' + bestScore;
+      localStorage.setItem('highScore', bestScore);
     }
+    finishRace(
+      '💥 WRECKED!',
+      `${sourceLabel} · ${distance.toFixed(2)} km  |  Score: ${Math.floor(score)}  |  Best: ${bestScore}`
+    );
+    return;
   }
 
-  invulnTimer = 2.6;
-  grassTimer = 0;
-  warningUI.style.display = 'none';
-  playerRelY = 0;
-  playerVelY = 0;
-  boostPadTimer = 0;
-  speed = Math.max(0.18, speed * 0.38);
-  headingOffset = 0;
-  driftAngle = (Math.random() < 0.5 ? -1 : 1) * 0.42;
-  suspVelY = -1.3;
-
-  // Select a clear open lane internally after crash recovery
-  let recoveryX = 0;
-  for (const cand of [0, -6.5, 6.5, -12.5, 12.5]) {
-    if (!rampAsset.isBlockedForTrafficSpawn(cand, 0)) {
-      recoveryX = cand;
-      break;
-    }
-  }
-  playerLaneX = recoveryX;
-  sound.playRespawnShield();
-  showStuntBanner(`🛡️ ${sourceLabel} · SHIELD ACTIVE!`, 1.8);
+  mpClient.sendRaceState(
+    performance.now(),
+    {
+      d: roadDistance,
+      lx: playerLaneX,
+      y: playerRelY,
+      s: 0,
+      da: headingOffset,
+      n: false,
+      br: false,
+      p: airPitch,
+      ko: localTakedowns,
+      dnf: true,
+    },
+    true
+  );
+  finishRace(
+    '💥 WRECKED!',
+    `${sourceLabel} · ${distance.toFixed(2)} km  |  Score: ${Math.floor(score)} · ⚔️${localTakedowns} KO`
+  );
 }
 
 // ======================
@@ -1237,12 +1259,10 @@ function startRace({ multiplayer, seed, sprintKm, withCountdown }) {
   slamBoostTimer = 0;
   combatHitCooldown = 0;
   latestStandingsSnapshot = [];
-  lives = 3;
-  invulnTimer = 0;
   crashTrauma = 0;
   crashFlashAlpha = 0;
+  crashFlashUI.style.opacity = '0';
   carGroup.visible = true;
-  shieldMesh.visible = false;
   suspOffsetY = 0;
   suspVelY = 0;
   driftAngle = 0;
@@ -1308,7 +1328,6 @@ function startRace({ multiplayer, seed, sprintKm, withCountdown }) {
       r.carAsset.carGroup.visible = true;
     }
     versusHudUI.style.display = 'block';
-    livesBadgeUI.innerText = '🛡️ SHIELD ON';
     koBadgeUI.style.display = 'inline-block';
     koBadgeUI.innerText = '⚔️ 0 KO';
     stopMatchBtn.style.display = sprintGoalKm === 0 ? 'inline-block' : 'none';
@@ -1319,7 +1338,6 @@ function startRace({ multiplayer, seed, sprintKm, withCountdown }) {
     versusHudUI.style.display = 'none';
     koBadgeUI.style.display = 'none';
     stopMatchBtn.style.display = 'none';
-    livesBadgeUI.innerText = '❤️❤️❤️';
   }
 
   minimapTrackNameUI.innerText = 'Endless Expressway';
@@ -1356,12 +1374,21 @@ function startRace({ multiplayer, seed, sprintKm, withCountdown }) {
 
 function finishRace(title, subtitle) {
   gamePhase = 'gameover';
+  speed = 0;
   gameOverTitleUI.innerText = title;
   finalStatsUI.innerText = subtitle;
   gameOverUI.style.display = 'block';
   warningUI.style.display = 'none';
   carGroup.visible = true;
-  shieldMesh.visible = false;
+  playerCar.updateNitroFX(false, false, 1.0, 0);
+  nitroBarUI.classList.remove('nitro-active');
+  speedometerUI.classList.remove('nitro-active');
+  speedVignetteUI.style.opacity = '0';
+  speedUI.innerText = 'Speed : 0 km/h';
+  speedValueUI.innerText = '0';
+  gearBadgeUI.innerText = 'N';
+  needle.style.transform = 'translateX(-50%) rotate(-130deg)';
+  if (rpmArcEl) rpmArcEl.style.strokeDashoffset = '408';
   clearRemoteRacerTagsAndHide();
 
   if (isMultiplayer) {
@@ -1379,13 +1406,11 @@ function returnToGarage() {
   playerRelY = 0;
   playerVelY = 0;
   boostPadTimer = 0;
-  invulnTimer = 0;
   crashFlashAlpha = 0;
   crashFlashUI.style.opacity = '0';
   roadDistance = 0;
   playerLaneX = 0;
   carGroup.visible = true;
-  shieldMesh.visible = false;
 
   hudUI.style.display = 'none';
   minimapCardUI.style.display = 'none';
@@ -1595,7 +1620,6 @@ function animate() {
     roofGroup.visible = true;
     seatedDriverGroup.visible = false;
     carGroup.visible = true;
-    shieldMesh.visible = false;
 
     for (const w of spinWheels) {
       w.rotation.x -= dt * 2.2;
@@ -1713,6 +1737,12 @@ function animate() {
   }
 
   if (gamePhase === 'gameover') {
+    if (crashTrauma > 0) crashTrauma = Math.max(0, crashTrauma - dt * 2.4);
+    if (crashFlashAlpha > 0) {
+      crashFlashAlpha = Math.max(0, crashFlashAlpha - dt * 2.5);
+      crashFlashUI.style.opacity = String(crashFlashAlpha);
+    }
+    updateParticles(dt, step);
     sound.update({
       speed: 0,
       maxSpeed: carMaxSpeed,
@@ -1731,27 +1761,15 @@ function animate() {
       bestScoreUI.innerText = 'Best : ' + bestScore;
       localStorage.setItem('highScore', bestScore);
     }
+    setDynamicEffects({ speedRatio: 0, nitro: 0, warmth: envMode.warmth ?? 0 });
     renderFrame();
     return;
   }
 
   // ======================
-  // 3. RACING CONTROLS, INVULN BLINKING & PHYSICS
+  // 3. RACING CONTROLS & PHYSICS
   // ======================
-  if (invulnTimer > 0) {
-    invulnTimer = Math.max(0, invulnTimer - dt);
-    const camCfg = CAMERA_VIEWS[camViewIdx];
-    if (camCfg.mode === 'chase') {
-      carGroup.visible = Math.floor(invulnTimer * 18) % 2 === 0;
-    } else {
-      carGroup.visible = true;
-    }
-    shieldMesh.visible = invulnTimer > 0;
-    shieldMesh.rotation.y += dt * 4.5;
-  } else {
-    carGroup.visible = true;
-    shieldMesh.visible = false;
-  }
+  carGroup.visible = true;
 
   if (crashTrauma > 0) crashTrauma = Math.max(0, crashTrauma - dt * 2.4);
   if (crashFlashAlpha > 0) {
@@ -1865,7 +1883,7 @@ function animate() {
     }
   }
 
-  if (rampEval.hazardHit && invulnTimer <= 0) {
+  if (rampEval.hazardHit) {
     handlePlayerCrash('BARRICADE IMPACT');
     if (gamePhase !== 'racing') return;
   }
@@ -2048,7 +2066,7 @@ function animate() {
       spawnParticle(fw.x + playerLaneX + wallSign * 1.1, fw.y + 0.55, 0.2, 0xfbbf24, -wallSign * 0.14, 0.08, 0.12, 0.22, 0.9, true, 0.95);
     }
   }
-  if (onGrass && invulnTimer <= 0) {
+  if (onGrass) {
     grassTimer += dt;
     highSpeedHoldTimer = 0;
     speed *= Math.pow(0.975, step);
@@ -2170,20 +2188,7 @@ function animate() {
     }
   }
 
-  for (const p of particlePool) {
-    if (!p.active) continue;
-    p.life -= dt;
-    if (p.life <= 0) {
-      p.active = false;
-      p.sprite.visible = false;
-      continue;
-    }
-    p.sprite.position.x += p.vx * step;
-    p.sprite.position.y += p.vy * step;
-    p.sprite.position.z += p.vz * step;
-    p.sprite.material.opacity = (p.life / p.maxLife) * p.baseOpacity;
-    p.sprite.scale.multiplyScalar(1 + 0.025 * step);
-  }
+  updateParticles(dt, step);
 
   // Camera follow (with Airborne Jump Landing Vision & Trauma Shake)
   const camCfg = CAMERA_VIEWS[camViewIdx];
@@ -2197,9 +2202,6 @@ function animate() {
 
   roofGroup.visible = camCfg.mode !== 'cockpit';
   seatedDriverGroup.visible = camCfg.mode !== 'cockpit' && camCfg.mode !== 'bonnet';
-  if (camCfg.mode === 'cockpit' || camCfg.mode === 'bonnet') {
-    shieldMesh.visible = false;
-  }
 
   const airLookDip = Math.min(9.5, playerRelY * 1.15);
 
@@ -2375,9 +2377,9 @@ function animate() {
         sound.playTrafficPassBy(pan, Math.max(0.35, rel));
 
         // Near Miss vs Clean High-Speed Overtake boost rewards
-        if (absDx < 3.85 && speedKMH >= 135 && invulnTimer <= 0) {
+        if (absDx < 3.85 && speedKMH >= 135) {
           grantNitroReward('near_miss', '⚡ NEAR MISS', 11, 1.6);
-        } else if (absDx < 7.2 && speedKMH >= 195 && invulnTimer <= 0) {
+        } else if (absDx < 7.2 && speedKMH >= 195) {
           grantNitroReward('overtake', '🏁 CLEAN OVERTAKE', 9, 2.4);
         }
       }
@@ -2388,8 +2390,7 @@ function animate() {
         resetTrafficPosition(traffic, 1400, 2400, playerLaneX);
       }
 
-      if (invulnTimer <= 0 && checkTrafficCollision(playerLaneX, playerRelY, traffic)) {
-        resetTrafficPosition(traffic, 2100, 2700, playerLaneX);
+      if (checkTrafficCollision(playerLaneX, playerRelY, traffic)) {
         handlePlayerCrash('TRAFFIC COLLISION');
         if (gamePhase !== 'racing') return;
       }
@@ -2433,11 +2434,10 @@ function animate() {
         r.state.airPitch = latest.p ?? 0;
         r.state.nitro = !!latest.n;
         r.state.braking = !!latest.br;
-        r.state.invuln = !!latest.inv;
         r.state.kos = latest.ko ?? 0;
       }
 
-      const rWorldAdv = (r.state.speedKMH / BASE_SPEED_KMH_UNIT) * WORLD_SPEED_MULT * dt * 60;
+      const rWorldAdv = r.state.dnf ? 0 : (r.state.speedKMH / BASE_SPEED_KMH_UNIT) * WORLD_SPEED_MULT * dt * 60;
       r.state.roadDistance += (r.state.targetRoadDistance - r.state.roadDistance) * 0.26 + rWorldAdv * 0.45;
       r.state.laneX += (r.state.targetLaneX - r.state.laneX) * 0.24 * step;
       r.state.relY += (r.state.targetRelY - r.state.relY) * 0.24 * step;
@@ -2449,6 +2449,7 @@ function animate() {
         km: (r.state.roadDistance / WORLD_SPEED_MULT) * DIST_PER_SPEED_STEP,
         speedKMH: r.state.speedKMH,
         kos: r.state.kos || 0,
+        dnf: !!r.state.dnf,
         isSelf: false,
         color: r.dotColor,
       });
@@ -2458,9 +2459,7 @@ function animate() {
       const rCar = r.carAsset.carGroup;
 
       if (inRange) {
-        const blinkOk = !r.state.invuln || Math.floor(now * 0.018) % 2 === 0;
-        rCar.visible = blinkOk;
-        r.carAsset.shieldMesh.visible = r.state.invuln;
+        rCar.visible = true;
         r.carAsset.updateNitroFX(r.state.nitro, false, dt, now * 0.001);
 
         const fr = getRoadFrame(roadDistance, rRelZ);
@@ -2479,8 +2478,7 @@ function animate() {
 
         // High-Energy Car-to-Car Combat Collision, Sparks & Takedown System!
         if (
-          invulnTimer <= 0 &&
-          !r.state.invuln &&
+          !r.state.dnf &&
           combatHitCooldown <= 0 &&
           Math.abs(rRelZ) < 6.0 &&
           Math.abs(playerLaneX - r.state.laneX) < 2.65 &&
@@ -2573,7 +2571,7 @@ function animate() {
       .map(
         (s, idx) =>
           `<div class="vs-entry ${s.isSelf ? 'is-you' : ''}">
-            <span>#${idx + 1} ${s.name}</span>
+            <span>#${idx + 1} ${s.name}${s.dnf ? ' · 💥 WRECKED' : ''}</span>
             <span>${s.km.toFixed(2)} km · ${Math.round(s.speedKMH)} km/h · ⚔️${s.kos || 0}</span>
           </div>`
       )
@@ -2604,7 +2602,6 @@ function animate() {
       n: nitroPressed || boostPadActive,
       br: brakePressed,
       p: airPitch,
-      inv: invulnTimer > 0,
       ko: localTakedowns,
     });
   }
