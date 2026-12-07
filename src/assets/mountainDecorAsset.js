@@ -1,6 +1,13 @@
 import * as THREE from 'three';
-import { getRoadFrame } from '../core/roadSpline.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { getRoadFrame, getHighwayBiomeAtDistance } from '../core/roadSpline.js';
 import { ridgedTerrainHeight } from './terrainAsset.js';
+
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('./assets/draco/');
+const envLoader = new GLTFLoader();
+envLoader.setDRACOLoader(dracoLoader);
 
 /**
  * Generates a realistic 4-legged tapered high-voltage steel lattice transmission tower
@@ -172,31 +179,76 @@ export function createMountainDecorAsset(scene, glowTexture) {
     towers.push(tg);
   }
 
-  // 3. Detailed 4-Legged Steel Lattice Transmission Towers (18 towers)
-  const PYLON_COUNT = 18;
-  const PYLON_SPAN = 3200;
+  // 3. Detailed 4-Legged Steel Lattice Transmission Towers + Sagged Overhead Conductors
+  const PYLON_CORRIDOR_COUNT = 10; // 10 pylons per side (left -1, right +1) with connected sagged cables
+  const PYLON_SPACING = 320;
+  const PYLON_SPAN = PYLON_CORRIDOR_COUNT * PYLON_SPACING;
   const pylonGeo = buildLatticePylonGeometry();
   const pylonMat = new THREE.MeshStandardMaterial({
     color: 0x5f6b7a,
     metalness: 0.85,
     roughness: 0.36,
   });
-  const pylonInst = new THREE.InstancedMesh(pylonGeo, pylonMat, PYLON_COUNT);
+  const pylonInst = new THREE.InstancedMesh(pylonGeo, pylonMat, PYLON_CORRIDOR_COUNT * 2);
   pylonInst.castShadow = true;
   pylonInst.frustumCulled = false;
   scene.add(pylonInst);
 
-  const pylons = [];
-  for (let i = 0; i < PYLON_COUNT; i++) {
-    pylons.push({
-      sideSign: i % 2 === 0 ? -1 : 1,
-      distFromRoad: 50 + (i % 3) * 16,
-      z: 140 - i * (PYLON_SPAN / PYLON_COUNT),
-    });
+  // Sagged catenary powerline ribbon segments connecting pylon cross-arms
+  const wireMat = new THREE.MeshBasicMaterial({ color: 0x1e293b, transparent: true, opacity: 0.88 });
+  const wireGroup = new THREE.Group();
+  scene.add(wireGroup);
+
+  function buildWireSpanGeometry(segs = 10) {
+    const pos = new Float32Array((segs + 1) * 2 * 3);
+    const idx = [];
+    for (let i = 0; i < segs; i++) {
+      const a = i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      idx.push(a, c, b, b, c, d);
+    }
+    const g = new THREE.BufferGeometry();
+    const pa = new THREE.BufferAttribute(pos, 3);
+    pa.setUsage(THREE.DynamicDrawUsage);
+    g.setAttribute('position', pa);
+    g.setIndex(idx);
+    return { g, pa, segs };
   }
 
-  // 4. Sculpted Craggy Granite Boulders & Cliff Outcrops (120 clusters)
-  const ROCK_COUNT = 120;
+  const wireRibbons = [];
+  for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
+    for (let p = 0; p < PYLON_CORRIDOR_COUNT - 1; p++) {
+      for (const armX of [-4.8, 4.8]) {
+        const wr = buildWireSpanGeometry(8);
+        const wm = new THREE.Mesh(wr.g, wireMat);
+        wm.frustumCulled = false;
+        wireGroup.add(wm);
+        wireRibbons.push({ sideIdx, pIdx: p, armX, ...wr });
+      }
+    }
+  }
+
+  const pylons = [];
+  for (let sIdx = 0; sIdx < 2; sIdx++) {
+    const sideSign = sIdx === 0 ? -1 : 1;
+    const baseDist = sideSign < 0 ? 58 : 66;
+    for (let i = 0; i < PYLON_CORRIDOR_COUNT; i++) {
+      pylons.push({
+        sideIdx: sIdx,
+        sideSign,
+        order: i,
+        distFromRoad: baseDist,
+        z: 180 - i * PYLON_SPACING,
+        wx: 0,
+        wy: 0,
+      });
+    }
+  }
+
+  // 4. Photogrammetry Cliff Outcrops & Boulders (rock_face_01 + boulder_01)
+  const ROCK_COUNT = 110;
   const ROCK_SPAN = 2200;
   const craggyGeo = buildCraggyBoulderGeometry();
   const rockMat = new THREE.MeshStandardMaterial({
@@ -204,27 +256,46 @@ export function createMountainDecorAsset(scene, glowTexture) {
     roughness: 0.92,
     metalness: 0.04,
   });
-  const rockInst = new THREE.InstancedMesh(craggyGeo, rockMat, ROCK_COUNT);
+  let rockInst = new THREE.InstancedMesh(craggyGeo, rockMat, ROCK_COUNT);
   rockInst.castShadow = true;
   rockInst.receiveShadow = true;
   rockInst.frustumCulled = false;
   scene.add(rockInst);
 
+  envLoader.load('./assets/models/env/rock_face_02.glb', (gltf) => {
+    let g = null;
+    let m = null;
+    gltf.scene.traverse((o) => {
+      if (o.isMesh && !g) {
+        g = o.geometry;
+        m = o.material;
+      }
+    });
+    if (g && m) {
+      scene.remove(rockInst);
+      rockInst = new THREE.InstancedMesh(g, m, ROCK_COUNT);
+      rockInst.castShadow = true;
+      rockInst.receiveShadow = true;
+      rockInst.frustumCulled = false;
+      scene.add(rockInst);
+    }
+  });
+
   const rocks = [];
   for (let i = 0; i < ROCK_COUNT; i++) {
     rocks.push({
       sideSign: i % 2 === 0 ? -1 : 1,
-      distFromRoad: 4.5 + Math.random() * 26,
+      distFromRoad: 7.5 + Math.random() * 34,
       z: 200 - (i / ROCK_COUNT) * ROCK_SPAN,
-      sx: 1.0 + Math.random() * 2.4,
-      sy: 0.65 + Math.random() * 1.5,
-      sz: 0.95 + Math.random() * 2.1,
-      rx: (Math.random() - 0.5) * 0.4,
+      sx: 0.85 + Math.random() * 0.9,
+      sy: 0.72 + Math.random() * 0.68,
+      sz: 0.85 + Math.random() * 0.9,
+      rx: (Math.random() - 0.5) * 0.2,
       ry: Math.random() * Math.PI * 2,
     });
   }
 
-  // 5. Distant Valley Skyline Silhouettes (42 far urban towers)
+  // 5. Distant Valley Skyline Silhouettes (only prominent in Open Valley & Viaduct biomes!)
   const SKYLINE_COUNT = 42;
   const SKYLINE_SPAN = 3400;
   const skylineGeo = new THREE.BoxGeometry(11, 1, 11);
@@ -243,33 +314,86 @@ export function createMountainDecorAsset(scene, glowTexture) {
   for (let i = 0; i < SKYLINE_COUNT; i++) {
     skylines.push({
       sideSign: i % 3 === 0 ? -1 : 1,
-      distFromRoad: 245 + Math.random() * 285,
+      distFromRoad: 235 + Math.random() * 270,
       z: 100 - (i / SKYLINE_COUNT) * SKYLINE_SPAN,
       height: 18 + Math.random() * 62,
       width: 0.8 + Math.random() * 1.4,
     });
   }
 
-  // 6. Alpine Cliff Waterfalls
-  const FALL_COUNT = 8;
+  // 6. Animated Flowing Cliff Waterfalls + Spray Mist (custom GLSL whitewater cascade)
+  const FALL_COUNT = 6;
   const FALL_SPAN = 2800;
-  const fallMat = new THREE.MeshBasicMaterial({
-    color: 0xdbeafe,
+  const fallUniforms = THREE.UniformsUtils.merge([
+    THREE.UniformsLib.fog,
+    { uTime: { value: 0 }, uSnowTint: { value: 0 } },
+  ]);
+  const fallMat = new THREE.ShaderMaterial({
+    uniforms: fallUniforms,
+    fog: true,
     transparent: true,
-    opacity: 0.48,
+    depthWrite: false,
     side: THREE.DoubleSide,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      #include <fog_pars_vertex>
+      void main() {
+        vUv = uv;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uSnowTint;
+      varying vec2 vUv;
+      #include <fog_pars_fragment>
+      void main() {
+        float xMid = abs(vUv.x - 0.5) * 2.0;
+        float edgeFade = 1.0 - smoothstep(0.45, 1.0, xMid);
+        float s1 = sin(vUv.x * 26.0 + sin(vUv.y * 8.0 + uTime * 3.5) * 1.6) * 0.5 + 0.5;
+        float s2 = sin(vUv.y * 32.0 + uTime * 9.5 + vUv.x * 14.0) * 0.5 + 0.5;
+        float s3 = cos(vUv.y * 15.0 + uTime * 6.2 - vUv.x * 9.0) * 0.5 + 0.5;
+        float stream = s1 * 0.45 + s2 * 0.35 + s3 * 0.2;
+        float foam = smoothstep(0.32, 0.85, stream);
+        float bottomSpray = smoothstep(0.24, 0.0, vUv.y);
+        float topFade = smoothstep(1.0, 0.86, vUv.y);
+        vec3 waterCol = mix(vec3(0.55, 0.72, 0.84), vec3(0.94, 0.98, 1.0), clamp(foam + bottomSpray * 0.6, 0.0, 1.0));
+        waterCol *= mix(1.0, 0.85, uSnowTint);
+        float alpha = edgeFade * topFade * clamp(0.32 + foam * 0.5 + bottomSpray * 0.35, 0.0, 0.85);
+        gl_FragColor = vec4(waterCol, alpha);
+        #include <fog_fragment>
+      }
+    `,
   });
   const waterfalls = [];
   for (let i = 0; i < FALL_COUNT; i++) {
     const sideSign = i % 2 === 0 ? 1 : -1;
-    const fall = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 68), fallMat);
-    fall.userData = {
+    const wfGroup = new THREE.Group();
+    const fall = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 68), fallMat);
+    wfGroup.add(fall);
+    if (glowTexture) {
+      const mist = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: glowTexture,
+          color: 0xe0f2fe,
+          transparent: true,
+          opacity: 0.42,
+          depthWrite: false,
+        })
+      );
+      mist.scale.set(20, 14, 1);
+      mist.position.y = -32;
+      wfGroup.add(mist);
+    }
+    wfGroup.userData = {
       sideSign,
-      distFromRoad: 72 + Math.random() * 45,
+      distFromRoad: 78 + Math.random() * 44,
       z: -240 - i * (FALL_SPAN / FALL_COUNT),
     };
-    scene.add(fall);
-    waterfalls.push(fall);
+    scene.add(wfGroup);
+    waterfalls.push(wfGroup);
   }
 
   // 7. Live Random Landslides & Rockslides
@@ -320,6 +444,24 @@ export function createMountainDecorAsset(scene, glowTexture) {
     });
   }
 
+  envLoader.load('./assets/models/env/boulder_01.glb', (gltf) => {
+    let bGeo = null;
+    let bMat = null;
+    gltf.scene.traverse((o) => {
+      if (o.isMesh && !bGeo) {
+        bGeo = o.geometry;
+        bMat = o.material;
+      }
+    });
+    if (bGeo && bMat) {
+      for (const b of boulders) {
+        b.mesh.geometry = bGeo;
+        b.mesh.material = bMat;
+        b.mesh.scale.set(b.scale * 1.4, b.scale * 1.15, b.scale * 1.35);
+      }
+    }
+  });
+
   let landslideCooldown = 2.5;
   let timeAcc = 0;
 
@@ -364,33 +506,45 @@ export function createMountainDecorAsset(scene, glowTexture) {
     boulderMat.color.setHex(isSnow ? 0x94a3b8 : 0x6b645c);
     rockMat.color.setHex(isSnow ? 0x94a3b8 : 0x5c5852);
 
-    // 1. Pitched-roof Chalets & Glowing Windows
+    // 1. Pitched-roof Chalets & Glowing Windows (clustered along open valleys & safe meadow slopes)
+    let vIdx = 0;
     for (let i = 0; i < VILLAGE_COUNT; i++) {
       const v = villages[i];
       v.z += worldAdvance;
       if (v.z > 280) v.z -= VILLAGE_SPAN;
 
       const s = roadDistance - v.z;
-      const f = getRoadFrame(roadDistance, v.z);
+      const bio = getHighwayBiomeAtDistance(s);
       const lx = v.sideSign * (19.4 + v.distFromRoad);
+      if (bio.canyonWeight > 0.45) continue;
+      if (bio.riverPresence > 0.25 && Math.sign(bio.riverCenterOffset) === v.sideSign) {
+        if (Math.abs(lx - bio.riverCenterOffset) < bio.riverHalfWidth + 6.5) continue;
+      }
+
+      const f = getRoadFrame(roadDistance, v.z);
       const terrainH = ridgedTerrainHeight(v.distFromRoad, s, v.sideSign);
+      if (terrainH < -4.0) continue;
 
       dummy.position.set(f.x + lx, f.y + terrainH + 0.55 * v.scale, v.z);
       dummy.rotation.set(0, v.yaw + f.yaw, 0);
       dummy.scale.setScalar(v.scale);
       dummy.updateMatrix();
-      chaletInst.setMatrixAt(i, dummy.matrix);
+      chaletInst.setMatrixAt(vIdx, dummy.matrix);
 
       dummy.position.set(f.x + lx, f.y + terrainH + 1.85 * v.scale, v.z);
       dummy.updateMatrix();
-      roofInst.setMatrixAt(i, dummy.matrix);
+      roofInst.setMatrixAt(vIdx, dummy.matrix);
 
       if (isNightLight) {
         dummy.position.set(f.x + lx, f.y + terrainH + 0.72 * v.scale, v.z);
         dummy.updateMatrix();
-        winInst.setMatrixAt(i, dummy.matrix);
+        winInst.setMatrixAt(vIdx, dummy.matrix);
       }
+      vIdx++;
     }
+    chaletInst.count = vIdx;
+    roofInst.count = vIdx;
+    winInst.count = isNightLight ? vIdx : 0;
     chaletInst.instanceMatrix.needsUpdate = true;
     roofInst.instanceMatrix.needsUpdate = true;
     if (isNightLight) winInst.instanceMatrix.needsUpdate = true;
@@ -407,15 +561,18 @@ export function createMountainDecorAsset(scene, glowTexture) {
       t.userData.strobe.visible = beaconBlink || nightBoost > 0.5;
     }
 
-    // 3. 4-Legged Lattice Pylons
-    for (let i = 0; i < PYLON_COUNT; i++) {
+    // 3. 4-Legged Lattice Pylons + Catenary Conductor Cables
+    for (let i = 0; i < pylons.length; i++) {
       const p = pylons[i];
       p.z += worldAdvance;
       if (p.z > 260) p.z -= PYLON_SPAN;
       const s = roadDistance - p.z;
       const f = getRoadFrame(roadDistance, p.z);
       const th = ridgedTerrainHeight(p.distFromRoad, s, p.sideSign);
-      dummy.position.set(f.x + p.sideSign * (19.4 + p.distFromRoad), f.y + th - 1.2, p.z);
+      p.wx = f.x + p.sideSign * (19.4 + p.distFromRoad);
+      p.wy = f.y + th - 1.2;
+      p.yaw = f.yaw;
+      dummy.position.set(p.wx, p.wy, p.z);
       dummy.rotation.set(0, f.yaw, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
@@ -423,45 +580,107 @@ export function createMountainDecorAsset(scene, glowTexture) {
     }
     pylonInst.instanceMatrix.needsUpdate = true;
 
-    // 4. Sculpted Craggy Granite Boulders
+    // Group pylons per side sorted by z descending (closest to far) to span catenary wires without wraparound glitches
+    for (const wr of wireRibbons) {
+      const baseOff = wr.sideIdx * PYLON_CORRIDOR_COUNT;
+      let a = null;
+      let b = null;
+      // Find pair (pIdx, pIdx+1) where wrap doesn't jump by PYLON_SPAN
+      const sideList = pylons.slice(baseOff, baseOff + PYLON_CORRIDOR_COUNT).sort((p1, p2) => p2.z - p1.z);
+      a = sideList[wr.pIdx];
+      b = sideList[wr.pIdx + 1];
+      if (!a || !b || Math.abs(a.z - b.z) > PYLON_SPACING * 1.45) {
+        wr.g.boundingSphere = wr.g.boundingSphere || new THREE.Sphere();
+        wr.pa.array.fill(0);
+        wr.pa.needsUpdate = true;
+        continue;
+      }
+      const arr = wr.pa.array;
+      const cosA = Math.cos(a.yaw || 0);
+      const cosB = Math.cos(b.yaw || 0);
+      const ax = a.wx + wr.armX * cosA;
+      const ay = a.wy + 21.4;
+      const az = a.z;
+      const bx = b.wx + wr.armX * cosB;
+      const by = b.wy + 21.4;
+      const bz = b.z;
+      for (let k = 0; k <= wr.segs; k++) {
+        const u = k / wr.segs;
+        const sag = Math.sin(u * Math.PI) * 5.2;
+        const wx = ax + (bx - ax) * u;
+        const wy = ay + (by - ay) * u - sag;
+        const wz = az + (bz - az) * u;
+        const idx6 = k * 6;
+        arr[idx6] = wx - 0.045;
+        arr[idx6 + 1] = wy;
+        arr[idx6 + 2] = wz;
+        arr[idx6 + 3] = wx + 0.045;
+        arr[idx6 + 4] = wy;
+        arr[idx6 + 5] = wz;
+      }
+      wr.pa.needsUpdate = true;
+    }
+
+    // 4. Photogrammetry Cliff Outcrops & Boulders (skip river water & viaduct open drop)
+    let rkIdx = 0;
     for (let i = 0; i < ROCK_COUNT; i++) {
       const r = rocks[i];
       r.z += worldAdvance;
       if (r.z > 240) r.z -= ROCK_SPAN;
       const s = roadDistance - r.z;
+      const bio = getHighwayBiomeAtDistance(s);
+      const lx = r.sideSign * (19.5 + r.distFromRoad);
+      if (bio.riverPresence > 0.25 && Math.sign(bio.riverCenterOffset) === r.sideSign) {
+        if (Math.abs(lx - bio.riverCenterOffset) < bio.riverHalfWidth + 4) continue;
+      }
+      if (bio.viaductWeight > 0.45 && r.distFromRoad < 32) continue;
+
       const f = getRoadFrame(roadDistance, r.z);
       const th = ridgedTerrainHeight(r.distFromRoad, s, r.sideSign);
-      dummy.position.set(f.x + r.sideSign * (19.5 + r.distFromRoad), f.y + th + r.sy * 0.28, r.z);
-      dummy.rotation.set(r.rx, r.ry, 0);
+      dummy.position.set(f.x + lx, f.y + th - r.sy * 0.45, r.z);
+      dummy.rotation.set(r.rx, r.ry, r.sideSign * -0.18);
       dummy.scale.set(r.sx, r.sy, r.sz);
       dummy.updateMatrix();
-      rockInst.setMatrixAt(i, dummy.matrix);
+      rockInst.setMatrixAt(rkIdx++, dummy.matrix);
     }
+    rockInst.count = rkIdx;
     rockInst.instanceMatrix.needsUpdate = true;
 
-    // 5. Distant Skyline Silhouettes
+    // 5. Distant Skyline Silhouettes (Valley & Viaduct Horizons)
+    let skIdx = 0;
     for (let i = 0; i < SKYLINE_COUNT; i++) {
       const sk = skylines[i];
       sk.z += worldAdvance * 0.72;
       if (sk.z > 280) sk.z -= SKYLINE_SPAN;
       const s = roadDistance - sk.z;
+      const bio = getHighwayBiomeAtDistance(s);
+      if (bio.valleyWeight + bio.viaductWeight < 0.22) continue;
+
       const f = getRoadFrame(roadDistance, sk.z);
-      const th = ridgedTerrainHeight(sk.distFromRoad, s, sk.sideSign) * 0.35;
-      dummy.position.set(f.x + sk.sideSign * (24 + sk.distFromRoad), f.y + th + sk.height * 0.4, sk.z);
+      const th = ridgedTerrainHeight(sk.distFromRoad, s, sk.sideSign) * 0.32;
+      dummy.position.set(f.x + sk.sideSign * (24 + sk.distFromRoad), f.y + th + sk.height * 0.35, sk.z);
       dummy.rotation.set(0, f.yaw, 0);
       dummy.scale.set(sk.width, sk.height, sk.width);
       dummy.updateMatrix();
-      skylineInst.setMatrixAt(i, dummy.matrix);
+      skylineInst.setMatrixAt(skIdx++, dummy.matrix);
     }
+    skylineInst.count = skIdx;
     skylineInst.instanceMatrix.needsUpdate = true;
 
-    // 6. Waterfalls
-    fallMat.opacity = isSnow ? 0.35 : 0.48 + Math.sin(timeAcc * 4) * 0.08;
+    // 6. Animated GLSL Cliff Waterfalls
+    fallUniforms.uTime.value = timeAcc;
+    fallUniforms.uSnowTint.value = isSnow ? 1.0 : 0.0;
     for (const wf of waterfalls) {
       wf.userData.z += worldAdvance;
       if (wf.userData.z > 280) wf.userData.z -= FALL_SPAN;
       const z = wf.userData.z;
       const s = roadDistance - z;
+      const bio = getHighwayBiomeAtDistance(s);
+      if (bio.valleyWeight > 0.65) {
+        wf.visible = false;
+        continue;
+      }
+      wf.visible = true;
       const f = getRoadFrame(roadDistance, z);
       const terrainH = ridgedTerrainHeight(wf.userData.distFromRoad * 0.55, s, wf.userData.sideSign);
       wf.position.set(

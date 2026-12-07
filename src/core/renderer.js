@@ -98,7 +98,7 @@ export function createRenderPipeline(scene, camera) {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.85;
+  renderer.toneMappingExposure = 0.88;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   document.body.appendChild(renderer.domElement);
 
@@ -118,9 +118,9 @@ export function createRenderPipeline(scene, camera) {
 
   const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(rtWidth, rtHeight),
-    0.16,
-    0.42,
-    1.25
+    0.15,
+    0.4,
+    1.28
   );
   composer.addPass(bloomPass);
 
@@ -131,28 +131,44 @@ export function createRenderPipeline(scene, camera) {
   composer.addPass(colorGradePass);
 
   const smaaPass = new SMAAPass(rtWidth, rtHeight);
+  smaaPass.enabled = false;
   composer.addPass(smaaPass);
 
   let bloomUserEnabled = true;
+  let adaptiveScale = 1.0;
+  let lastPr = -1;
+  let avgFrameMs = 16.6;
+  let adaptCooldown = 0;
+
+  function syncPixelRatio() {
+    const targetPr = Math.min(window.devicePixelRatio || 1, activePreset.maxPixelRatio) * adaptiveScale;
+    const clampedPr = Math.max(activePreset.minAdaptiveRatio || 0.85, Math.min(activePreset.maxPixelRatio, targetPr));
+    if (Math.abs(clampedPr - lastPr) < 0.04) return;
+    lastPr = clampedPr;
+    renderer.setPixelRatio(clampedPr);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    composer.setPixelRatio(clampedPr);
+    composer.setSize(window.innerWidth, window.innerHeight);
+    if (smaaPass.enabled) {
+      smaaPass.setSize(Math.floor(window.innerWidth * clampedPr), Math.floor(window.innerHeight * clampedPr));
+    }
+  }
 
   function applyQualityPreset(presetId) {
     const preset = GRAPHICS_PRESETS[presetId] || GRAPHICS_PRESETS.HIGH;
     activePreset = preset;
+    adaptiveScale = 1.0;
+    lastPr = -1;
     localStorage.setItem('nitrox_quality', preset.id);
 
-    const pr = Math.min(window.devicePixelRatio || 1, preset.maxPixelRatio);
-    renderer.setPixelRatio(pr);
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderTarget.samples = preset.msaaSamples ?? (preset.useSMAA ? 0 : 4);
     renderer.shadowMap.enabled = preset.shadowsEnabled;
-
-    composer.setPixelRatio(pr);
-    composer.setSize(window.innerWidth, window.innerHeight);
-    smaaPass.setSize(Math.floor(window.innerWidth * pr), Math.floor(window.innerHeight * pr));
 
     bloomPass.enabled = preset.useBloom && bloomUserEnabled;
     colorGradePass.enabled = preset.useColorGrade;
-    smaaPass.enabled = preset.useSMAA;
+    smaaPass.enabled = Boolean(preset.useSMAA);
 
+    syncPixelRatio();
     return preset;
   }
 
@@ -165,12 +181,31 @@ export function createRenderPipeline(scene, camera) {
     bloomPass.enabled = activePreset.useComposer && activePreset.useBloom && bloomUserEnabled;
 
     if (activePreset.useColorGrade) {
-      const highSpeed = Math.max(0, (speedRatio - 0.52) / 0.48);
+      const highSpeed = Math.max(0, (speedRatio - 0.54) / 0.46);
       const isNitro = Boolean(nitro);
       colorGradePass.uniforms.uVelocityBlur.value =
-        (highSpeed * 0.72 + (isNitro ? 0.32 : 0)) * activePreset.motionBlurStrength;
-      colorGradePass.uniforms.uAberration.value = isNitro ? 0.65 : highSpeed * 0.18;
+        (highSpeed * 0.65 + (isNitro ? 0.3 : 0)) * activePreset.motionBlurStrength;
+      colorGradePass.uniforms.uAberration.value = isNitro ? 0.48 : highSpeed * 0.14;
       colorGradePass.uniforms.uWarmth.value = warmth;
+    }
+  }
+
+  function reportFrameTime(dtSec) {
+    if (!dtSec || dtSec > 0.25) return;
+    const ms = dtSec * 1000;
+    avgFrameMs = avgFrameMs * 0.94 + ms * 0.06;
+    if (adaptCooldown > 0) {
+      adaptCooldown -= dtSec;
+      return;
+    }
+    if (avgFrameMs > 20.5 && adaptiveScale > 0.76) {
+      adaptiveScale = Math.max(0.76, adaptiveScale - 0.08);
+      syncPixelRatio();
+      adaptCooldown = 2.0;
+    } else if (avgFrameMs < 14.5 && adaptiveScale < 1.0) {
+      adaptiveScale = Math.min(1.0, adaptiveScale + 0.06);
+      syncPixelRatio();
+      adaptCooldown = 3.0;
     }
   }
 
@@ -195,12 +230,8 @@ export function createRenderPipeline(scene, camera) {
   function resize() {
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-    const pr = Math.min(window.devicePixelRatio || 1, activePreset.maxPixelRatio);
-    renderer.setPixelRatio(pr);
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    composer.setPixelRatio(pr);
-    composer.setSize(window.innerWidth, window.innerHeight);
-    smaaPass.setSize(Math.floor(window.innerWidth * pr), Math.floor(window.innerHeight * pr));
+    lastPr = -1;
+    syncPixelRatio();
   }
 
   return {
@@ -210,6 +241,7 @@ export function createRenderPipeline(scene, camera) {
     applyQualityPreset,
     getActivePreset,
     setDynamicEffects,
+    reportFrameTime,
     renderFrame,
     toggleBloom,
     resize,

@@ -28,7 +28,7 @@ export class MultiplayerClient {
     this.connected = false;
     this.lastSendTime = 0;
     this.lastWorldBroadcast = 0;
-    this.hostSettings = { trackId: 'endless', sprintKm: 10, laps: 3 };
+    this.hostSettings = { trackId: 'endless', sprintKm: 10 };
   }
 
   _getPeerConfig() {

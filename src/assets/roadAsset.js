@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getRoadFrame } from '../core/roadSpline.js';
+import { getRoadFrame, getHighwayBiomeAtDistance } from '../core/roadSpline.js';
 
 /**
  * Generates a crisp Start/Finish Checkered banner canvas texture
@@ -108,25 +108,63 @@ function createTunnelPortalGeometry() {
  * - Checkered Start/Finish Gantry for closed-circuit laps
  */
 export function createRoadAsset(scene, asphaltPBR, concretePBR) {
+  const puddleUniform = { value: 0.08 };
   const roadMat = new THREE.MeshStandardMaterial({
     map: asphaltPBR.map,
     normalMap: asphaltPBR.normalMap,
-    normalScale: new THREE.Vector2(0.85, 0.85),
+    normalScale: new THREE.Vector2(0.95, 0.95),
     roughnessMap: asphaltPBR.roughnessMap,
     aoMap: asphaltPBR.aoMap,
-    aoMapIntensity: 0.92,
-    roughness: 0.96,
+    aoMapIntensity: 0.94,
+    roughness: 0.95,
     metalness: 0.02,
-    envMapIntensity: 0.35,
+    envMapIntensity: 0.55,
   });
   roadMat.userData.dryRoughnessMap = asphaltPBR.roughnessMap;
   roadMat.userData.wetRoughnessMap = asphaltPBR.wetRoughnessMap || asphaltPBR.roughnessMap;
+  roadMat.userData.puddleUniform = puddleUniform;
+
+  // High-frequency world-locked asphalt grain + organic repair variation + puddle reflections
+  if (asphaltPBR.detailDiff) {
+    roadMat.onBeforeCompile = (shader) => {
+      shader.uniforms.uDetailDiff = { value: asphaltPBR.detailDiff };
+      shader.uniforms.uPuddle = puddleUniform;
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec2 vRoadWorldUv;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoadWorldUv = uv;');
+
+      shader.fragmentShader = shader.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>
+          uniform sampler2D uDetailDiff;
+          uniform float uPuddle;
+          varying vec2 vRoadWorldUv;`
+        )
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+          vec2 microUv = vec2(vRoadWorldUv.x * 11.5, vRoadWorldUv.y * 8.5);
+          vec3 microTex = texture2D(uDetailDiff, microUv).rgb;
+          float macroWave = sin(vRoadWorldUv.y * 1.3 + vRoadWorldUv.x * 6.2) * cos(vRoadWorldUv.y * 0.45 - vRoadWorldUv.x * 3.1);
+          diffuseColor.rgb *= mix(vec3(1.0), microTex * 1.45, 0.42);
+          diffuseColor.rgb *= (0.94 + 0.08 * macroWave);`
+        )
+        .replace(
+          '#include <roughnessmap_fragment>',
+          `#include <roughnessmap_fragment>
+          float pudNoise = sin(vRoadWorldUv.y * 3.4 + sin(vRoadWorldUv.x * 9.0) * 1.4) * cos(vRoadWorldUv.x * 14.0 + vRoadWorldUv.y * 1.1);
+          float puddleMask = smoothstep(0.32 - uPuddle * 0.65, 0.72, pudNoise) * smoothstep(0.06, 0.14, vRoadWorldUv.x) * smoothstep(0.94, 0.86, vRoadWorldUv.x);
+          roughnessFactor = mix(roughnessFactor, 0.06, clamp(puddleMask * uPuddle * 1.1, 0.0, 0.92));`
+        );
+    };
+  }
 
   const curbMat = new THREE.MeshStandardMaterial({
     map: concretePBR.map,
     normalMap: concretePBR.normalMap,
     color: 0xdbe0e6,
-    roughness: 0.85,
+    roughness: 0.84,
   });
 
   const SLICE_COUNT = 180;
@@ -137,6 +175,7 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
   function buildRoadRibbon(xMin, xMax, yOffset, uTileX, uTileZ, mat) {
     const vertCount = SLICE_COUNT * 2;
     const positions = new Float32Array(vertCount * 3);
+    const normals = new Float32Array(vertCount * 3);
     const uvs = new Float32Array(vertCount * 2);
     const indices = [];
 
@@ -151,10 +190,13 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
     const geo = new THREE.BufferGeometry();
     const posAttr = new THREE.BufferAttribute(positions, 3);
     posAttr.setUsage(THREE.DynamicDrawUsage);
+    const normAttr = new THREE.BufferAttribute(normals, 3);
+    normAttr.setUsage(THREE.DynamicDrawUsage);
     const uvAttr = new THREE.BufferAttribute(uvs, 2);
     uvAttr.setUsage(THREE.DynamicDrawUsage);
 
     geo.setAttribute('position', posAttr);
+    geo.setAttribute('normal', normAttr);
     geo.setAttribute('uv', uvAttr);
     geo.setAttribute('uv1', uvAttr);
     geo.setIndex(indices);
@@ -164,7 +206,7 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
     mesh.frustumCulled = false;
     scene.add(mesh);
 
-    return { geo, posAttr, uvAttr, xMin, xMax, yOffset, uTileX, uTileZ };
+    return { geo, posAttr, normAttr, uvAttr, xMin, xMax, yOffset, uTileX, uTileZ };
   }
 
   const asphaltRibbon = buildRoadRibbon(-HALF_WIDTH, HALF_WIDTH, 0, 1, 0.032, roadMat);
@@ -173,6 +215,7 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
 
   function updateRibbon(ribbon, roadDistance) {
     const pos = ribbon.posAttr.array;
+    const norm = ribbon.normAttr.array;
     const uv = ribbon.uvAttr.array;
     for (let i = 0; i < SLICE_COUNT; i++) {
       const z = START_Z - i * SLICE_STEP;
@@ -189,6 +232,17 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
       pos[pIdx + 4] = f.y + ribbon.yOffset;
       pos[pIdx + 5] = z;
 
+      // Exact analytical spline normal (zero computeVertexNormals per frame!)
+      const invN = 1.0 / Math.hypot(1.0, f.dyds);
+      const ny = invN;
+      const nz = f.dyds * invN;
+      norm[pIdx] = 0;
+      norm[pIdx + 1] = ny;
+      norm[pIdx + 2] = nz;
+      norm[pIdx + 3] = 0;
+      norm[pIdx + 4] = ny;
+      norm[pIdx + 5] = nz;
+
       const vCoord = -s * ribbon.uTileZ;
       uv[uIdx] = 0;
       uv[uIdx + 1] = vCoord;
@@ -196,8 +250,8 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
       uv[uIdx + 3] = vCoord;
     }
     ribbon.posAttr.needsUpdate = true;
+    ribbon.normAttr.needsUpdate = true;
     ribbon.uvAttr.needsUpdate = true;
-    ribbon.geo.computeVertexNormals();
   }
 
   // 1. Dashed Lane Dividers + Solid Outer Shoulder Lines + Reflective Studs
@@ -237,10 +291,10 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
     roughness: 0.32,
   });
   const signConfigs = [
-    { top: 'METROPOLIS 12 KM', sub: 'NORTHBOUND EXPRESSWAY · 4 LANES' },
+    { top: 'RIVERSIDE EXPRESS 4 KM', sub: 'NORTHBOUND EXPRESSWAY · 4 LANES' },
     { top: 'ALPINE SUMMIT 5 KM', sub: 'CAUTION: CROSSWINDS & LANDSLIDES' },
-    { top: 'APEX CIRCUIT NEXT EXIT', sub: 'NO SPEED LIMIT · TURBO ZONE' },
-    { top: 'HARBOR TUNNEL 3 KM', sub: 'HEADLIGHTS RECOMMENDED' },
+    { top: 'SKYLINE VIADUCT AHEAD', sub: 'ELEVATED VALLEY EXPRESSWAY' },
+    { top: 'CANYON TUNNEL 3 KM', sub: 'HEADLIGHTS RECOMMENDED' },
   ];
   const gantries = [];
 
@@ -347,28 +401,21 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
     bridges.push(bg);
   }
 
-  // 5. Closed-Circuit Start / Finish Checkered Gantry
-  const finishGateGroup = new THREE.Group();
-  const fgLegGeo = new THREE.CylinderGeometry(0.32, 0.4, 12.5, 10);
-  const fgL = new THREE.Mesh(fgLegGeo, steelMat);
-  fgL.position.set(-20.4, 6.25, 0);
-  const fgR = new THREE.Mesh(fgLegGeo, steelMat);
-  fgR.position.set(20.4, 6.25, 0);
-  const fgBannerMat = new THREE.MeshStandardMaterial({
-    map: createCheckeredBannerTexture(),
-    roughness: 0.35,
-    emissive: 0x0f172a,
-    emissiveIntensity: 0.25,
-  });
-  const fgBanner = new THREE.Mesh(new THREE.BoxGeometry(40.5, 3.6, 0.45), fgBannerMat);
-  fgBanner.position.set(0, 11.0, 0);
-  finishGateGroup.add(fgL, fgR, fgBanner);
-  finishGateGroup.visible = false;
-  scene.add(finishGateGroup);
+  // 5. Elevated Highway Viaduct Piers & Cross-Beams in Viaduct Biome Stretches
+  const VIADUCT_PIER_COUNT = 54;
+  const viaductPierGeo = new THREE.BoxGeometry(3.2, 24, 3.2);
+  const viaductDeckGeo = new THREE.BoxGeometry(40.2, 2.1, 4.4);
+  const viaductPierInst = new THREE.InstancedMesh(viaductPierGeo, bridgeConcreteMat, VIADUCT_PIER_COUNT * 2);
+  const viaductDeckInst = new THREE.InstancedMesh(viaductDeckGeo, bridgeConcreteMat, VIADUCT_PIER_COUNT);
+  viaductPierInst.receiveShadow = true;
+  viaductPierInst.frustumCulled = false;
+  viaductDeckInst.receiveShadow = true;
+  viaductDeckInst.frustumCulled = false;
+  scene.add(viaductPierInst, viaductDeckInst);
 
   const dummy = new THREE.Object3D();
 
-  function update(roadDistance, worldAdvance, speedRatio, sound, lapLen = 0) {
+  function update(roadDistance, worldAdvance, speedRatio, sound) {
     updateRibbon(asphaltRibbon, roadDistance);
     updateRibbon(leftCurbRibbon, roadDistance);
     updateRibbon(rightCurbRibbon, roadDistance);
@@ -467,24 +514,38 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
       br.rotation.y = f.yaw;
     }
 
-    // Checkered Start / Finish Line in closed circuit tracks
-    if (lapLen > 0) {
-      const distInLap = ((roadDistance % lapLen) + lapLen) % lapLen;
-      let finishZ = distInLap;
-      if (distInLap > lapLen - 1800) {
-        finishZ = distInLap - lapLen;
+    // Structural Viaduct Support Piers & Box Beams on Elevated Biome Stretches
+    const viaductStep = 65;
+    const baseViaductS = Math.floor(roadDistance / viaductStep) * viaductStep;
+    let vpIdx = 0;
+    let vdIdx = 0;
+    for (let row = -3; row < 48 && vdIdx < VIADUCT_PIER_COUNT; row++) {
+      const s = baseViaductS + row * viaductStep;
+      const z = roadDistance - s;
+      if (z < -2600 || z > 220) continue;
+      const b = getHighwayBiomeAtDistance(s);
+      if (b.viaductWeight < 0.26) continue;
+      const f = getRoadFrame(roadDistance, z);
+
+      dummy.position.set(f.x, f.y - 1.32, z);
+      dummy.rotation.set(0, f.yaw, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      viaductDeckInst.setMatrixAt(vdIdx++, dummy.matrix);
+
+      for (const px of [-14.5, 14.5]) {
+        if (vpIdx < VIADUCT_PIER_COUNT * 2) {
+          dummy.position.set(f.x + px, f.y - 13.0, z);
+          dummy.rotation.set(0, f.yaw, 0);
+          dummy.updateMatrix();
+          viaductPierInst.setMatrixAt(vpIdx++, dummy.matrix);
+        }
       }
-      if (finishZ > -2200 && finishZ < 180) {
-        finishGateGroup.visible = true;
-        const f = getRoadFrame(roadDistance, finishZ);
-        finishGateGroup.position.set(f.x, f.y, finishZ);
-        finishGateGroup.rotation.y = f.yaw;
-      } else {
-        finishGateGroup.visible = false;
-      }
-    } else {
-      finishGateGroup.visible = false;
     }
+    viaductDeckInst.count = vdIdx;
+    viaductDeckInst.instanceMatrix.needsUpdate = true;
+    viaductPierInst.count = vpIdx;
+    viaductPierInst.instanceMatrix.needsUpdate = true;
   }
 
   return { roadMat, update };

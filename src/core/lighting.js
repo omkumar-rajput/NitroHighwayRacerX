@@ -18,11 +18,11 @@ export const ENVIRONMENT_MODES = [
     rayleigh: 1.5,
     mieCoefficient: 0.004,
     mieDirectionalG: 0.82,
-    sunColor: 0xfff5e4,
-    sunInt: 1.9,
-    hemiSky: 0x8db8ee,
-    hemiGround: 0x3b4232,
-    hemiInt: 0.56,
+    sunColor: 0xfff6e8,
+    sunInt: 2.05,
+    hemiSky: 0x9ec7f5,
+    hemiGround: 0x5c684d,
+    hemiInt: 0.78,
     fogColor: 0xa2bdd4,
     fogDensity: 0.00042,
     exposure: 0.9,
@@ -211,17 +211,50 @@ export function createLightingSystem(scene, renderer) {
   sunLight.position.set(42, 72, -30);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
-  sunLight.shadow.camera.left = -46;
-  sunLight.shadow.camera.right = 46;
-  sunLight.shadow.camera.top = 95;
-  sunLight.shadow.camera.bottom = -55;
+  sunLight.shadow.camera.left = -38;
+  sunLight.shadow.camera.right = 38;
+  sunLight.shadow.camera.top = 82;
+  sunLight.shadow.camera.bottom = -32;
   sunLight.shadow.camera.near = 6;
-  sunLight.shadow.camera.far = 260;
-  sunLight.shadow.bias = -0.0004;
-  sunLight.shadow.normalBias = 0.026;
-  sunLight.target.position.set(0, 0, -45);
+  sunLight.shadow.camera.far = 230;
+  sunLight.shadow.bias = -0.0009;
+  sunLight.shadow.normalBias = 0.055;
+  sunLight.target.position.set(0, 0, -35);
   scene.add(sunLight);
   scene.add(sunLight.target);
+
+  // Automotive showroom studio key/rim rig (active only in lobby garage showcase)
+  const studioGroup = new THREE.Group();
+  const studioKey = new THREE.SpotLight(0xfff8ed, 4.2, 34, Math.PI / 4, 0.65, 1.0);
+  studioKey.position.set(-8.5, 9.2, 8.5);
+  studioKey.target.position.set(-0.5, 0.7, 0);
+  const studioRim = new THREE.SpotLight(0x7dd3fc, 2.8, 32, Math.PI / 4, 0.75, 1.0);
+  studioRim.position.set(8.5, 6.2, -9.0);
+  studioRim.target.position.set(0, 0.9, 0);
+
+  // Subtle automotive turntable showroom glass reflection ring under lobby vehicle & rider
+  const studioPadMat = new THREE.MeshPhysicalMaterial({
+    color: 0x050912,
+    roughness: 0.16,
+    metalness: 0.72,
+    clearcoat: 1.0,
+    clearcoatRoughness: 0.08,
+    transparent: true,
+    opacity: 0.36,
+    envMapIntensity: 1.25,
+  });
+  const studioPad = new THREE.Mesh(new THREE.CylinderGeometry(5.2, 5.4, 0.006, 48), studioPadMat);
+  studioPad.position.set(-0.5, 0.004, 0);
+  studioPad.receiveShadow = true;
+  const studioRimRing = new THREE.Mesh(
+    new THREE.RingGeometry(5.12, 5.24, 64),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.38, side: THREE.DoubleSide })
+  );
+  studioRimRing.rotation.x = -Math.PI / 2;
+  studioRimRing.position.set(-0.5, 0.01, 0);
+
+  studioGroup.add(studioKey, studioKey.target, studioRim, studioRim.target, studioPad, studioRimRing);
+  scene.add(studioGroup);
 
   const sunVec = new THREE.Vector3();
   const shadowSunOffset = new THREE.Vector3(36, 62, 18);
@@ -295,7 +328,10 @@ export function createLightingSystem(scene, renderer) {
     if (roadMat) {
       roadMat.roughness = mode.roadRoughness;
       roadMat.metalness = mode.roadMetalness;
-      roadMat.envMapIntensity = 0.45 + (mode.puddleFactor ?? 0.08) * 0.95;
+      roadMat.envMapIntensity = 0.5 + (mode.puddleFactor ?? 0.08) * 1.1;
+      if (roadMat.userData.puddleUniform) {
+        roadMat.userData.puddleUniform.value = mode.puddleFactor ?? 0.08;
+      }
       if (roadMat.userData.dryRoughnessMap && roadMat.userData.wetRoughnessMap) {
         const useWet = (mode.puddleFactor ?? 0) > 0.3 || mode.isRain;
         roadMat.roughnessMap = useWet
@@ -339,12 +375,23 @@ export function createLightingSystem(scene, renderer) {
     sunLight.castShadow = preset.shadowMapSize >= 512;
   }
 
+  function setShowcaseMode(enabled, centerX = 0, groundY = 0) {
+    studioGroup.visible = Boolean(enabled);
+    if (enabled) {
+      studioGroup.position.set(centerX, groundY, 0);
+    }
+  }
+
   function updateShadowTarget(carX) {
-    sunLight.target.position.set(carX, 0, -45);
+    // Texel-snap shadow frustum center to eliminate shadow edge swimming while moving
+    const frustumW = 76;
+    const texelSize = frustumW / Math.max(512, sunLight.shadow.mapSize.x);
+    const snappedX = Math.round(carX / texelSize) * texelSize;
+    sunLight.target.position.set(snappedX, 0, -35);
     sunLight.position.set(
-      carX + shadowSunOffset.x,
+      snappedX + shadowSunOffset.x,
       shadowSunOffset.y,
-      -45 + shadowSunOffset.z
+      -35 + shadowSunOffset.z
     );
   }
 
@@ -360,6 +407,7 @@ export function createLightingSystem(scene, renderer) {
     applyMode,
     updateQuality,
     updateShadowTarget,
+    setShowcaseMode,
     getEnvMap,
     getCurrentMode,
   };

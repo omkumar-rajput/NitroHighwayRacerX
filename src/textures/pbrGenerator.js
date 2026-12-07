@@ -292,14 +292,42 @@ export function createAsphaltPBR(anisotropy = 16) {
     roughnessMap.needsUpdate = true;
   });
 
-  return { map, normalMap, roughnessMap, wetRoughnessMap, aoMap };
+  // High-frequency seamless asphalt aggregate tile for razor-sharp close-up road detail
+  const loader = new THREE.TextureLoader();
+  const detailDiff = loader.load('./assets/pbr/asphalt_diff.jpg', () => {
+    detailDiff.needsUpdate = true;
+  });
+  detailDiff.wrapS = THREE.RepeatWrapping;
+  detailDiff.wrapT = THREE.RepeatWrapping;
+  detailDiff.colorSpace = THREE.SRGBColorSpace;
+  detailDiff.anisotropy = anisotropy;
+
+  const detailNor = loader.load('./assets/pbr/asphalt_nor.jpg', () => {
+    detailNor.needsUpdate = true;
+  });
+  detailNor.wrapS = THREE.RepeatWrapping;
+  detailNor.wrapT = THREE.RepeatWrapping;
+  detailNor.anisotropy = anisotropy;
+
+  return { map, normalMap, roughnessMap, wetRoughnessMap, aoMap, detailDiff, detailNor };
+}
+
+function loadTiledWebP(loader, url, anisotropy, isSRGB = true) {
+  const tex = loader.load(url, () => {
+    tex.needsUpdate = true;
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = anisotropy;
+  if (isSRGB) tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 /**
- * Multi-Scale Stratified Rock & Alpine Meadow PBR Terrain Textures.
+ * Multi-Scale Stratified Rock, Pebbles, Damp Sand & Alpine Meadow PBR Terrain Textures.
  */
 export function createTerrainPBR(anisotropy = 16) {
-  const size = 1024;
+  const size = 512;
   const repeat = 110;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -320,8 +348,7 @@ export function createTerrainPBR(anisotropy = 16) {
       const h = f1 * 0.32 + f2 * 0.3 + f3 * 0.22 + strata * 0.16;
       heights[idx] = h;
 
-      // High-contrast geological grain modulated cleanly by vertex biome colors
-      const v = 128 + h * 118;
+      const v = 132 + h * 112;
       data[pIdx] = v * 0.96;
       data[pIdx + 1] = v * 0.99;
       data[pIdx + 2] = v * 0.93;
@@ -337,38 +364,17 @@ export function createTerrainPBR(anisotropy = 16) {
   map.anisotropy = anisotropy;
   map.colorSpace = THREE.SRGBColorSpace;
 
-  const normalMap = buildNormalFromHeight(heights, size, 3.1, repeat, repeat, anisotropy);
+  const normalMap = buildNormalFromHeight(heights, size, 3.0, repeat, repeat, anisotropy);
 
-  // Blend real PolyHaven 1K Forest Ground & Stratified Cliff Rock Photogrammetry onto Terrain
-  const grassIm = new Image();
-  grassIm.src = './assets/pbr/grass_diff.jpg';
-  grassIm.onload = () => {
-    ctx.save();
-    ctx.globalAlpha = 0.65;
-    ctx.drawImage(grassIm, 0, 0, size, size);
-    const rockIm = new Image();
-    rockIm.src = './assets/pbr/rock_diff.jpg';
-    rockIm.onload = () => {
-      ctx.globalAlpha = 0.42;
-      ctx.drawImage(rockIm, 0, 0, size, size);
-      // Light neutral uplift so vertex biome colors keep clean tonal fidelity
-      ctx.globalAlpha = 0.28;
-      ctx.fillStyle = '#d4d8dc';
-      ctx.fillRect(0, 0, size, size);
-      ctx.restore();
-      map.needsUpdate = true;
-    };
-  };
+  const loader = new THREE.TextureLoader();
+  const grassMap = loadTiledWebP(loader, './assets/pbr/grass_diff.jpg', anisotropy, true);
+  const cliffMap = loadTiledWebP(loader, './assets/pbr/cliff_side_Diffuse.webp', anisotropy, true);
+  const cliffNor = loadTiledWebP(loader, './assets/pbr/cliff_side_nor_gl.webp', anisotropy, false);
+  const pebbleMap = loadTiledWebP(loader, './assets/pbr/ganges_river_pebbles_Diffuse.webp', anisotropy, true);
+  const sandMap = loadTiledWebP(loader, './assets/pbr/damp_sand_Diffuse.webp', anisotropy, true);
+  const snowMap = loadTiledWebP(loader, './assets/pbr/snow_diff.jpg', anisotropy, true);
 
-  const norIm = new Image();
-  norIm.src = './assets/pbr/rock_nor.jpg';
-  norIm.onload = () => {
-    const nctx = normalMap.image.getContext('2d');
-    nctx.drawImage(norIm, 0, 0, size, size);
-    normalMap.needsUpdate = true;
-  };
-
-  return { map, normalMap };
+  return { map, normalMap, grassMap, cliffMap, cliffNor, pebbleMap, sandMap, snowMap };
 }
 
 /**
@@ -488,6 +494,19 @@ export function createConcretePBR(anisotropy = 8) {
   map.colorSpace = THREE.SRGBColorSpace;
 
   const normalMap = buildNormalFromHeight(heights, size, 1.5, 1, 1, anisotropy);
+
+  const conIm = new Image();
+  conIm.src = './assets/pbr/concrete_panels_Diffuse.webp';
+  conIm.onload = () => {
+    ctx.drawImage(conIm, 0, 0, size, size);
+    map.needsUpdate = true;
+  };
+  const conNorIm = new Image();
+  conNorIm.src = './assets/pbr/concrete_panels_nor_gl.webp';
+  conNorIm.onload = () => {
+    normalMap.image.getContext('2d').drawImage(conNorIm, 0, 0, size, size);
+    normalMap.needsUpdate = true;
+  };
   return { map, normalMap };
 }
 

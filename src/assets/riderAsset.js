@@ -1,13 +1,18 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('./assets/draco/');
 
 const loader = new GLTFLoader();
+loader.setDRACOLoader(dracoLoader);
 
 /**
- * Photorealistic Rigged 3D Male & Female Racing Drivers (Garage Showcase):
- * - Male Rider: Skeletal `Soldier.glb` playing `Idle` animation with metallic carbon visor helmet.
- * - Female Rider: Skeletal `Michelle.glb` posed confidently with racing visor helmet beside the car.
- * Both mathematically grounded to exact `y = 0.000` with contact AO shadow.
+ * Photorealistic Adult Male & Female Racing Drivers (Showroom Showcase):
+ * Scaled at 1.28x real-world height (`male = 2.304m`, `female = 2.176m`) to match
+ * the unified `1.28x` automotive fleet scale, grounded to exact `y = 0.000`,
+ * playing natural `Idle` breathing animations.
  */
 export function createRiderAsset(scene) {
   const riderGroup = new THREE.Group();
@@ -20,7 +25,7 @@ export function createRiderAsset(scene) {
     opacity: 0.42,
     depthWrite: false,
   });
-  const shadowDisc = new THREE.Mesh(new THREE.CircleGeometry(0.58, 24), shadowMat);
+  const shadowDisc = new THREE.Mesh(new THREE.CircleGeometry(0.68, 24), shadowMat);
   shadowDisc.rotation.x = -Math.PI / 2;
   shadowDisc.position.y = 0.025;
   riderGroup.add(shadowDisc);
@@ -30,105 +35,61 @@ export function createRiderAsset(scene) {
   femaleHolder.visible = false;
   riderGroup.add(maleHolder, femaleHolder);
 
-  let maleMixer = null;
+  let maleRoot = null;
   let femaleRoot = null;
-  let maleLoaded = false;
 
-  // Load Male Rigged Soldier (Vanguard armored motorsport suit + visor)
-  loader.load('./assets/models/chars/Soldier.glb', (gltf) => {
-    const model = gltf.scene;
-    model.rotation.y = Math.PI; // native forward -Z -> face toward +Z showcase camera
-    model.updateMatrixWorld(true);
+  function loadNormalizedRider(url, targetHeight, holder, onLoaded) {
+    loader.load(url, (gltf) => {
+      const model = gltf.scene;
+      model.updateMatrixWorld(true);
 
-    const box = new THREE.Box3().setFromObject(model);
-    const sz = new THREE.Vector3();
-    box.getSize(sz);
-    const s = 1.82 / Math.max(0.01, sz.y);
-    model.scale.setScalar(s);
-    model.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(model);
+      const sz = new THREE.Vector3();
+      box.getSize(sz);
+      const s = targetHeight / Math.max(0.01, sz.y);
+      model.scale.setScalar(s);
+      model.updateMatrixWorld(true);
 
-    const sBox = new THREE.Box3().setFromObject(model);
-    const c = new THREE.Vector3();
-    sBox.getCenter(c);
-    model.position.x -= c.x;
-    model.position.z -= c.z;
-    model.position.y -= sBox.min.y;
+      const sBox = new THREE.Box3().setFromObject(model);
+      const c = new THREE.Vector3();
+      sBox.getCenter(c);
+      model.position.x -= c.x;
+      model.position.z -= c.z;
+      model.position.y -= sBox.min.y;
 
-    model.traverse((o) => {
-      if (o.isMesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-        if (o.material?.name?.includes('Visor')) {
-          o.material = new THREE.MeshPhysicalMaterial({
-            color: 0x0ea5e9,
-            metalness: 0.92,
-            roughness: 0.06,
-            clearcoat: 1.0,
-            envMapIntensity: 1.8,
-          });
+      model.traverse((o) => {
+        if (o.isMesh) {
+          o.castShadow = true;
+          o.receiveShadow = false;
+          if (o.material) {
+            const mn = (o.material.name || '').toLowerCase();
+            const on = (o.name || '').toLowerCase();
+            const isAlphaCard =
+              mn.includes('eyelash') || mn.includes('eyebrow') || mn.includes('bob') || mn.includes('short') ||
+              on.includes('eyelash') || on.includes('eyebrow') || on.includes('hair') || on.includes('bob') || on.includes('short');
+            o.material.side = THREE.DoubleSide;
+            o.material.transparent = false;
+            o.material.depthWrite = true;
+            o.material.alphaTest = isAlphaCard ? 0.38 : 0.0;
+            o.material.envMapIntensity = 1.05;
+            if (mn.includes('high-poly') || on.includes('high-poly')) {
+              o.material.roughness = 0.08;
+            }
+          }
         }
-      }
-    });
+      });
 
-    maleHolder.add(model);
-    if (gltf.animations && gltf.animations.length > 0) {
-      maleMixer = new THREE.AnimationMixer(model);
-      const idleClip =
-        THREE.AnimationClip.findByName(gltf.animations, 'Idle') || gltf.animations[0];
-      maleMixer.clipAction(idleClip).play();
-    }
-    maleLoaded = true;
+      holder.add(model);
+      onLoaded(model);
+    });
+  }
+
+  loadNormalizedRider('./assets/models/chars/male_rider.glb', 1.80 * 1.28, maleHolder, (m) => {
+    maleRoot = m;
   });
 
-  // Load Female Rigged Michelle + relax arms gracefully + mount glossy visor helmet at hand
-  loader.load('./assets/models/chars/Michelle.glb', (gltf) => {
-    const model = gltf.scene;
-    model.updateMatrixWorld(true);
-
-    const box = new THREE.Box3().setFromObject(model);
-    const sz = new THREE.Vector3();
-    box.getSize(sz);
-    const s = 1.72 / Math.max(0.01, sz.y);
-    model.scale.setScalar(s);
-    model.updateMatrixWorld(true);
-
-    const sBox = new THREE.Box3().setFromObject(model);
-    const c = new THREE.Vector3();
-    sBox.getCenter(c);
-    model.position.x -= c.x;
-    model.position.z -= c.z;
-    model.position.y -= sBox.min.y;
-
-    let lArm = null;
-    let rArm = null;
-    let lFore = null;
-    let rFore = null;
-    let headBone = null;
-
-    model.traverse((o) => {
-      if (o.isMesh) {
-        o.castShadow = true;
-        o.receiveShadow = true;
-      }
-      if (o.isBone) {
-        const bn = o.name;
-        if (bn.includes('LeftArm') && !bn.includes('Fore')) lArm = o;
-        if (bn.includes('RightArm') && !bn.includes('Fore')) rArm = o;
-        if (bn.includes('LeftForeArm')) lFore = o;
-        if (bn.includes('RightForeArm')) rFore = o;
-        if (bn === 'mixamorigHead' || bn === 'mixamorig:Head') headBone = o;
-      }
-    });
-
-    // Drop arms naturally downward from Mixamo T-Pose into confident driver stance
-    if (lArm) lArm.rotation.set(1.08, 0, 0);
-    if (rArm) rArm.rotation.set(1.08, 0, 0);
-    if (lFore) lFore.rotation.set(0.24, 0, 0);
-    if (rFore) rFore.rotation.set(0.24, 0, 0);
-    if (headBone) headBone.rotation.y = 0.14;
-
-    femaleHolder.add(model);
-    femaleRoot = model;
+  loadNormalizedRider('./assets/models/chars/female_rider.glb', 1.70 * 1.28, femaleHolder, (m) => {
+    femaleRoot = m;
   });
 
   let activeGender = 'male';
@@ -144,19 +105,14 @@ export function createRiderAsset(scene) {
     animTime += dt;
     riderGroup.visible = true;
 
-    const sideOffset = -2.55;
-    riderGroup.position.set(frame.x + sideOffset, frame.y, -0.2);
-    riderGroup.rotation.set(frame.pitch, frame.yaw + 0.35, 0);
+    const sideOffset = -2.65;
+    riderGroup.position.set(frame.x + sideOffset, frame.y, 0.55);
+    // Face rider cleanly forward-right (+Z/+X) toward the showroom camera
+    riderGroup.rotation.set(frame.pitch, frame.yaw + Math.PI * 0.88, 0);
 
-    if (maleMixer && activeGender === 'male') {
-      maleMixer.update(dt);
-    }
-    if (femaleRoot && activeGender === 'female') {
-      femaleRoot.rotation.y = Math.sin(animTime * 0.9) * 0.08;
-      femaleHolder.position.y = Math.sin(animTime * 2.2) * 0.008;
-    }
-    if (!maleLoaded && activeGender === 'male') {
-      maleHolder.position.y = 0;
+    const active = activeGender === 'male' ? maleRoot : femaleRoot;
+    if (active) {
+      active.rotation.y = Math.sin(animTime * 0.8) * 0.06;
     }
   }
 

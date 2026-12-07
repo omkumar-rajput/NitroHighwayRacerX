@@ -1,5 +1,12 @@
 import * as THREE from 'three';
-import { getRoadFrame } from '../core/roadSpline.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { getRoadFrame, getHighwayBiomeAtDistance } from '../core/roadSpline.js';
+
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('./assets/draco/');
+const envLoader = new GLTFLoader();
+envLoader.setDRACOLoader(dracoLoader);
 
 /**
  * Brushed Galvanized W-Beam Highway Guardrail & Reflective Delineator System.
@@ -36,6 +43,7 @@ export function createGuardrailAsset(scene) {
   function buildRailRibbon(xOffset) {
     const vertCount = SLICE_COUNT * 2;
     const positions = new Float32Array(vertCount * 3);
+    const normals = new Float32Array(vertCount * 3);
     const indices = [];
     for (let i = 0; i < SLICE_COUNT - 1; i++) {
       const a = i * 2;
@@ -48,7 +56,10 @@ export function createGuardrailAsset(scene) {
     const geo = new THREE.BufferGeometry();
     const posAttr = new THREE.BufferAttribute(positions, 3);
     posAttr.setUsage(THREE.DynamicDrawUsage);
+    const normAttr = new THREE.BufferAttribute(normals, 3);
+    normAttr.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('position', posAttr);
+    geo.setAttribute('normal', normAttr);
     geo.setIndex(indices);
 
     const mesh = new THREE.Mesh(geo, railMat);
@@ -57,7 +68,7 @@ export function createGuardrailAsset(scene) {
     mesh.frustumCulled = false;
     scene.add(mesh);
 
-    return { geo, posAttr, xOffset };
+    return { geo, posAttr, normAttr, xOffset };
   }
 
   const leftRail = buildRailRibbon(-RAIL_X);
@@ -65,6 +76,8 @@ export function createGuardrailAsset(scene) {
 
   function updateRailRibbon(ribbon, roadDistance) {
     const pos = ribbon.posAttr.array;
+    const norm = ribbon.normAttr.array;
+    const sideInward = ribbon.xOffset > 0 ? -1 : 1;
     for (let i = 0; i < SLICE_COUNT; i++) {
       const z = START_Z - i * SLICE_STEP;
       const f = getRoadFrame(roadDistance, z);
@@ -75,9 +88,19 @@ export function createGuardrailAsset(scene) {
       pos[pIdx + 3] = f.x + ribbon.xOffset;
       pos[pIdx + 4] = f.y + 1.02;
       pos[pIdx + 5] = z;
+
+      // Analytical inward normal (zero computeVertexNormals per frame!)
+      const nx = sideInward * Math.cos(f.yaw);
+      const nz = sideInward * Math.sin(f.yaw);
+      norm[pIdx] = nx;
+      norm[pIdx + 1] = 0.2;
+      norm[pIdx + 2] = nz;
+      norm[pIdx + 3] = nx;
+      norm[pIdx + 4] = 0.2;
+      norm[pIdx + 5] = nz;
     }
     ribbon.posAttr.needsUpdate = true;
-    ribbon.geo.computeVertexNormals();
+    ribbon.normAttr.needsUpdate = true;
   }
 
   const POST_PAIRS = 140;
@@ -99,6 +122,28 @@ export function createGuardrailAsset(scene) {
   reflInst.frustumCulled = false;
   scene.add(reflInst);
 
+  // Photogrammetry Concrete Jersey Barriers along viaduct & canyon zones
+  const BARRIER_PAIRS = 60;
+  let barrierInst = null;
+  envLoader.load('./assets/models/env/concrete_road_barrier_02.glb', (gltf) => {
+    let bGeo = null;
+    let bMat = null;
+    gltf.scene.traverse((o) => {
+      if (o.isMesh && !bGeo) {
+        bGeo = o.geometry.clone();
+        bGeo.rotateY(Math.PI / 2); // Align barrier length along Z
+        bMat = o.material;
+      }
+    });
+    if (bGeo && bMat) {
+      barrierInst = new THREE.InstancedMesh(bGeo, bMat, BARRIER_PAIRS * 2);
+      barrierInst.castShadow = true;
+      barrierInst.receiveShadow = true;
+      barrierInst.frustumCulled = false;
+      scene.add(barrierInst);
+    }
+  });
+
   const dummy = new THREE.Object3D();
 
   function update(roadDistance) {
@@ -118,6 +163,7 @@ export function createGuardrailAsset(scene) {
         if (idx >= POST_PAIRS * 2) break;
         dummy.position.set(f.x + side * POST_X, f.y + 0.56, z);
         dummy.rotation.set(0, f.yaw, 0);
+        dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
         postInst.setMatrixAt(idx, dummy.matrix);
 
@@ -132,6 +178,29 @@ export function createGuardrailAsset(scene) {
     reflInst.count = idx;
     postInst.instanceMatrix.needsUpdate = true;
     reflInst.instanceMatrix.needsUpdate = true;
+
+    if (barrierInst) {
+      const bSpacing = 12;
+      const baseB = Math.floor(roadDistance / bSpacing) * bSpacing;
+      let bIdx = 0;
+      for (let i = -4; i < BARRIER_PAIRS + 20 && bIdx < BARRIER_PAIRS * 2 - 1; i++) {
+        const s = baseB + i * bSpacing;
+        const z = roadDistance - s;
+        if (z < -1200 || z > 180) continue;
+        const bio = getHighwayBiomeAtDistance(s);
+        if (bio.viaductWeight < 0.35 && bio.canyonWeight < 0.45) continue;
+        const f = getRoadFrame(roadDistance, z);
+        for (const side of [-1, 1]) {
+          dummy.position.set(f.x + side * 19.15, f.y + 0.02, z);
+          dummy.rotation.set(0, f.yaw, 0);
+          dummy.scale.set(1.0, 1.0, 1.35);
+          dummy.updateMatrix();
+          barrierInst.setMatrixAt(bIdx++, dummy.matrix);
+        }
+      }
+      barrierInst.count = bIdx;
+      barrierInst.instanceMatrix.needsUpdate = true;
+    }
   }
 
   return { update };

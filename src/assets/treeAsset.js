@@ -1,156 +1,180 @@
 import * as THREE from 'three';
-import { getRoadFrame } from '../core/roadSpline.js';
-import { createFoliageClusterTexture } from '../textures/pbrGenerator.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { getRoadFrame, getHighwayBiomeAtDistance } from '../core/roadSpline.js';
 import { ridgedTerrainHeight } from './terrainAsset.js';
 
-/**
- * Helper: build a star-crossed volumetric leaf/needle cluster geometry
- * so each foliage instance catches light and casts organic shadows from any angle.
- */
-function buildFoliageCrownGeometry(tiers, baseRadius, height, isPine) {
-  const positions = [];
-  const normals = [];
-  const uvs = [];
-  const indices = [];
-  let vertOffset = 0;
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('./assets/draco/');
+const envLoader = new GLTFLoader();
+envLoader.setDRACOLoader(dracoLoader);
 
-  for (let t = 0; t < tiers; t++) {
-    const frac = t / Math.max(1, tiers - 1);
-    const tierY = isPine ? frac * height * 0.78 + height * 0.22 : height * (0.35 + frac * 0.42);
-    const tierR = isPine ? baseRadius * (1.0 - frac * 0.68) : baseRadius * (0.78 + Math.sin(frac * Math.PI) * 0.34);
-    const cardH = isPine ? height * (0.44 - frac * 0.16) : height * 0.56;
-    const planes = isPine ? 3 : 3;
-
-    for (let p = 0; p < planes; p++) {
-      const yaw = (p / planes) * Math.PI + t * 0.55;
-      const tilt = isPine ? 0.26 : (p % 2 === 0 ? 0.22 : -0.18);
-      const cosY = Math.cos(yaw);
-      const sinY = Math.sin(yaw);
-      const cosT = Math.cos(tilt);
-      const sinT = Math.sin(tilt);
-
-      const corners = [
-        [-tierR, -cardH * 0.45, 0],
-        [tierR, -cardH * 0.45, 0],
-        [tierR, cardH * 0.55, 0],
-        [-tierR, cardH * 0.55, 0],
-      ];
-      const cUvs = [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-        [0, 1],
-      ];
-
-      for (let k = 0; k < 4; k++) {
-        const [cx, cy, cz] = corners[k];
-        const ty = cy * cosT - cz * sinT;
-        const tz = cy * sinT + cz * cosT;
-        const rx = cx * cosY - tz * sinY;
-        const rz = cx * sinY + tz * cosY;
-
-        positions.push(rx, tierY + ty, rz);
-        normals.push(-sinY * 0.35, 0.85, cosY * 0.35);
-        uvs.push(cUvs[k][0], cUvs[k][1]);
-      }
-
-      indices.push(
-        vertOffset,
-        vertOffset + 1,
-        vertOffset + 2,
-        vertOffset,
-        vertOffset + 2,
-        vertOffset + 3
-      );
-      vertOffset += 4;
+function mergePlantGlb(sceneRoot) {
+  sceneRoot.updateMatrixWorld(true);
+  const geos = [];
+  let chosenMat = null;
+  sceneRoot.traverse((o) => {
+    if (!o.isMesh) return;
+    if (!chosenMat) chosenMat = o.material;
+    const g = o.geometry.clone();
+    g.applyMatrix4(o.matrixWorld);
+    if (g.index) {
+      const ni = g.toNonIndexed();
+      g.dispose();
+      geos.push(ni);
+    } else {
+      geos.push(g);
+    }
+  });
+  if (!geos.length || !chosenMat) return null;
+  // Normalize attribute sets before mergeGeometries
+  const reqAttrs = Object.keys(geos[0].attributes);
+  for (const g of geos) {
+    for (const k of Object.keys(g.attributes)) {
+      if (!reqAttrs.includes(k)) g.deleteAttribute(k);
     }
   }
+  const merged = geos.length === 1 ? geos[0] : mergeGeometries(geos, false);
+  if (!merged) return null;
+  merged.computeBoundingBox();
+  const c = new THREE.Vector3();
+  merged.boundingBox.getCenter(c);
+  merged.translate(-c.x, -merged.boundingBox.min.y, -c.z);
+  return { geometry: merged, material: chosenMat };
+}
 
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
-  geo.setIndex(indices);
-  geo.computeVertexNormals();
-  return geo;
+function tuneFoliageMat(mat) {
+  if (!mat) return mat;
+  mat.side = THREE.DoubleSide;
+  mat.alphaTest = 0.36;
+  mat.transparent = false;
+  mat.envMapIntensity = 0.52;
+  if ('roughness' in mat) mat.roughness = Math.max(mat.roughness ?? 0.85, 0.78);
+  return mat;
 }
 
 /**
- * AAA Instanced Vegetation System (only 4 GPU draw calls):
- * - 210 Tapered Mountain Pines (multi-tier bough cards + bark trunks)
- * - 115 Spreading Roadside Deciduous / Olive Oaks
- * - 320 Wind-Swaying Shrubs & Wild Grass Tuft Clusters
- * Respects graphics preset foliageRatio (LOW/HIGH/ULTRA) dynamically.
+ * AAA Multi-LOD Botanical Vegetation System:
+ * - Real 3D Blender Pine & Broadleaf trees with detailed bark & bough cards + Distance LOD (LOD0 < 390m, LOD1 >= 390m)
+ * - Poly Haven photogrammetry Shrubs, Ferns & Tall Meadow Grass along roadside swales and riverbanks
+ * - Biome-aware forest density & submerged riverbed avoidance
  */
 export function createTreeAsset(scene, barkPBR) {
-  const foliageTex = createFoliageClusterTexture();
   const dummy = new THREE.Object3D();
-
-  const trunkMat = new THREE.MeshStandardMaterial({
-    map: barkPBR.map,
-    normalMap: barkPBR.normalMap,
-    roughness: 0.94,
-    metalness: 0.02,
-  });
-
-  const foliageMat = new THREE.MeshStandardMaterial({
-    map: foliageTex,
-    alphaTest: 0.42,
-    side: THREE.DoubleSide,
-    roughness: 0.86,
-    metalness: 0.01,
-    envMapIntensity: 0.55,
-  });
-
-  // 1. Combined Tree Trunks (210 Pines + 115 Broadleaf = 325 trunks)
-  const PINE_MAX = 210;
-  const OAK_MAX = 115;
+  const PINE_MAX = 230;
+  const OAK_MAX = 135;
   const TREE_MAX = PINE_MAX + OAK_MAX;
-  const GRASS_MAX = 320;
-  const SPAN = 2100;
+  const SHRUB_MAX = 280;
+  const FERN_MAX = 180;
+  const SPAN = 2250;
+  const LOD_SPLIT_Z = -390;
 
-  const trunkGeo = new THREE.CylinderGeometry(0.16, 0.38, 6.2, 6);
-  trunkGeo.translate(0, 3.1, 0);
-  const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, TREE_MAX);
-  trunkInst.castShadow = true;
-  trunkInst.receiveShadow = true;
-  trunkInst.frustumCulled = false;
-  scene.add(trunkInst);
+  const lodInst = {
+    pine0: null, // { trunk, leaves }
+    pine1: null,
+    oak0: null,
+    oak1: null,
+    shrub: null,
+    fern: null,
+  };
 
-  const pineCrownGeo = buildFoliageCrownGeometry(4, 3.3, 9.6, true);
-  const pineInst = new THREE.InstancedMesh(pineCrownGeo, foliageMat, PINE_MAX);
-  pineInst.castShadow = true;
-  pineInst.receiveShadow = true;
-  pineInst.frustumCulled = false;
-  scene.add(pineInst);
+  function setupTreeLod(url, maxCount, trunkName, leavesName, palette, isPine, cb) {
+    envLoader.load(url, (gltf) => {
+      let trunkGeo = null;
+      let trunkMat = null;
+      let leavesGeo = null;
+      let leavesMat = null;
+      gltf.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        const nm = (o.name || '').toLowerCase();
+        const mn = (o.material?.name || '').toLowerCase();
+        if (nm.includes('trunk') || mn.includes('bark') || (!trunkGeo && !nm.includes('foliage') && !mn.includes('leaf') && !mn.includes('needle'))) {
+          trunkGeo = o.geometry;
+          trunkMat = o.material;
+        } else {
+          leavesGeo = o.geometry;
+          leavesMat = tuneFoliageMat(o.material);
+        }
+      });
+      if (!trunkGeo || !leavesGeo) return;
+      if (barkPBR && trunkMat && !trunkMat.map) {
+        trunkMat.map = barkPBR.map;
+        trunkMat.normalMap = barkPBR.normalMap;
+      }
 
-  const oakCrownGeo = buildFoliageCrownGeometry(3, 3.8, 7.2, false);
-  const oakInst = new THREE.InstancedMesh(oakCrownGeo, foliageMat, OAK_MAX);
-  oakInst.castShadow = true;
-  oakInst.receiveShadow = true;
-  oakInst.frustumCulled = false;
-  scene.add(oakInst);
+      const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, maxCount);
+      const leavesInst = new THREE.InstancedMesh(leavesGeo, leavesMat, maxCount);
+      trunkInst.castShadow = false;
+      trunkInst.receiveShadow = true;
+      trunkInst.frustumCulled = false;
+      // Avoid alpha-tested foliage in the shadow depth pass for massive Apple Silicon GPU FPS boost
+      leavesInst.castShadow = false;
+      leavesInst.receiveShadow = true;
+      leavesInst.frustumCulled = false;
 
-  const shrubGeo = buildFoliageCrownGeometry(2, 1.35, 1.85, false);
-  const shrubInst = new THREE.InstancedMesh(shrubGeo, foliageMat, GRASS_MAX);
-  shrubInst.receiveShadow = true;
-  shrubInst.frustumCulled = false;
-  scene.add(shrubInst);
+      const tmp = new THREE.Color();
+      for (let i = 0; i < maxCount; i++) {
+        tmp.setHex(palette[i % palette.length]);
+        leavesInst.setColorAt(i, tmp);
+      }
+      if (leavesInst.instanceColor) leavesInst.instanceColor.needsUpdate = true;
 
-  // Assign per-instance natural botanical color variations
-  const tmpColor = new THREE.Color();
-  const pinePalette = [0x24462c, 0x2d5434, 0x1e3c28, 0x355e3b];
-  const oakPalette = [0x3d5c30, 0x4c6b34, 0x5d7236, 0x486238, 0x706c36];
-  const shrubPalette = [0x4c6936, 0x5f743b, 0x3c582e, 0x6b7040];
+      scene.add(trunkInst, leavesInst);
+      cb({ trunk: trunkInst, leaves: leavesInst });
+    });
+  }
 
+  const pinePalette = [0xffffff, 0xe8f5e9, 0xdcedc8, 0xf1f8e9];
+  const oakPalette = [0xffffff, 0xf1f8e9, 0xfff8e1, 0xe8f5e9];
+
+  setupTreeLod('./assets/models/env/pine_lod0.glb', PINE_MAX, 'Trunk', 'Needles', pinePalette, true, (r) => {
+    lodInst.pine0 = r;
+  });
+  setupTreeLod('./assets/models/env/pine_lod1.glb', PINE_MAX, 'Trunk', 'Needles', pinePalette, true, (r) => {
+    lodInst.pine1 = r;
+  });
+  setupTreeLod('./assets/models/env/broadleaf_lod0.glb', OAK_MAX, 'Trunk', 'Leaves', oakPalette, false, (r) => {
+    lodInst.oak0 = r;
+  });
+  setupTreeLod('./assets/models/env/broadleaf_lod1.glb', OAK_MAX, 'Trunk', 'Leaves', oakPalette, false, (r) => {
+    lodInst.oak1 = r;
+  });
+
+  envLoader.load('./assets/models/env/shrub_02.glb', (gltf) => {
+    const baked = mergePlantGlb(gltf.scene);
+    if (!baked) return;
+    tuneFoliageMat(baked.material);
+    const inst = new THREE.InstancedMesh(baked.geometry, baked.material, SHRUB_MAX);
+    inst.receiveShadow = true;
+    inst.frustumCulled = false;
+    scene.add(inst);
+    lodInst.shrub = inst;
+  });
+
+  envLoader.load('./assets/models/env/fern_02.glb', (gltf) => {
+    const baked = mergePlantGlb(gltf.scene);
+    if (!baked) return;
+    tuneFoliageMat(baked.material);
+    const inst = new THREE.InstancedMesh(baked.geometry, baked.material, FERN_MAX);
+    inst.receiveShadow = true;
+    inst.frustumCulled = false;
+    scene.add(inst);
+    lodInst.fern = inst;
+  });
+
+  // Deterministic tree & understory placement layouts
   const trees = [];
   for (let i = 0; i < TREE_MAX; i++) {
     const isPine = i < PINE_MAX;
-    const sideSign = Math.random() < 0.5 ? -1 : 1;
-    const distFromRoad = isPine ? 11 + Math.random() * 112 : 4.2 + Math.random() * 44;
-    const scale = isPine ? 0.85 + Math.random() * 1.15 : 0.78 + Math.random() * 0.75;
+    const sideSign = i % 2 === 0 ? -1 : 1;
+    const band = Math.random();
+    const distFromRoad = isPine
+      ? 9.5 + band * band * 125
+      : 4.5 + band * 52;
+    const scale = isPine ? 0.85 + Math.random() * 0.95 : 0.78 + Math.random() * 0.65;
     const z = 140 - (i / TREE_MAX) * SPAN + (Math.random() - 0.5) * 14;
-    const tree = {
+    trees.push({
       isPine,
       subIdx: isPine ? i : i - PINE_MAX,
       sideSign,
@@ -158,54 +182,41 @@ export function createTreeAsset(scene, barkPBR) {
       scale,
       z,
       yaw: Math.random() * Math.PI * 2,
-      lean: (Math.random() - 0.5) * 0.08,
+      lean: (Math.random() - 0.5) * 0.06,
       whooshed: false,
-      windPhase: Math.random() * 10,
-    };
-    trees.push(tree);
-
-    if (isPine) {
-      tmpColor.setHex(pinePalette[i % pinePalette.length]);
-      pineInst.setColorAt(tree.subIdx, tmpColor);
-    } else {
-      tmpColor.setHex(oakPalette[i % oakPalette.length]);
-      oakInst.setColorAt(tree.subIdx, tmpColor);
-    }
+      windPhase: Math.random() * 12,
+      densitySeed: Math.random(),
+    });
   }
-  if (pineInst.instanceColor) pineInst.instanceColor.needsUpdate = true;
-  if (oakInst.instanceColor) oakInst.instanceColor.needsUpdate = true;
 
   const shrubs = [];
-  for (let i = 0; i < GRASS_MAX; i++) {
+  for (let i = 0; i < SHRUB_MAX + FERN_MAX; i++) {
     const sideSign = i % 2 === 0 ? -1 : 1;
     shrubs.push({
+      isFern: i >= SHRUB_MAX,
       sideSign,
-      distFromRoad: 2.6 + Math.random() * 28,
-      scale: 0.6 + Math.random() * 0.9,
-      z: 150 - (i / GRASS_MAX) * SPAN + (Math.random() - 0.5) * 10,
+      distFromRoad: 2.8 + Math.random() * 28,
+      scale: i >= SHRUB_MAX ? 1.3 + Math.random() * 1.1 : 0.65 + Math.random() * 0.75,
+      z: 150 - (i / (SHRUB_MAX + FERN_MAX)) * SPAN + (Math.random() - 0.5) * 10,
       yaw: Math.random() * Math.PI * 2,
       windPhase: Math.random() * 12,
     });
-    tmpColor.setHex(shrubPalette[i % shrubPalette.length]);
-    shrubInst.setColorAt(i, tmpColor);
   }
-  if (shrubInst.instanceColor) shrubInst.instanceColor.needsUpdate = true;
 
   let windTime = 0;
 
   function update(roadDistance, worldAdvance, speedRatio, playerLaneX, sound, foliageRatio = 1.0) {
     windTime += 0.016;
-    const ratio = THREE.MathUtils.clamp(foliageRatio, 0.25, 1.0);
-    const activePines = Math.max(20, Math.floor(PINE_MAX * ratio));
-    const activeOaks = Math.max(12, Math.floor(OAK_MAX * ratio));
-    const activeShrubs = Math.max(40, Math.floor(GRASS_MAX * ratio));
+    const ratio = THREE.MathUtils.clamp(foliageRatio, 0.28, 1.0);
+    const activePines = Math.max(24, Math.floor(PINE_MAX * ratio));
+    const activeOaks = Math.max(16, Math.floor(OAK_MAX * ratio));
+    const activeShrubs = Math.max(30, Math.floor(SHRUB_MAX * ratio));
+    const activeFerns = Math.max(20, Math.floor(FERN_MAX * ratio));
 
-    pineInst.count = activePines;
-    oakInst.count = activeOaks;
-    trunkInst.count = activePines + activeOaks;
-    shrubInst.count = activeShrubs;
-
-    let trunkCursor = 0;
+    let p0Idx = 0;
+    let p1Idx = 0;
+    let o0Idx = 0;
+    let o1Idx = 0;
 
     for (let i = 0; i < TREE_MAX; i++) {
       const t = trees[i];
@@ -215,7 +226,7 @@ export function createTreeAsset(scene, barkPBR) {
         t.whooshed = false;
       }
 
-      if (sound && t.distFromRoad < 24 && !t.whooshed && t.z > -4 && t.z < 12) {
+      if (sound && t.distFromRoad < 22 && !t.whooshed && t.z > -4 && t.z < 12) {
         t.whooshed = true;
         const sideX = t.sideSign * (19.5 + t.distFromRoad);
         const pan = Math.max(-0.9, Math.min(0.9, (sideX - playerLaneX) / 22));
@@ -225,51 +236,113 @@ export function createTreeAsset(scene, barkPBR) {
       const active = t.isPine ? t.subIdx < activePines : t.subIdx < activeOaks;
       if (!active) continue;
 
-      const f = getRoadFrame(roadDistance, t.z);
       const s = roadDistance - t.z;
-      const terrainH = ridgedTerrainHeight(t.distFromRoad, s, t.sideSign);
-      const wx = f.x + t.sideSign * (19.4 + t.distFromRoad);
-      const wy = f.y + terrainH - 0.35;
-      const sway = Math.sin(windTime * 1.45 + t.windPhase) * 0.018;
+      const b = getHighwayBiomeAtDistance(s);
+      // Skip close trees inside viaduct drop-off directly or submerged inside river water!
+      const lxRel = t.sideSign * (19.4 + t.distFromRoad);
+      if (b.viaductWeight > 0.42 && t.distFromRoad < 32) continue;
+      if (b.riverPresence > 0.25 && Math.sign(b.riverCenterOffset) === t.sideSign) {
+        if (Math.abs(lxRel - b.riverCenterOffset) < b.riverHalfWidth + 4.2) continue;
+      }
+      // Canyon sparse zones keep hardy pines out of bare cliff faces
+      if (b.canyonWeight > 0.55 && t.densitySeed > 0.36) continue;
 
-      dummy.position.set(wx, wy, t.z);
-      dummy.rotation.set(sway, t.yaw, t.lean + sway * 0.7);
+      const f = getRoadFrame(roadDistance, t.z);
+      const terrainH = ridgedTerrainHeight(t.distFromRoad, s, t.sideSign);
+      const wy = f.y + terrainH - 0.15;
+      const sway = Math.sin(windTime * 1.4 + t.windPhase) * 0.015;
+
+      dummy.position.set(f.x + lxRel, wy, t.z);
+      dummy.rotation.set(sway, t.yaw, t.lean + sway * 0.6);
       dummy.scale.setScalar(t.scale);
       dummy.updateMatrix();
 
-      trunkInst.setMatrixAt(trunkCursor++, dummy.matrix);
+      const useLod0 = t.z > LOD_SPLIT_Z;
       if (t.isPine) {
-        pineInst.setMatrixAt(t.subIdx, dummy.matrix);
+        if (useLod0 && lodInst.pine0 && p0Idx < PINE_MAX) {
+          lodInst.pine0.trunk.setMatrixAt(p0Idx, dummy.matrix);
+          lodInst.pine0.leaves.setMatrixAt(p0Idx++, dummy.matrix);
+        } else if (lodInst.pine1 && p1Idx < PINE_MAX) {
+          lodInst.pine1.trunk.setMatrixAt(p1Idx, dummy.matrix);
+          lodInst.pine1.leaves.setMatrixAt(p1Idx++, dummy.matrix);
+        }
       } else {
-        oakInst.setMatrixAt(t.subIdx, dummy.matrix);
+        if (useLod0 && lodInst.oak0 && o0Idx < OAK_MAX) {
+          lodInst.oak0.trunk.setMatrixAt(o0Idx, dummy.matrix);
+          lodInst.oak0.leaves.setMatrixAt(o0Idx++, dummy.matrix);
+        } else if (lodInst.oak1 && o1Idx < OAK_MAX) {
+          lodInst.oak1.trunk.setMatrixAt(o1Idx, dummy.matrix);
+          lodInst.oak1.leaves.setMatrixAt(o1Idx++, dummy.matrix);
+        }
       }
     }
 
-    for (let i = 0; i < activeShrubs; i++) {
+    if (lodInst.pine0) {
+      lodInst.pine0.trunk.count = p0Idx;
+      lodInst.pine0.leaves.count = p0Idx;
+      lodInst.pine0.trunk.instanceMatrix.needsUpdate = true;
+      lodInst.pine0.leaves.instanceMatrix.needsUpdate = true;
+    }
+    if (lodInst.pine1) {
+      lodInst.pine1.trunk.count = p1Idx;
+      lodInst.pine1.leaves.count = p1Idx;
+      lodInst.pine1.trunk.instanceMatrix.needsUpdate = true;
+      lodInst.pine1.leaves.instanceMatrix.needsUpdate = true;
+    }
+    if (lodInst.oak0) {
+      lodInst.oak0.trunk.count = o0Idx;
+      lodInst.oak0.leaves.count = o0Idx;
+      lodInst.oak0.trunk.instanceMatrix.needsUpdate = true;
+      lodInst.oak0.leaves.instanceMatrix.needsUpdate = true;
+    }
+    if (lodInst.oak1) {
+      lodInst.oak1.trunk.count = o1Idx;
+      lodInst.oak1.leaves.count = o1Idx;
+      lodInst.oak1.trunk.instanceMatrix.needsUpdate = true;
+      lodInst.oak1.leaves.instanceMatrix.needsUpdate = true;
+    }
+
+    let shIdx = 0;
+    let fnIdx = 0;
+    for (let i = 0; i < shrubs.length; i++) {
       const sh = shrubs[i];
       sh.z += worldAdvance;
       if (sh.z > 150) sh.z -= SPAN;
+      if (sh.isFern && fnIdx >= activeFerns) continue;
+      if (!sh.isFern && shIdx >= activeShrubs) continue;
+
+      const s = roadDistance - sh.z;
+      const b = getHighwayBiomeAtDistance(s);
+      if (b.viaductWeight > 0.35 && sh.distFromRoad < 24) continue;
+      const lxRel = sh.sideSign * (19.4 + sh.distFromRoad);
+      if (b.riverPresence > 0.25 && Math.sign(b.riverCenterOffset) === sh.sideSign) {
+        if (Math.abs(lxRel - b.riverCenterOffset) < b.riverHalfWidth + 1.5) continue;
+      }
 
       const f = getRoadFrame(roadDistance, sh.z);
-      const s = roadDistance - sh.z;
       const terrainH = ridgedTerrainHeight(sh.distFromRoad, s, sh.sideSign);
-      const sway = Math.sin(windTime * 2.4 + sh.windPhase) * 0.045;
+      const sway = Math.sin(windTime * 2.3 + sh.windPhase) * 0.04;
 
-      dummy.position.set(
-        f.x + sh.sideSign * (19.4 + sh.distFromRoad),
-        f.y + terrainH - 0.12,
-        sh.z
-      );
-      dummy.rotation.set(sway, sh.yaw, sway * 0.8);
-      dummy.scale.set(sh.scale * 1.15, sh.scale, sh.scale * 1.15);
+      dummy.position.set(f.x + lxRel, f.y + terrainH - 0.06, sh.z);
+      dummy.rotation.set(sway, sh.yaw, sway * 0.7);
+      dummy.scale.setScalar(sh.scale);
       dummy.updateMatrix();
-      shrubInst.setMatrixAt(i, dummy.matrix);
+
+      if (sh.isFern && lodInst.fern) {
+        lodInst.fern.setMatrixAt(fnIdx++, dummy.matrix);
+      } else if (!sh.isFern && lodInst.shrub) {
+        lodInst.shrub.setMatrixAt(shIdx++, dummy.matrix);
+      }
     }
 
-    trunkInst.instanceMatrix.needsUpdate = true;
-    pineInst.instanceMatrix.needsUpdate = true;
-    oakInst.instanceMatrix.needsUpdate = true;
-    shrubInst.instanceMatrix.needsUpdate = true;
+    if (lodInst.shrub) {
+      lodInst.shrub.count = shIdx;
+      lodInst.shrub.instanceMatrix.needsUpdate = true;
+    }
+    if (lodInst.fern) {
+      lodInst.fern.count = fnIdx;
+      lodInst.fern.instanceMatrix.needsUpdate = true;
+    }
   }
 
   return { update };

@@ -65,39 +65,68 @@ const TRAFFIC_PAINT_COLORS = [
 
 const TRAFFIC_GLB_SPECS = {
   sedan: {
-    // 2012 Dodge Charger R/T Sedan: native front +Z -> rotY = Math.PI
+    // Pre-normalized 2012 Dodge Charger R/T Sedan: front -Z, y=0 ground (2.34 x 1.67 x 5.70)
     url: './assets/models/traffic/dodge_charger.glb',
-    rotY: Math.PI,
+    rotY: 0,
     targetWidth: 2.34,
     paintKeys: ['color_ch', 'ext1', 'untitledvehicle_exterior'],
     glassKeys: ['d_glass', 'windows', 'glass_surr', 'wind'],
     tailY: 0.92,
+    halfZ: 2.82,
     speedMin: 0.74,
     speedSpan: 0.2,
   },
   suv: {
-    // 2013 Jeep Grand Cherokee SRT8: native front -Z -> rotY = 0
+    // Pre-normalized 2013 Jeep Grand Cherokee SRT8: front -Z, y=0 ground (2.44 x 2.15 x 5.48)
     url: './assets/models/traffic/jeep_srt8.glb',
     rotY: 0,
     targetWidth: 2.44,
     paintKeys: ['carskin', 'skin1', 'door'],
     glassKeys: ['windshield', 'window'],
     tailY: 1.06,
+    halfZ: 2.70,
     speedMin: 0.68,
     speedSpan: 0.2,
   },
   coupe: {
-    // Detailed Sports Coupe with real spinning wheels: native front +Z -> rotY = Math.PI
+    // Pre-normalized Sports Coupe: front -Z, y=0 ground (2.28 x 1.56 x 4.81)
     url: './assets/models/traffic/city_coupe.glb',
-    rotY: Math.PI,
+    rotY: 0,
     targetWidth: 2.28,
     paintKeys: ['body'],
     glassKeys: ['glass'],
     tailY: 0.88,
+    halfZ: 2.38,
     speedMin: 0.88,
     speedSpan: 0.24,
   },
 };
+
+let sharedTrafficPools = null;
+function getSharedTrafficPools() {
+  if (!sharedTrafficPools) {
+    sharedTrafficPools = {
+      paints: TRAFFIC_PAINT_COLORS.map((hex) => new THREE.MeshStandardMaterial({
+        color: hex,
+        metalness: 0.64,
+        roughness: 0.22,
+        envMapIntensity: 1.32,
+      })),
+      glass: new THREE.MeshStandardMaterial({
+        color: 0x0a101d,
+        metalness: 0.28,
+        roughness: 0.08,
+        envMapIntensity: 1.75,
+      }),
+      head: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe0f2fe, emissiveIntensity: 2.2 }),
+      tail: new THREE.MeshStandardMaterial({ color: 0xff1a1a, emissive: 0xee0000, emissiveIntensity: 2.1 }),
+      blinker: new THREE.MeshStandardMaterial({ color: 0xffa600, emissive: 0xff8800, emissiveIntensity: 3.0 }),
+      clonedByUrl: new Map(),
+      semiShared: null,
+    };
+  }
+  return sharedTrafficPools;
+}
 
 function createDetailedSemiHauler(paintHex, envMap) {
   const g = new THREE.Group();
@@ -221,30 +250,15 @@ export function createTrafficVehicle(envMap) {
   const type = roll < 0.14 ? 'truck' : roll < 0.44 ? 'suv' : roll < 0.74 ? 'sedan' : 'coupe';
 
   const group = new THREE.Group();
-  const colorHex = TRAFFIC_PAINT_COLORS[Math.floor(Math.random() * TRAFFIC_PAINT_COLORS.length)];
+  const colorIdx = Math.floor(Math.random() * TRAFFIC_PAINT_COLORS.length);
+  const colorHex = TRAFFIC_PAINT_COLORS[colorIdx];
+  const pools = getSharedTrafficPools();
 
-  const paintMat = new THREE.MeshPhysicalMaterial({
-    color: colorHex,
-    metalness: 0.72,
-    roughness: 0.18,
-    clearcoat: 0.95,
-    clearcoatRoughness: 0.06,
-    envMap,
-    envMapIntensity: 1.25,
-  });
-
-  const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x0a101d,
-    metalness: 0.25,
-    roughness: 0.05,
-    clearcoat: 1.0,
-    envMap,
-    envMapIntensity: 1.75,
-  });
-
-  const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe0f2fe, emissiveIntensity: 2.2 });
-  const tailMat = new THREE.MeshStandardMaterial({ color: 0xff1a1a, emissive: 0xee0000, emissiveIntensity: 2.1 });
-  const blinkerMat = new THREE.MeshStandardMaterial({ color: 0xffa600, emissive: 0xff8800, emissiveIntensity: 3.0 });
+  const paintMat = pools.paints[colorIdx];
+  const glassMat = pools.glass;
+  const headMat = pools.head;
+  const tailMat = pools.tail;
+  const blinkerMat = pools.blinker;
 
   const wheels = [];
   let halfZ = 2.75;
@@ -288,64 +302,50 @@ export function createTrafficVehicle(envMap) {
     speed = spec.speedMin + Math.random() * spec.speedSpan;
     bodyW = spec.targetWidth;
     tailY = spec.tailY;
+    halfZ = spec.halfZ;
 
-    leftSignal.position.set(-bodyW * 0.45, tailY, 2.68);
-    rightSignal.position.set(bodyW * 0.45, tailY, 2.68);
+    leftSignal.position.set(-bodyW * 0.44, tailY, halfZ + 0.04);
+    rightSignal.position.set(bodyW * 0.44, tailY, halfZ + 0.04);
+
+    if (!pools.clonedByUrl.has(spec.url)) {
+      pools.clonedByUrl.set(spec.url, new Map());
+    }
+    const urlMatMap = pools.clonedByUrl.get(spec.url);
 
     loadTrafficProto(spec.url)
       .then((proto) => {
         const clone = proto.clone(true);
-        const pivot = new THREE.Group();
-        clone.rotation.y = spec.rotY;
-        pivot.add(clone);
-        pivot.updateMatrixWorld(true);
-
-        const rawBox = new THREE.Box3().setFromObject(pivot);
-        const rawSz = new THREE.Vector3();
-        rawBox.getSize(rawSz);
-        const s = spec.targetWidth / Math.max(0.001, rawSz.x);
-        pivot.scale.setScalar(s);
-        pivot.updateMatrixWorld(true);
-
-        const scaledBox = new THREE.Box3().setFromObject(pivot);
-        const scaledCenter = new THREE.Vector3();
-        const scaledSz = new THREE.Vector3();
-        scaledBox.getCenter(scaledCenter);
-        scaledBox.getSize(scaledSz);
-
-        pivot.position.x -= scaledCenter.x;
-        pivot.position.z -= scaledCenter.z;
-        pivot.position.y -= scaledBox.min.y;
+        clone.rotation.y = spec.rotY || 0;
 
         clone.traverse((obj) => {
           if (!obj.isMesh) return;
-          obj.castShadow = true;
-          obj.receiveShadow = true;
+          obj.castShadow = false;
+          obj.receiveShadow = false;
 
           const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
           const next = mats.map((m) => {
-            const mn = (m?.name || '').toLowerCase();
+            if (!m) return m;
+            const mn = (m.name || '').toLowerCase();
             if (spec.paintKeys.some((k) => mn.includes(k))) return paintMat;
             if (spec.glassKeys.some((k) => mn.includes(k))) return glassMat;
-            const c = m.clone();
-            if (envMap) c.envMap = envMap;
-            return c;
+            if (!urlMatMap.has(m)) {
+              const c = m.clone();
+              c.envMap = null;
+              urlMatMap.set(m, c);
+            }
+            return urlMatMap.get(m);
           });
           obj.material = Array.isArray(obj.material) ? next : next[0];
         });
 
-        const rz = scaledSz.z * 0.49;
-        leftSignal.position.set(-bodyW * 0.44, tailY, rz + 0.04);
-        rightSignal.position.set(bodyW * 0.44, tailY, rz + 0.04);
-
         for (const sx of [-1, 1]) {
           const tl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.06), tailMat);
-          tl.position.set(sx * (bodyW * 0.34), tailY, rz + 0.02);
+          tl.position.set(sx * (bodyW * 0.34), tailY, halfZ + 0.02);
           group.add(tl);
         }
 
-        group.userData.halfZ = rz;
-        group.add(pivot);
+        group.userData.halfZ = halfZ;
+        group.add(clone);
       })
       .catch(() => {});
   }

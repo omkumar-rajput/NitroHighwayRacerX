@@ -1,5 +1,12 @@
 import * as THREE from 'three';
-import { getRoadFrame } from '../core/roadSpline.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { getRoadFrame, getHighwayBiomeAtDistance } from '../core/roadSpline.js';
+
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('./assets/draco/');
+const propLoader = new GLTFLoader();
+propLoader.setDRACOLoader(dracoLoader);
 
 function createBillboardTexture(bgColor, accentColor, headline, subline) {
   const canvas = document.createElement('canvas');
@@ -164,41 +171,44 @@ export function createRoadsidePropsAsset(scene) {
   }
 
   // ======================
-  // ROADSIDE BOULDERS & MILEPOST DELINEATORS
+  // PHOTOGRAMMETRY ROADSIDE BOULDERS (Poly Haven boulder_01 & rock_face_02)
   // ======================
-  const rockGeo = new THREE.IcosahedronGeometry(1.0, 2);
-  const rPos = rockGeo.attributes.position;
-  for (let i = 0; i < rPos.count; i++) {
-    const x = rPos.getX(i);
-    const y = rPos.getY(i);
-    const z = rPos.getZ(i);
-    const d = 1 + Math.sin(x * 3.4 + y * 2.1) * Math.cos(z * 2.8) * 0.24;
-    rPos.setXYZ(i, x * d, y * d * (y < 0 ? 0.65 : 1), z * d);
-  }
-  rockGeo.computeVertexNormals();
-
-  const rocks = [];
   const ROCK_COUNT = 36;
   const ROCK_SPAN = 2880;
-
+  const rocks = [];
   for (let i = 0; i < ROCK_COUNT; i++) {
     const side = i % 2 === 0 ? -1 : 1;
-    const rock = new THREE.Mesh(rockGeo, rockMat);
-    const sx = 1.1 + Math.random() * 1.9;
-    const sy = 0.65 + Math.random() * 0.9;
-    const sz = 1.1 + Math.random() * 1.8;
-    rock.scale.set(sx, sy, sz);
-    rock.userData = {
+    rocks.push({
+      side,
       offsetX: side * (24.5 + Math.random() * 14),
-      baseY: sy * 0.35,
+      sx: 1.4 + Math.random() * 1.9,
+      sy: 1.0 + Math.random() * 1.3,
+      sz: 1.3 + Math.random() * 1.8,
+      rotY: Math.random() * Math.PI * 2,
       z: -60 - i * (ROCK_SPAN / ROCK_COUNT),
-    };
-    rock.rotation.set(Math.random(), Math.random() * 3, Math.random());
-    rock.castShadow = true;
-    rock.receiveShadow = true;
-    scene.add(rock);
-    rocks.push(rock);
+    });
   }
+
+  let roadsideRockInst = null;
+  propLoader.load('./assets/models/env/boulder_01.glb', (gltf) => {
+    let rGeo = null;
+    let rMat = null;
+    gltf.scene.traverse((o) => {
+      if (o.isMesh && !rGeo) {
+        rGeo = o.geometry;
+        rMat = o.material;
+      }
+    });
+    if (rGeo && rMat) {
+      roadsideRockInst = new THREE.InstancedMesh(rGeo, rMat, ROCK_COUNT);
+      roadsideRockInst.castShadow = true;
+      roadsideRockInst.receiveShadow = true;
+      roadsideRockInst.frustumCulled = false;
+      scene.add(roadsideRockInst);
+    }
+  });
+
+  const dummy = new THREE.Object3D();
 
   function update(roadDistance, worldAdvance, speedKMH) {
     updateRadarCanvas(speedKMH);
@@ -219,11 +229,28 @@ export function createRoadsidePropsAsset(scene) {
       r.rotation.y = f.yaw - 0.18;
     }
 
+    let rIdx = 0;
     for (const rock of rocks) {
-      rock.userData.z += worldAdvance;
-      if (rock.userData.z > 260) rock.userData.z -= ROCK_SPAN;
-      const f = getRoadFrame(roadDistance, rock.userData.z);
-      rock.position.set(f.x + rock.userData.offsetX, f.y + rock.userData.baseY, rock.userData.z);
+      rock.z += worldAdvance;
+      if (rock.z > 260) rock.z -= ROCK_SPAN;
+      const s = roadDistance - rock.z;
+      const bio = getHighwayBiomeAtDistance(s);
+      if (bio.viaductWeight > 0.35) continue;
+      if (bio.riverPresence > 0.3 && Math.sign(bio.riverCenterOffset) === rock.side) {
+        if (Math.abs(rock.offsetX - bio.riverCenterOffset) < bio.riverHalfWidth + 2) continue;
+      }
+      if (roadsideRockInst) {
+        const f = getRoadFrame(roadDistance, rock.z);
+        dummy.position.set(f.x + rock.offsetX, f.y - 0.18, rock.z);
+        dummy.rotation.set(0, rock.rotY, 0);
+        dummy.scale.set(rock.sx, rock.sy, rock.sz);
+        dummy.updateMatrix();
+        roadsideRockInst.setMatrixAt(rIdx++, dummy.matrix);
+      }
+    }
+    if (roadsideRockInst) {
+      roadsideRockInst.count = rIdx;
+      roadsideRockInst.instanceMatrix.needsUpdate = true;
     }
   }
 
