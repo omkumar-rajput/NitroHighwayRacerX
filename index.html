@@ -63,9 +63,6 @@
     <div id="vsStandingsList" class="vs-standings"></div>
   </div>
 
-  <!-- FLOATING REMOTE PLAYER NAMEPLATES -->
-  <div id="remoteTagsContainer"></div>
-
   <!-- CLEAN COMPACT BOOST REWARD TOASTS -->
   <div id="rewardToastStack"></div>
 
@@ -214,6 +211,54 @@
           </div>
         </div>
 
+        <div class="mp-rules-box">
+          <div class="section-label" style="margin-top: 6px;">MULTIPLAYER MATCH OPTIONS</div>
+          <div class="mp-rules-grid">
+            <label class="mp-rule-item">
+              <span>Crash / Spawn</span>
+              <select id="mpOptRespawn">
+                <option value="blink" selected>⚡ Blink Respawn (2.8s)</option>
+                <option value="elim">💥 1-Crash Elimination</option>
+              </select>
+            </label>
+            <label class="mp-rule-item">
+              <span>Bot Traffic</span>
+              <select id="mpOptTraffic">
+                <option value="none" selected>🚫 No Bots</option>
+                <option value="light">🚗 Light Traffic</option>
+                <option value="dense">🚙 Dense Traffic</option>
+              </select>
+            </label>
+            <label class="mp-rule-item">
+              <span>Car Combat</span>
+              <select id="mpOptCombat">
+                <option value="on" selected>⚔️ Combat + Takedowns</option>
+                <option value="clean">🤝 Clean Race</option>
+              </select>
+            </label>
+            <label class="mp-rule-item">
+              <span>Nitro Rules</span>
+              <select id="mpOptNitro">
+                <option value="standard" selected>🔋 Standard N₂O</option>
+                <option value="unlimited">🔥 Unlimited Nitro</option>
+                <option value="off">⛔ Pure Speed (No N₂O)</option>
+              </select>
+            </label>
+            <label class="mp-rule-item mp-rule-full">
+              <span>Sky / Weather</span>
+              <select id="mpOptSky">
+                <option value="free" selected>🌤 Free Choice (Local)</option>
+                <option value="0">☀ Sunny Afternoon</option>
+                <option value="1">🌇 Golden Sunset</option>
+                <option value="2">☁ Cloudy Overcast</option>
+                <option value="3">🌧 Rainstorm</option>
+                <option value="4">🌙 Night Highway</option>
+                <option value="5">❄ Snowfall</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
         <div class="mp-columns">
           <div class="mp-box">
             <div class="mp-box-title">Host Room</div>
@@ -258,6 +303,16 @@
   <div id="gameOver">
     <h1 id="gameOverTitle">RACE COMPLETE</h1>
     <p id="finalStats">Score: 0 &nbsp;|&nbsp; Best: 0</p>
+    <div id="podiumSection" class="podium-section" style="display: none;">
+      <div id="winnerSpotlight" class="winner-spotlight"></div>
+      <div id="podiumRows" class="podium-rows"></div>
+      <div id="podiumInspector" class="podium-inspector"></div>
+      <div class="podium-reactions">
+        <button class="react-btn" data-emoji="🎉" data-text="GG!" type="button">🎉 GG!</button>
+        <button class="react-btn" data-emoji="🔥" data-text="NICE DRIVE!" type="button">🔥 NICE!</button>
+        <button class="react-btn" data-emoji="👏" data-text="WELL PLAYED!" type="button">👏 WP!</button>
+      </div>
+    </div>
     <div class="gameover-actions">
       <button id="restartRaceBtn" type="button">Race Again</button>
       <button id="backToGarageBtn" class="secondary-btn" type="button">Change Car / Garage</button>

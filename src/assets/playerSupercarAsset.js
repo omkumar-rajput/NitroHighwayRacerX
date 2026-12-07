@@ -56,6 +56,7 @@ const CAR_MODEL_SPECS = {
     rotY: 0,
     aoSize: [3.4, 7.2],
     exhausts: [[-0.24, 0.42, 2.92], [0.24, 0.42, 2.92]],
+    platePos: [0, 0.62, 2.95],
     cockpitCam: [-0.42, 1.30, -0.45],
     bonnetCam: [0, 1.24, -1.35],
     paintMatches: ['paint', 'coat'],
@@ -70,6 +71,7 @@ const CAR_MODEL_SPECS = {
     rotY: 0,
     aoSize: [3.3, 7.8],
     exhausts: [[-0.78, 0.36, 3.16], [0.78, 0.36, 3.16]],
+    platePos: [0, 0.56, 3.22],
     cockpitCam: [-0.45, 1.38, -0.50],
     bonnetCam: [0, 1.32, -1.55],
     paintMatches: ['carpaint', 'paint'],
@@ -84,6 +86,7 @@ const CAR_MODEL_SPECS = {
     rotY: 0,
     aoSize: [3.6, 7.2],
     exhausts: [[-0.14, 0.48, 2.90], [0.14, 0.48, 2.90]],
+    platePos: [0, 0.64, 2.93],
     cockpitCam: [-0.44, 1.24, -0.18],
     bonnetCam: [0, 1.16, -1.68],
     paintMatches: ['body_color'],
@@ -98,6 +101,7 @@ const CAR_MODEL_SPECS = {
     rotY: 0,
     aoSize: [3.7, 7.6],
     exhausts: [[-0.22, 0.52, 3.04], [0.22, 0.52, 3.04]],
+    platePos: [0, 0.68, 3.07],
     cockpitCam: [-0.46, 1.22, -0.52],
     bonnetCam: [0, 1.14, -1.45],
     paintMatches: ['mt_body'],
@@ -112,6 +116,7 @@ const CAR_MODEL_SPECS = {
     rotY: 0,
     aoSize: [3.4, 7.3],
     exhausts: [[-0.16, 0.58, 2.92], [0.16, 0.58, 2.92]],
+    platePos: [0, 0.72, 2.95],
     cockpitCam: [-0.40, 1.20, -0.52],
     bonnetCam: [0, 1.12, -1.48],
     paintMatches: ['main_body', 'body'],
@@ -217,6 +222,61 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
 
   const seatedDriverGroup = new THREE.Group();
   bodySuspGroup.add(seatedDriverGroup);
+
+  // Rear 3D License / Number Plate displaying player name cleanly without blocking road view
+  const plateCanvas = document.createElement('canvas');
+  plateCanvas.width = 512;
+  plateCanvas.height = 128;
+  const plateTex = new THREE.CanvasTexture(plateCanvas);
+  plateTex.colorSpace = THREE.SRGBColorSpace;
+  plateTex.anisotropy = 4;
+
+  const plateGroup = new THREE.Group();
+  const plateFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(0.86, 0.25, 0.024),
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.65 })
+  );
+  plateFrame.position.z = -0.013;
+  const plateFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.82, 0.21),
+    new THREE.MeshBasicMaterial({ map: plateTex })
+  );
+  plateGroup.add(plateFrame, plateFace);
+  bodySuspGroup.add(plateGroup);
+
+  let lastPlateKey = '';
+  function setPlateName(rawName, accentColor = '#38bdf8') {
+    const clean = (String(rawName || 'RACER').trim() || 'RACER').slice(0, 12).toUpperCase();
+    const key = `${clean}|${accentColor}`;
+    if (key === lastPlateKey) return;
+    lastPlateKey = key;
+
+    const ctx = plateCanvas.getContext('2d');
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, 512, 128);
+
+    // Motorsport side band
+    ctx.fillStyle = accentColor;
+    ctx.fillRect(0, 0, 62, 128);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = '900 22px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('NX', 31, 66);
+
+    // Subtle dark border
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(3, 3, 506, 122);
+
+    // Crisp player name centered on plate
+    ctx.fillStyle = '#0f172a';
+    const fontSize = clean.length <= 7 ? 64 : clean.length <= 10 ? 52 : 44;
+    ctx.font = `900 ${fontSize}px system-ui, -apple-system, sans-serif`;
+    ctx.fillText(clean, 286, 68);
+    plateTex.needsUpdate = true;
+  }
+  setPlateName(isRival ? 'RIVAL' : 'RACER', isRival ? '#fb923c' : '#38bdf8');
 
   const frontSteerPivots = [];
   const spinWheels = [];
@@ -461,6 +521,9 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     nozzles[0].nGroup.position.set(...spec.exhausts[0]);
     nozzles[1].nGroup.position.set(...spec.exhausts[1]);
     nozzles.forEach((n) => n.nGroup.scale.setScalar(carId === 'hyperion-450' ? 1.3 : 0.92));
+    if (spec.platePos) {
+      plateGroup.position.set(...spec.platePos);
+    }
   }
 
   let flameBlend = 0;
@@ -568,6 +631,8 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     frontSteerPivots,
     tailLightMat,
     headSpotLights,
+    plateGroup,
+    setPlateName,
     applyCarConfig,
     updateNitroFX,
     getCameraOffsets,

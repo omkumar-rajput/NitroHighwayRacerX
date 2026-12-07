@@ -37,6 +37,37 @@ export function createRiderAsset(scene) {
 
   let maleRoot = null;
   let femaleRoot = null;
+  const remoteRiderMap = new Map(); // id -> { group, shadowDisc, maleClone, femaleClone, gender }
+
+  function createRemoteSlot(id) {
+    const group = new THREE.Group();
+    const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.68, 24), shadowMat);
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.y = 0.025;
+    group.add(shadow);
+    scene.add(group);
+    const entry = { group, maleClone: null, femaleClone: null, gender: 'male' };
+    remoteRiderMap.set(id, entry);
+    return entry;
+  }
+
+  function syncSlotMesh(entry) {
+    if (entry.gender === 'male') {
+      if (!entry.maleClone && maleRoot) {
+        entry.maleClone = maleRoot.clone(true);
+        entry.group.add(entry.maleClone);
+      }
+      if (entry.maleClone) entry.maleClone.visible = true;
+      if (entry.femaleClone) entry.femaleClone.visible = false;
+    } else {
+      if (!entry.femaleClone && femaleRoot) {
+        entry.femaleClone = femaleRoot.clone(true);
+        entry.group.add(entry.femaleClone);
+      }
+      if (entry.femaleClone) entry.femaleClone.visible = true;
+      if (entry.maleClone) entry.maleClone.visible = false;
+    }
+  }
 
   function loadNormalizedRider(url, targetHeight, holder, onLoaded) {
     loader.load(url, (gltf) => {
@@ -101,12 +132,11 @@ export function createRiderAsset(scene) {
     femaleHolder.visible = activeGender === 'female';
   }
 
-  function updateShowcase(frame, dt) {
+  function updateShowcase(frame, dt, localOffsetX = -2.65, remoteSlots = []) {
     animTime += dt;
     riderGroup.visible = true;
 
-    const sideOffset = -2.65;
-    riderGroup.position.set(frame.x + sideOffset, frame.y, 0.55);
+    riderGroup.position.set(frame.x + localOffsetX, frame.y, 0.55);
     // Face rider cleanly forward-right (+Z/+X) toward the showroom camera
     riderGroup.rotation.set(frame.pitch, frame.yaw + Math.PI * 0.88, 0);
 
@@ -114,10 +144,35 @@ export function createRiderAsset(scene) {
     if (active) {
       active.rotation.y = Math.sin(animTime * 0.8) * 0.06;
     }
+
+    const activeIds = new Set(remoteSlots.map((s) => s.id));
+    for (const [id, entry] of remoteRiderMap.entries()) {
+      if (!activeIds.has(id)) {
+        scene.remove(entry.group);
+        remoteRiderMap.delete(id);
+      }
+    }
+
+    for (let i = 0; i < remoteSlots.length; i++) {
+      const slot = remoteSlots[i];
+      const entry = remoteRiderMap.get(slot.id) || createRemoteSlot(slot.id);
+      entry.gender = slot.gender === 'female' ? 'female' : 'male';
+      syncSlotMesh(entry);
+      entry.group.visible = true;
+      entry.group.position.set(frame.x + slot.offsetX, frame.y, slot.offsetZ ?? 0.55);
+      entry.group.rotation.set(frame.pitch, frame.yaw + Math.PI * 0.88, 0);
+      const clone = entry.gender === 'male' ? entry.maleClone : entry.femaleClone;
+      if (clone) {
+        clone.rotation.y = Math.sin(animTime * 0.8 + i * 1.1) * 0.06;
+      }
+    }
   }
 
   function hide() {
     riderGroup.visible = false;
+    for (const entry of remoteRiderMap.values()) {
+      entry.group.visible = false;
+    }
   }
 
   return { setGender, updateShowcase, hide };

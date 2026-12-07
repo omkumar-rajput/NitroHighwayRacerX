@@ -259,33 +259,6 @@ body {
   border: 1px solid rgba(56, 189, 248, 0.55);
 }
 
-/* FLOATING REMOTE PLAYER NAMEPLATES */
-#remoteTagsContainer {
-  pointer-events: none;
-  position: fixed;
-  inset: 0;
-  z-index: 95;
-}
-
-.player-tag {
-  position: fixed;
-  pointer-events: none;
-  transform: translate(-50%, -100%) scale(var(--tag-scale, 1));
-  transform-origin: center bottom;
-  background: rgba(9, 13, 24, 0.76);
-  backdrop-filter: blur(6px);
-  border: 1px solid rgba(251, 146, 60, 0.72);
-  color: #f8fafc;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.2px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  white-space: nowrap;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.55);
-  transition: opacity 0.12s linear;
-}
-
 /* CLEAN COMPACT BOOST REWARD NOTIFICATIONS (NON-BLOCKING) */
 #rewardToastStack {
   position: fixed;
@@ -1087,7 +1060,7 @@ body {
   margin-top: 14px;
 }
 
-#gameOver button {
+#gameOver .gameover-actions button {
   padding: 12px 24px;
   font-size: 16px;
   font-weight: 700;
@@ -1098,11 +1071,246 @@ body {
   cursor: pointer;
 }
 
-#gameOver button.secondary-btn {
+#gameOver .gameover-actions button.secondary-btn {
   background: rgba(14, 165, 233, 0.22);
   border: 1px solid rgba(56, 189, 248, 0.55);
 }
 
-#gameOver button:hover {
+#gameOver .gameover-actions button:hover:not(:disabled) {
   filter: brightness(1.1);
+}
+
+#gameOver .gameover-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* MULTIPLAYER-ONLY MATCH RULES */
+.mp-rules-box {
+  margin: 7px 0;
+  background: rgba(15, 23, 42, 0.58);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  border-radius: 10px;
+  padding: 7px 8px;
+}
+
+.mp-rules-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.mp-rule-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 10px;
+  color: rgba(226, 232, 240, 0.75);
+  font-weight: 700;
+}
+
+.mp-rule-item.mp-rule-full {
+  grid-column: 1 / -1;
+}
+
+.mp-rule-item select {
+  background: rgba(9, 14, 28, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 7px;
+  color: #f8fafc;
+  padding: 5px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.mp-rule-item select:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+/* INTERACTIVE ANIMATED MULTIPLAYER WINNER & PODIUM SECTION */
+.podium-section {
+  width: min(520px, 86vw);
+  margin: 12px auto 10px;
+  text-align: left;
+}
+
+.winner-spotlight {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: linear-gradient(125deg, rgba(234, 179, 8, 0.24), rgba(249, 115, 22, 0.18), rgba(15, 23, 42, 0.9));
+  border: 1.5px solid rgba(250, 204, 21, 0.75);
+  box-shadow: 0 0 28px rgba(250, 204, 21, 0.28);
+  margin-bottom: 10px;
+  animation: winnerGlowPulse 2.4s ease-in-out infinite;
+}
+
+.winner-spotlight::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.16) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: winnerSheen 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.winner-crown {
+  font-size: 28px;
+  animation: crownBounce 1.4s ease-in-out infinite;
+}
+
+.winner-title {
+  font-size: 15px;
+  font-weight: 900;
+  color: #fde047;
+  letter-spacing: 0.6px;
+}
+
+.winner-sub {
+  font-size: 11.5px;
+  color: #e2e8f0;
+  margin-top: 2px;
+}
+
+.winner-badge {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #facc15, #f97316);
+  color: #0f172a;
+  flex-shrink: 0;
+}
+
+.podium-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 185px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.podium-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+  cursor: pointer;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease;
+  animation: podiumRowIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(var(--rank-idx, 0) * 85ms);
+}
+
+.podium-row:hover {
+  transform: translateX(3px);
+  background: rgba(56, 189, 248, 0.14);
+}
+
+.podium-row.selected {
+  border-color: #38bdf8;
+  background: rgba(14, 165, 233, 0.22);
+}
+
+.podium-row.rank-1 {
+  border-color: rgba(250, 204, 21, 0.72);
+  background: rgba(234, 179, 8, 0.14);
+}
+
+.podium-row.rank-2 {
+  border-color: rgba(203, 213, 225, 0.65);
+  background: rgba(148, 163, 184, 0.13);
+}
+
+.podium-row.rank-3 {
+  border-color: rgba(251, 146, 60, 0.65);
+  background: rgba(234, 88, 12, 0.13);
+}
+
+.podium-rank-pill {
+  font-weight: 900;
+  font-size: 12px;
+  min-width: 34px;
+}
+
+.podium-row-main {
+  flex: 1;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.podium-row-stats {
+  font-size: 11px;
+  color: rgba(226, 232, 240, 0.85);
+  font-variant-numeric: tabular-nums;
+}
+
+.podium-inspector {
+  margin-top: 8px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  font-size: 11.5px;
+  color: #bae6fd;
+  line-height: 1.45;
+}
+
+.podium-reactions {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.react-btn {
+  padding: 6px 12px !important;
+  font-size: 12px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.1) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+}
+
+.react-btn:hover {
+  background: rgba(56, 189, 248, 0.28) !important;
+  border-color: #38bdf8 !important;
+}
+
+@keyframes winnerGlowPulse {
+  0%, 100% { box-shadow: 0 0 18px rgba(250, 204, 21, 0.24); }
+  50% { box-shadow: 0 0 34px rgba(250, 204, 21, 0.48); }
+}
+
+@keyframes winnerSheen {
+  0% { transform: translateX(-120%); }
+  55%, 100% { transform: translateX(120%); }
+}
+
+@keyframes crownBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-4px) scale(1.09); }
+}
+
+@keyframes podiumRowIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }

@@ -28,7 +28,15 @@ export class MultiplayerClient {
     this.connected = false;
     this.lastSendTime = 0;
     this.lastWorldBroadcast = 0;
-    this.hostSettings = { trackId: 'endless', sprintKm: 10 };
+    this.hostSettings = {
+      trackId: 'endless',
+      sprintKm: 10,
+      respawnMode: 'blink', // 'blink' | 'elim'
+      trafficMode: 'none', // 'none' | 'light' | 'dense'
+      combatMode: 'on', // 'on' | 'clean'
+      nitroMode: 'standard', // 'standard' | 'unlimited' | 'off'
+      skyMode: 'free', // 'free' | '0'..'5'
+    };
   }
 
   _getPeerConfig() {
@@ -107,6 +115,9 @@ export class MultiplayerClient {
         this.callbacks.onRaceStopped?.(msg);
       } else if (msg.type === 'rematch') {
         this.callbacks.onRematch?.(pid);
+      } else if (msg.type === 'reaction') {
+        this._broadcastToGuests(msg);
+        this.callbacks.onReaction?.(msg);
       }
     });
 
@@ -226,6 +237,8 @@ export class MultiplayerClient {
           }
         } else if (msg.type === 'stopRace') {
           this.callbacks.onRaceStopped?.(msg);
+        } else if (msg.type === 'reaction') {
+          this.callbacks.onReaction?.(msg);
         }
       });
 
@@ -343,6 +356,19 @@ export class MultiplayerClient {
   requestRematch() {
     if (this.hostConn && this.hostConn.open) {
       this.hostConn.send({ type: 'rematch' });
+    }
+  }
+
+  sendReaction(emoji, text, fromName) {
+    const payload = { type: 'reaction', emoji, text, from: fromName || 'Racer' };
+    if (this.role === 'host') {
+      this._broadcastToGuests(payload);
+    } else if (this.hostConn && this.hostConn.open) {
+      try {
+        this.hostConn.send(payload);
+      } catch {
+        // ignore
+      }
     }
   }
 
