@@ -431,6 +431,7 @@ body {
 }
 
 #stuntBanner {
+  pointer-events: none;
   display: none;
   position: absolute;
   top: 135px;
@@ -1312,5 +1313,230 @@ body {
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
+  }
+}
+
+/* MOBILE-ONLY HUD BADGES & TOUCH CONTROLS (HIDDEN ON PC/LAPTOP BY DEFAULT) */
+.mobile-only-badge {
+  display: none;
+}
+
+body.is-mobile .mobile-only-badge {
+  display: inline-block;
+}
+
+body.is-mobile #controlsHint {
+  display: none !important;
+}
+
+#mobileControls {
+  display: none;
+  position: fixed;
+  inset: auto 0 12px 0;
+  padding: 0 max(14px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-right));
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+  z-index: 165;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+body.is-mobile #mobileControls.is-active {
+  display: flex;
+}
+
+.mobile-steer-pad,
+.mobile-action-pad {
+  pointer-events: auto;
+  display: flex;
+  gap: 10px;
+  touch-action: none;
+}
+
+.mobile-action-pad {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.mobile-top-actions,
+.mobile-pedals {
+  display: flex;
+  gap: 8px;
+}
+
+.touch-btn {
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  border-radius: 16px;
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  background: rgba(10, 16, 30, 0.72);
+  backdrop-filter: blur(10px);
+  color: #f8fafc;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
+  transition: transform 0.06s ease, background 0.08s ease, border-color 0.08s ease;
+}
+
+.touch-btn.is-pressed,
+.touch-btn:active {
+  transform: scale(0.94);
+  border-color: #38bdf8;
+  background: rgba(14, 165, 233, 0.42);
+}
+
+.touch-steer {
+  width: 74px;
+  height: 74px;
+  font-size: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.touch-sub {
+  padding: 10px 12px;
+  font-size: 11px;
+  border-radius: 12px;
+}
+
+.touch-nitro {
+  padding: 10px 14px;
+  font-size: 12px;
+  border-radius: 12px;
+  border-color: rgba(56, 189, 248, 0.65);
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.35), rgba(168, 85, 247, 0.32));
+}
+
+.touch-nitro.is-pressed {
+  background: linear-gradient(135deg, rgba(14, 165, 233, 0.72), rgba(168, 85, 247, 0.65));
+}
+
+.touch-brake {
+  width: 82px;
+  height: 62px;
+  font-size: 12px;
+  border-color: rgba(239, 68, 68, 0.58);
+  background: rgba(127, 29, 29, 0.55);
+}
+
+.touch-brake.is-pressed {
+  background: rgba(220, 38, 38, 0.78);
+  border-color: #fca5a5;
+}
+
+.touch-gas {
+  width: 92px;
+  height: 72px;
+  font-size: 13px;
+  border-color: rgba(34, 197, 94, 0.62);
+  background: linear-gradient(145deg, rgba(22, 163, 74, 0.5), rgba(14, 165, 233, 0.32));
+}
+
+.touch-gas.is-pressed {
+  background: linear-gradient(145deg, rgba(34, 197, 94, 0.8), rgba(14, 165, 233, 0.55));
+  border-color: #86efac;
+}
+
+/* MOBILE RESPONSIVE HUD & GARAGE LAYOUT */
+body.is-mobile #hud {
+  top: 8px;
+  left: 8px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  min-width: 0;
+  max-width: calc(100vw - 132px);
+  border-radius: 12px;
+}
+
+body.is-mobile #hud .badge {
+  font-size: 9.5px;
+  padding: 3px 7px;
+}
+
+body.is-mobile #minimapCard {
+  top: 8px;
+  right: 8px;
+  width: 110px;
+  padding: 6px;
+}
+
+body.is-mobile #minimapTrackName {
+  display: none;
+}
+
+body.is-mobile #minimapCanvas {
+  width: 96px;
+  height: 96px;
+}
+
+body.is-mobile #stuntBanner {
+  top: 195px;
+  font-size: 12.5px;
+  padding: 6px 14px;
+  white-space: nowrap;
+}
+
+body.is-mobile #speedometer {
+  bottom: 148px;
+  right: 12px;
+  transform: scale(0.56);
+  transform-origin: bottom right;
+}
+
+body.is-mobile #versusHud {
+  top: 8px;
+  max-width: 42vw;
+  font-size: 10.5px;
+  padding: 6px 9px;
+}
+
+@media (max-width: 900px) {
+  #lobbyOverlay {
+    overflow-y: auto;
+    pointer-events: auto;
+    padding-bottom: 24px;
+  }
+
+  #lobbyTopBar {
+    position: sticky;
+    top: 8px;
+    margin: 8px;
+    padding: 8px 12px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  #lobbyTopBar h1 {
+    font-size: 15px;
+  }
+
+  .highway-badge {
+    display: none;
+  }
+
+  .side-dock {
+    position: static;
+    width: auto !important;
+    margin: 10px 10px 0;
+    max-height: none;
+  }
+
+  #leftDock {
+    margin-top: 170px;
+  }
+
+  #gameOver {
+    width: 92vw;
+    padding: 20px 18px;
+    max-height: 90vh;
+    overflow-y: auto;
   }
 }

@@ -117,7 +117,18 @@ const finalStatsUI = document.getElementById('finalStats');
 const restartHintUI = document.getElementById('restartHint');
 const restartRaceBtn = document.getElementById('restartRaceBtn');
 const backToGarageBtn = document.getElementById('backToGarageBtn');
+const pauseResumeBtn = document.getElementById('pauseResumeBtn');
 const pauseGarageBtn = document.getElementById('pauseGarageBtn');
+const pauseMobileBtn = document.getElementById('pauseMobileBtn');
+const hornMobileBtn = document.getElementById('hornMobileBtn');
+const mobileControlsUI = document.getElementById('mobileControls');
+const btnSteerLeft = document.getElementById('btnSteerLeft');
+const btnSteerRight = document.getElementById('btnSteerRight');
+const btnGas = document.getElementById('btnGas');
+const btnBrake = document.getElementById('btnBrake');
+const btnNitro = document.getElementById('btnNitro');
+const btnDrift = document.getElementById('btnDrift');
+const btnSlam = document.getElementById('btnSlam');
 const podiumSectionUI = document.getElementById('podiumSection');
 const winnerSpotlightUI = document.getElementById('winnerSpotlight');
 const podiumRowsUI = document.getElementById('podiumRows');
@@ -1649,10 +1660,12 @@ function startRace({ multiplayer, seed, sprintKm, settings = null, withCountdown
     countdownUI.style.display = 'none';
     showStuntBanner(`🏎 ${selectedCar.name.toUpperCase()} · ${selectedTrack.name.toUpperCase()}`, 1.8);
   }
+  syncMobileControlsVisibility();
 }
 
 function finishRace(title, subtitle) {
   gamePhase = 'gameover';
+  syncMobileControlsVisibility();
   speed = 0;
   mpBlinkTimer = 0;
   gameOverTitleUI.innerText = title;
@@ -1711,6 +1724,7 @@ function returnToGarage() {
   roofGroup.visible = true;
   seatedDriverGroup.visible = false;
   lobbyOverlayUI.style.display = 'block';
+  syncMobileControlsVisibility();
 }
 
 restartRaceBtn.addEventListener('click', () => {
@@ -1763,6 +1777,23 @@ pauseGarageBtn.addEventListener('click', () => {
   returnToGarage();
 });
 
+pauseResumeBtn?.addEventListener('click', () => {
+  handleFirstInteraction();
+  if (gamePhase === 'paused') {
+    togglePauseSolo();
+  }
+});
+
+pauseMobileBtn?.addEventListener('click', () => {
+  handleFirstInteraction();
+  togglePauseSolo();
+});
+
+hornMobileBtn?.addEventListener('click', () => {
+  handleFirstInteraction();
+  if (gamePhase === 'racing') sound.playHorn();
+});
+
 stopMatchBtn.addEventListener('click', () => {
   if (!isMultiplayer || gamePhase !== 'racing') return;
   handleFirstInteraction();
@@ -1778,8 +1809,119 @@ stopMatchBtn.addEventListener('click', () => {
 });
 
 // ======================
-// INPUT LISTENERS
+// DEVICE DETECTION (AUTO MOBILE VS PC CONTROLS) & INPUT LISTENERS
 // ======================
+function detectMobileDevice() {
+  const coarse = window.matchMedia?.('(pointer: coarse)')?.matches;
+  const noHover = window.matchMedia?.('(hover: none)')?.matches;
+  const mobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+  return Boolean((coarse && noHover) || mobileUA);
+}
+
+let isMobileControls = detectMobileDevice();
+
+function syncDeviceControlMode() {
+  isMobileControls = detectMobileDevice();
+  document.body.classList.toggle('is-mobile', isMobileControls);
+  syncMobileControlsVisibility();
+}
+
+function syncMobileControlsVisibility() {
+  if (!mobileControlsUI) return;
+  const showTouch = isMobileControls && (gamePhase === 'racing' || gamePhase === 'countdown');
+  mobileControlsUI.classList.toggle('is-active', showTouch);
+  if (!showTouch) clearTouchControls();
+}
+
+const touchHoldBindings = [
+  { el: btnSteerLeft, key: 'ArrowLeft' },
+  { el: btnSteerRight, key: 'ArrowRight' },
+  { el: btnGas, key: 'ArrowUp' },
+  { el: btnBrake, key: 'ArrowDown' },
+  { el: btnNitro, key: 'Space' },
+  { el: btnDrift, key: 'ShiftLeft' },
+];
+
+function clearTouchControls() {
+  for (const b of touchHoldBindings) {
+    keys[b.key] = false;
+    b.el?.classList.remove('is-pressed');
+  }
+  btnSlam?.classList.remove('is-pressed');
+}
+
+function bindTouchHoldButton(el, keyCode) {
+  if (!el) return;
+  const activePointers = new Set();
+  const press = (e) => {
+    e.preventDefault();
+    handleFirstInteraction();
+    activePointers.add(e.pointerId ?? 'touch');
+    keys[keyCode] = true;
+    el.classList.add('is-pressed');
+  };
+  const release = (e) => {
+    if (e) activePointers.delete(e.pointerId ?? 'touch');
+    else activePointers.clear();
+    if (activePointers.size === 0) {
+      keys[keyCode] = false;
+      el.classList.remove('is-pressed');
+    }
+  };
+  el.addEventListener('pointerdown', press);
+  el.addEventListener('pointerup', release);
+  el.addEventListener('pointercancel', release);
+  el.addEventListener('lostpointercapture', release);
+}
+
+for (const b of touchHoldBindings) {
+  bindTouchHoldButton(b.el, b.key);
+}
+
+if (btnSlam) {
+  btnSlam.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    handleFirstInteraction();
+    btnSlam.classList.add('is-pressed');
+    triggerCombatSlam();
+  });
+  const endSlam = () => btnSlam.classList.remove('is-pressed');
+  btnSlam.addEventListener('pointerup', endSlam);
+  btnSlam.addEventListener('pointercancel', endSlam);
+}
+
+window.addEventListener('blur', clearTouchControls);
+window.addEventListener('resize', syncDeviceControlMode);
+syncDeviceControlMode();
+
+function togglePauseSolo() {
+  if (gamePhase === 'racing' && !isMultiplayer) {
+    gamePhase = 'paused';
+    pauseOverlayUI.style.display = 'block';
+    sound.playUIClick();
+    syncMobileControlsVisibility();
+  } else if (gamePhase === 'paused') {
+    gamePhase = 'racing';
+    pauseOverlayUI.style.display = 'none';
+    sound.playUIClick();
+    syncMobileControlsVisibility();
+  }
+}
+
+function triggerCombatSlam() {
+  if (gamePhase !== 'racing' || playerRelY >= 1.2) return;
+  if (slamBoostTimer <= 0) {
+    slamBoostTimer = 0.28;
+    const slamDir = (keys['ArrowRight'] || keys['d'] || keys['D']) ? 1 : (keys['ArrowLeft'] || keys['a'] || keys['A']) ? -1 : 0;
+    if (slamDir !== 0) {
+      lateralVel = slamDir * 0.65;
+    } else {
+      speed = Math.min(selectedCar.boostMaxKMH / BASE_SPEED_KMH_UNIT, speed + 0.14);
+    }
+    sound.playRampLaunch(false);
+  }
+}
+
 function handleFirstInteraction() {
   if (!sound.started) {
     sound.unlock();
@@ -1804,33 +1946,15 @@ document.addEventListener('keydown', (e) => {
   }
 
   if (e.key === 'q' || e.key === 'Q') {
-    if (gamePhase === 'racing' && !isMultiplayer) {
-      gamePhase = 'paused';
-      pauseOverlayUI.style.display = 'block';
-      sound.playUIClick();
-    } else if (gamePhase === 'paused') {
-      gamePhase = 'racing';
-      pauseOverlayUI.style.display = 'none';
-      sound.playUIClick();
-    }
+    togglePauseSolo();
   }
 
   if (e.key === 'h' || e.key === 'H') {
     if (gamePhase === 'racing') sound.playHorn();
   }
 
-  if ((e.key === 'e' || e.key === 'E') && gamePhase === 'racing' && playerRelY < 1.2) {
-    // Active Combat Side-Slam Surge (especially deadly in Multiplayer!)
-    if (slamBoostTimer <= 0) {
-      slamBoostTimer = 0.28;
-      const slamDir = (keys['ArrowRight'] || keys['d'] || keys['D']) ? 1 : (keys['ArrowLeft'] || keys['a'] || keys['A']) ? -1 : 0;
-      if (slamDir !== 0) {
-        lateralVel = slamDir * 0.65;
-      } else {
-        speed = Math.min(selectedCar.boostMaxKMH / BASE_SPEED_KMH_UNIT, speed + 0.14);
-      }
-      sound.playRampLaunch(false);
-    }
+  if (e.key === 'e' || e.key === 'E') {
+    triggerCombatSlam();
   }
 
   if (e.key === 't' || e.key === 'T') {
