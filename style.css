@@ -1374,169 +1374,290 @@ body.is-mobile #mobileControls.is-active {
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  border-radius: 16px;
-  border: 1.5px solid rgba(255, 255, 255, 0.24);
-  background: rgba(10, 16, 30, 0.72);
-  backdrop-filter: blur(10px);
-  color: #f8fafc;
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.72);
   font-weight: 900;
-  letter-spacing: 0.4px;
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55);
-  transition: transform 0.06s ease, background 0.08s ease, border-color 0.08s ease;
+  transition: transform 0.06s ease, opacity 0.08s ease, filter 0.08s ease;
 }
 
 .touch-btn.is-pressed,
 .touch-btn:active {
-  transform: scale(0.94);
-  border-color: #38bdf8;
-  background: rgba(14, 165, 233, 0.42);
+  transform: scale(0.92);
+  filter: brightness(1.35) drop-shadow(0 0 12px rgba(56, 189, 248, 0.75));
 }
 
-.touch-steer {
-  width: 74px;
-  height: 74px;
-  font-size: 26px;
+/* Translucent Left/Right Steering Chevrons */
+.touch-chevron {
+  width: 78px;
+  height: 78px;
+  padding: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
+  color: rgba(248, 250, 252, 0.56);
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.55));
 }
 
-.touch-sub {
-  padding: 10px 12px;
-  font-size: 11px;
-  border-radius: 12px;
+.touch-chevron svg {
+  width: 100%;
+  height: 100%;
+  fill: currentColor;
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-width: 1.5;
 }
 
-.touch-nitro {
-  padding: 10px 14px;
-  font-size: 12px;
-  border-radius: 12px;
-  border-color: rgba(56, 189, 248, 0.65);
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0.35), rgba(168, 85, 247, 0.32));
+.touch-chevron.is-pressed {
+  color: rgba(255, 255, 255, 0.94);
 }
 
-.touch-nitro.is-pressed {
-  background: linear-gradient(135deg, rgba(14, 165, 233, 0.72), rgba(168, 85, 247, 0.65));
-}
-
-.touch-brake {
-  width: 82px;
-  height: 62px;
-  font-size: 12px;
-  border-color: rgba(239, 68, 68, 0.58);
-  background: rgba(127, 29, 29, 0.55);
-}
-
-.touch-brake.is-pressed {
-  background: rgba(220, 38, 38, 0.78);
-  border-color: #fca5a5;
-}
-
-.touch-gas {
-  width: 92px;
-  height: 72px;
+/* Translucent Brake/Drift Tire Pedal + Glowing Circular Cyan Nitro Orb */
+.touch-pill-mini {
+  padding: 6px 11px;
+  border-radius: 999px;
   font-size: 13px;
-  border-color: rgba(34, 197, 94, 0.62);
-  background: linear-gradient(145deg, rgba(22, 163, 74, 0.5), rgba(14, 165, 233, 0.32));
+  background: rgba(15, 23, 42, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(4px);
 }
 
-.touch-gas.is-pressed {
-  background: linear-gradient(145deg, rgba(34, 197, 94, 0.8), rgba(14, 165, 233, 0.55));
-  border-color: #86efac;
+.touch-pedal-brake {
+  width: 62px;
+  height: 78px;
+  padding: 4px;
+  color: rgba(226, 232, 240, 0.62);
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.55));
 }
 
-/* MOBILE RESPONSIVE HUD & GARAGE LAYOUT */
-body.is-mobile #hud {
+.touch-pedal-brake svg {
+  width: 100%;
+  height: 100%;
+}
+
+.touch-pedal-brake.is-pressed {
+  color: rgba(248, 113, 113, 0.95);
+}
+
+.touch-nitro-orb {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  padding: 4px;
+  background: radial-gradient(circle, rgba(14, 165, 233, 0.24) 0%, rgba(14, 165, 233, 0.04) 72%);
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+}
+
+.touch-nitro-orb svg {
+  width: 100%;
+  height: 100%;
+}
+
+.touch-nitro-orb.is-pressed {
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.55) 0%, rgba(14, 165, 233, 0.16) 75%);
+  box-shadow: 0 0 28px rgba(56, 189, 248, 0.8);
+}
+
+/* TRANSLUCENT ARCADE TOP HUD FOR MOBILE LANDSCAPE */
+body.is-mobile #hud,
+body.is-mobile #speedometer {
+  display: none !important;
+}
+
+#mobileTopHud {
+  pointer-events: none;
+  position: fixed;
   top: 8px;
-  left: 8px;
-  padding: 8px 10px;
-  font-size: 11.5px;
-  min-width: 0;
-  max-width: calc(100vw - 132px);
-  border-radius: 12px;
+  left: max(12px, env(safe-area-inset-left));
+  right: max(12px, env(safe-area-inset-right));
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  z-index: 160;
 }
 
-body.is-mobile #hud .badge {
-  font-size: 9.5px;
-  padding: 3px 7px;
+.mob-icon-btn {
+  pointer-events: auto;
+  touch-action: manipulation;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  background: rgba(10, 16, 30, 0.26);
+  color: rgba(250, 204, 21, 0.88);
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
 }
 
+.mob-icon-sm {
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+  border-color: rgba(255, 255, 255, 0.22);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.mob-right-icons {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.mob-center-cluster {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -2px;
+}
+
+.mob-speed-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.82);
+}
+
+#mobileSpeedVal {
+  font-size: 30px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: -0.5px;
+  color: #facc15;
+  line-height: 1;
+}
+
+.mob-speed-unit {
+  font-size: 11px;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.mob-arc-svg {
+  width: 196px;
+  height: 24px;
+  margin-top: -2px;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
+}
+
+.mob-meta-line {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: rgba(248, 250, 252, 0.86);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+  margin-top: -2px;
+  letter-spacing: 0.4px;
+}
+
+/* TRANSLUCENT BORDERLESS MINIMAP IN MOBILE LANDSCAPE */
 body.is-mobile #minimapCard {
-  top: 8px;
-  right: 8px;
-  width: 110px;
-  padding: 6px;
+  top: 56px;
+  left: max(12px, env(safe-area-inset-left));
+  right: auto;
+  width: 96px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  opacity: 0.72;
 }
 
-body.is-mobile #minimapTrackName {
+body.is-mobile .minimap-header {
   display: none;
 }
 
 body.is-mobile #minimapCanvas {
-  width: 96px;
-  height: 96px;
+  width: 92px;
+  height: 92px;
 }
 
 body.is-mobile #stuntBanner {
-  top: 195px;
+  top: 78px;
   font-size: 12.5px;
-  padding: 6px 14px;
+  padding: 5px 14px;
   white-space: nowrap;
-}
-
-body.is-mobile #speedometer {
-  bottom: 148px;
-  right: 12px;
-  transform: scale(0.56);
-  transform-origin: bottom right;
+  opacity: 0.9;
 }
 
 body.is-mobile #versusHud {
-  top: 8px;
-  max-width: 42vw;
-  font-size: 10.5px;
-  padding: 6px 9px;
+  top: 68px;
+  max-width: 36vw;
+  font-size: 10px;
+  padding: 5px 8px;
+  background: rgba(10, 14, 24, 0.36);
 }
 
-@media (max-width: 900px) {
-  #lobbyOverlay {
-    overflow-y: auto;
-    pointer-events: auto;
-    padding-bottom: 24px;
-  }
+/* PORTRAIT ROTATE PROMPT */
+#rotateOverlay {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  background: rgba(6, 9, 17, 0.92);
+  backdrop-filter: blur(12px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
 
-  #lobbyTopBar {
-    position: sticky;
-    top: 8px;
-    margin: 8px;
-    padding: 8px 12px;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
+.rotate-card {
+  max-width: 320px;
+  text-align: center;
+  color: #f8fafc;
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 18px;
+  padding: 24px 20px;
+}
 
-  #lobbyTopBar h1 {
-    font-size: 15px;
-  }
+.rotate-phone {
+  font-size: 46px;
+  animation: rotatePhoneHint 1.8s ease-in-out infinite;
+}
 
-  .highway-badge {
-    display: none;
-  }
+@keyframes rotatePhoneHint {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-90deg); }
+}
 
-  .side-dock {
-    position: static;
-    width: auto !important;
-    margin: 10px 10px 0;
-    max-height: none;
-  }
+/* MOBILE LANDSCAPE LOBBY DOCKS (COMPACT & TRANSLUCENT SO CENTER CAR STAYS VISIBLE) */
+body.is-mobile #lobbyTopBar {
+  margin: 6px 10px;
+  padding: 6px 12px;
+}
 
-  #leftDock {
-    margin-top: 170px;
-  }
+body.is-mobile #lobbyTopBar h1 {
+  font-size: 15px;
+}
 
-  #gameOver {
-    width: 92vw;
-    padding: 20px 18px;
-    max-height: 90vh;
-    overflow-y: auto;
-  }
+body.is-mobile .highway-badge {
+  display: none;
+}
+
+body.is-mobile .side-dock {
+  top: 68px;
+  bottom: 8px;
+  padding: 9px 10px;
+  background: linear-gradient(165deg, rgba(10, 14, 26, 0.56), rgba(6, 9, 17, 0.48));
+}
+
+body.is-mobile #leftDock {
+  left: 10px;
+  width: 210px;
+}
+
+body.is-mobile #rightDock {
+  right: 10px;
+  width: 255px;
+}
+
+body.is-mobile #gameOver {
+  width: min(520px, 90vw);
+  padding: 16px 20px;
+  max-height: 90vh;
+  overflow-y: auto;
 }

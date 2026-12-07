@@ -107,19 +107,63 @@
   <!-- MOBILE TOUCH CONTROLS (AUTO-SHOWN ON PHONES/TABLETS, HIDDEN ON PC/LAPTOP) -->
   <div id="mobileControls" aria-label="Mobile Touch Controls">
     <div class="mobile-steer-pad">
-      <button id="btnSteerLeft" class="touch-btn touch-steer" type="button" aria-label="Steer Left">◀</button>
-      <button id="btnSteerRight" class="touch-btn touch-steer" type="button" aria-label="Steer Right">▶</button>
+      <button id="btnSteerLeft" class="touch-btn touch-chevron" type="button" aria-label="Steer Left">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M44 10 L18 32 L44 54 L44 40 L33 32 L44 24 Z" /></svg>
+      </button>
+      <button id="btnSteerRight" class="touch-btn touch-chevron" type="button" aria-label="Steer Right">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 10 L46 32 L20 54 L20 40 L31 32 L20 24 Z" /></svg>
+      </button>
     </div>
     <div class="mobile-action-pad">
       <div class="mobile-top-actions">
-        <button id="btnDrift" class="touch-btn touch-sub" type="button">💨 DRIFT</button>
-        <button id="btnSlam" class="touch-btn touch-sub" type="button">⚔️ SLAM</button>
-        <button id="btnNitro" class="touch-btn touch-nitro" type="button">🔥 N₂O</button>
+        <button id="btnDrift" class="touch-btn touch-pill-mini" type="button">💨</button>
+        <button id="btnSlam" class="touch-btn touch-pill-mini" type="button">⚔️</button>
       </div>
       <div class="mobile-pedals">
-        <button id="btnBrake" class="touch-btn touch-brake" type="button">▼ BRAKE</button>
-        <button id="btnGas" class="touch-btn touch-gas" type="button">▲ GAS</button>
+        <button id="btnBrake" class="touch-btn touch-pedal-brake" type="button" aria-label="Brake / Drift">
+          <svg viewBox="0 0 48 64" aria-hidden="true">
+            <rect x="8" y="6" width="32" height="52" rx="7" fill="currentColor" opacity="0.88"/>
+            <path d="M12 18 L24 26 L36 18 M12 31 L24 39 L36 31 M12 44 L24 52 L36 44" stroke="rgba(15,23,42,0.75)" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button id="btnNitro" class="touch-btn touch-nitro-orb" type="button" aria-label="Nitro Boost">
+          <svg viewBox="0 0 64 64" aria-hidden="true">
+            <circle cx="32" cy="32" r="27" fill="none" stroke="rgba(56,189,248,0.85)" stroke-width="3"/>
+            <path d="M33 14 C39 23 43 28 43 36 A11 11 0 1 1 21 36 C21 29 25 24 28 21 C28 25 30 27 32 27 C31 22 32 18 33 14 Z" fill="#38bdf8"/>
+          </svg>
+        </button>
       </div>
+    </div>
+  </div>
+
+  <!-- TRANSLUCENT ARCADE MOBILE TOP HUD (LANDSCAPE) -->
+  <div id="mobileTopHud" style="display: none;">
+    <button id="mobilePauseIcon" class="mob-icon-btn" type="button" aria-label="Pause">⏸</button>
+    <div class="mob-center-cluster">
+      <div class="mob-speed-row">
+        <span id="mobileSpeedVal">0</span>
+        <span class="mob-speed-unit">km/h</span>
+      </div>
+      <svg class="mob-arc-svg" viewBox="0 0 220 34" aria-hidden="true">
+        <path d="M 16 8 Q 110 34 204 8" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="10" stroke-linecap="round"/>
+        <path id="mobileNitroArc" d="M 16 8 Q 110 34 204 8" fill="none" stroke="#facc15" stroke-width="10" stroke-linecap="round" stroke-dasharray="198" stroke-dashoffset="0"/>
+      </svg>
+      <div id="mobileMetaLine" class="mob-meta-line">0.0 km · 0 PTS</div>
+    </div>
+    <div class="mob-right-icons">
+      <button id="mobileHornIcon" class="mob-icon-btn mob-icon-sm" type="button" aria-label="Horn">📣</button>
+      <button id="mobileSoundIcon" class="mob-icon-btn mob-icon-sm" type="button" aria-label="Audio">🔊</button>
+      <button id="mobileCamIcon" class="mob-icon-btn" type="button" aria-label="Camera">📷</button>
+    </div>
+  </div>
+
+  <!-- PORTRAIT ROTATE TO LANDSCAPE PROMPT (MOBILE ONLY) -->
+  <div id="rotateOverlay" style="display: none;">
+    <div class="rotate-card">
+      <div class="rotate-phone">📱</div>
+      <h2>Rotate to Landscape</h2>
+      <p>Nitro Highway Racer X plays best in horizontal landscape view.</p>
+      <button id="rotateDismissBtn" class="secondary-btn" type="button">Continue Anyway</button>
     </div>
   </div>
 

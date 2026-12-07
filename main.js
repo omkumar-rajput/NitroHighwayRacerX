@@ -122,9 +122,18 @@ const pauseGarageBtn = document.getElementById('pauseGarageBtn');
 const pauseMobileBtn = document.getElementById('pauseMobileBtn');
 const hornMobileBtn = document.getElementById('hornMobileBtn');
 const mobileControlsUI = document.getElementById('mobileControls');
+const mobileTopHudUI = document.getElementById('mobileTopHud');
+const mobilePauseIcon = document.getElementById('mobilePauseIcon');
+const mobileCamIcon = document.getElementById('mobileCamIcon');
+const mobileHornIcon = document.getElementById('mobileHornIcon');
+const mobileSoundIcon = document.getElementById('mobileSoundIcon');
+const mobileSpeedValUI = document.getElementById('mobileSpeedVal');
+const mobileNitroArcUI = document.getElementById('mobileNitroArc');
+const mobileMetaLineUI = document.getElementById('mobileMetaLine');
+const rotateOverlayUI = document.getElementById('rotateOverlay');
+const rotateDismissBtn = document.getElementById('rotateDismissBtn');
 const btnSteerLeft = document.getElementById('btnSteerLeft');
 const btnSteerRight = document.getElementById('btnSteerRight');
-const btnGas = document.getElementById('btnGas');
 const btnBrake = document.getElementById('btnBrake');
 const btnNitro = document.getElementById('btnNitro');
 const btnDrift = document.getElementById('btnDrift');
@@ -1819,28 +1828,79 @@ function detectMobileDevice() {
 }
 
 let isMobileControls = detectMobileDevice();
+let rotatePromptDismissed = false;
+
+function requestLandscapeLock() {
+  if (!isMobileControls) return;
+  try {
+    if (screen.orientation?.lock) {
+      screen.orientation.lock('landscape').catch(() => {});
+    }
+  } catch {
+    // ignore unsupported orientation lock
+  }
+}
+
+function updateRotatePrompt() {
+  if (!rotateOverlayUI) return;
+  const isPortrait = window.innerHeight > window.innerWidth;
+  rotateOverlayUI.style.display = isMobileControls && isPortrait && !rotatePromptDismissed ? 'flex' : 'none';
+}
 
 function syncDeviceControlMode() {
   isMobileControls = detectMobileDevice();
   document.body.classList.toggle('is-mobile', isMobileControls);
   syncMobileControlsVisibility();
+  updateRotatePrompt();
 }
 
 function syncMobileControlsVisibility() {
-  if (!mobileControlsUI) return;
   const showTouch = isMobileControls && (gamePhase === 'racing' || gamePhase === 'countdown');
-  mobileControlsUI.classList.toggle('is-active', showTouch);
+  if (mobileControlsUI) {
+    mobileControlsUI.classList.toggle('is-active', showTouch);
+  }
+  if (mobileTopHudUI) {
+    mobileTopHudUI.style.display = showTouch ? 'flex' : 'none';
+  }
   if (!showTouch) clearTouchControls();
 }
 
 const touchHoldBindings = [
   { el: btnSteerLeft, key: 'ArrowLeft' },
   { el: btnSteerRight, key: 'ArrowRight' },
-  { el: btnGas, key: 'ArrowUp' },
   { el: btnBrake, key: 'ArrowDown' },
   { el: btnNitro, key: 'Space' },
   { el: btnDrift, key: 'ShiftLeft' },
 ];
+
+rotateDismissBtn?.addEventListener('click', () => {
+  rotatePromptDismissed = true;
+  updateRotatePrompt();
+});
+
+mobilePauseIcon?.addEventListener('click', () => {
+  handleFirstInteraction();
+  togglePauseSolo();
+});
+
+mobileCamIcon?.addEventListener('click', () => {
+  handleFirstInteraction();
+  camViewIdx = (camViewIdx + 1) % CAMERA_VIEWS.length;
+  camBadgeUI.innerText = CAMERA_VIEWS[camViewIdx].name;
+  sound.playUIClick();
+});
+
+mobileHornIcon?.addEventListener('click', () => {
+  handleFirstInteraction();
+  if (gamePhase === 'racing') sound.playHorn();
+});
+
+mobileSoundIcon?.addEventListener('click', () => {
+  handleFirstInteraction();
+  const muted = sound.toggleMute();
+  soundBadgeUI.innerText = muted ? '🔇 MUTED' : '🔊 AUDIO';
+  mobileSoundIcon.innerText = muted ? '🔇' : '🔊';
+});
 
 function clearTouchControls() {
   for (const b of touchHoldBindings) {
@@ -1892,6 +1952,7 @@ if (btnSlam) {
 
 window.addEventListener('blur', clearTouchControls);
 window.addEventListener('resize', syncDeviceControlMode);
+window.addEventListener('orientationchange', syncDeviceControlMode);
 syncDeviceControlMode();
 
 function togglePauseSolo() {
@@ -1927,6 +1988,7 @@ function handleFirstInteraction() {
     sound.unlock();
     soundBadgeUI.innerText = sound.muted ? '🔇 MUTED' : '🔊 AUDIO';
   }
+  requestLandscapeLock();
 }
 
 window.addEventListener('pointerdown', handleFirstInteraction);
@@ -2260,8 +2322,8 @@ function animate() {
     crashFlashUI.style.opacity = String(crashFlashAlpha);
   }
 
-  const accelPressed = keys['ArrowUp'] || keys['w'] || keys['W'];
   const brakePressed = keys['ArrowDown'] || keys['s'] || keys['S'];
+  const accelPressed = keys['ArrowUp'] || keys['w'] || keys['W'] || (isMobileControls && !brakePressed);
   const nitroDisabled = isMultiplayer && activeMpSettings.nitroMode === 'off';
   const nitroUnlimited = isMultiplayer && activeMpSettings.nitroMode === 'unlimited';
   if (nitroDisabled) nitroFuel = 0;
@@ -3131,6 +3193,7 @@ function animate() {
     lastSpeedVal = speedKMH;
     speedUI.innerText = `Speed : ${speedKMH} km/h`;
     speedValueUI.innerText = speedKMH;
+    if (mobileSpeedValUI) mobileSpeedValUI.innerText = speedKMH;
   }
   if (gear !== lastGearVal) {
     lastGearVal = gear;
@@ -3145,6 +3208,15 @@ function animate() {
   if (scoreInt !== lastScoreVal) {
     lastScoreVal = scoreInt;
     scoreUI.innerText = `Score : ${scoreInt}`;
+  }
+  if (isMobileControls) {
+    if (mobileNitroArcUI) {
+      mobileNitroArcUI.style.strokeDashoffset = (198 * (1 - nitroFuel / 100)).toFixed(1);
+      mobileNitroArcUI.style.stroke = nitroPressed || boostPadActive ? '#38bdf8' : '#facc15';
+    }
+    if (mobileMetaLineUI) {
+      mobileMetaLineUI.innerText = `${distStr} km · ${scoreInt} PTS`;
+    }
   }
 
   const speedFrac = Math.min(1, speedKMH / selectedCar.boostMaxKMH);
