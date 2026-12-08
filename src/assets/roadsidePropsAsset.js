@@ -260,6 +260,43 @@ export function createRoadsidePropsAsset(scene) {
   restArea.userData = { z: -480, offsetX: 33.5 };
   scene.add(restArea);
 
+  // ======================
+  // WILDLIFE CROSSING SIGNS
+  // ======================
+  const wildlifeCanvas = document.createElement('canvas');
+  wildlifeCanvas.width = 256;
+  wildlifeCanvas.height = 256;
+  const wCtx = wildlifeCanvas.getContext('2d');
+  wCtx.fillStyle = '#facc15';
+  wCtx.fillRect(0, 0, 256, 256);
+  wCtx.strokeStyle = '#18181b';
+  wCtx.lineWidth = 14;
+  wCtx.strokeRect(10, 10, 236, 236);
+  wCtx.fillStyle = '#18181b';
+  wCtx.textAlign = 'center';
+  wCtx.font = 'bold 54px Arial';
+  wCtx.fillText('🦌', 128, 128);
+  wCtx.font = 'bold 28px Arial';
+  wCtx.fillText('WILDLIFE', 128, 184);
+  wCtx.fillText('CROSSING', 128, 218);
+  const wildlifeTex = new THREE.CanvasTexture(wildlifeCanvas);
+  wildlifeTex.colorSpace = THREE.SRGBColorSpace;
+  const wildlifeMat = new THREE.MeshStandardMaterial({ map: wildlifeTex, roughness: 0.45 });
+
+  const wildlifeSigns = [];
+  for (let i = 0; i < 3; i++) {
+    const wg = new THREE.Group();
+    const wPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 3.8, 6), steelMat);
+    wPost.position.y = 1.9;
+    const wFace = new THREE.Mesh(new THREE.BoxGeometry(1.45, 1.45, 0.08), wildlifeMat);
+    wFace.position.y = 3.6;
+    wFace.rotation.z = Math.PI / 4;
+    wg.add(wPost, wFace);
+    wg.userData = { z: -320 - i * 820, offsetX: i % 2 === 0 ? -21.8 : 21.8 };
+    scene.add(wg);
+    wildlifeSigns.push(wg);
+  }
+
   const dummy = new THREE.Object3D();
 
   function update(roadDistance, worldAdvance, speedKMH) {
@@ -274,6 +311,14 @@ export function createRoadsidePropsAsset(scene) {
       const rf = getRoadFrame(roadDistance, restArea.userData.z);
       restArea.position.set(rf.x + restArea.userData.offsetX, rf.y - 0.12, restArea.userData.z);
       restArea.rotation.y = rf.yaw;
+    }
+
+    for (const w of wildlifeSigns) {
+      w.userData.z += worldAdvance;
+      if (w.userData.z > 240) w.userData.z -= 2460;
+      const wf = getRoadFrame(roadDistance, w.userData.z);
+      w.position.set(wf.x + w.userData.offsetX, wf.y - 0.08, w.userData.z);
+      w.rotation.y = wf.yaw;
     }
 
     for (const b of billboards) {

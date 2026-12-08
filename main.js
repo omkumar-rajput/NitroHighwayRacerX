@@ -1207,21 +1207,30 @@ function drawMinimap() {
   }
 
   const baseF = getRoadFrame(roadDistance, 0);
+  const cosY = Math.cos(-baseF.yaw);
+  const sinY = Math.sin(-baseF.yaw);
+  const toRadar = (dx, dz) => {
+    const rx = dx * cosY - dz * sinY;
+    const rz = dx * sinY + dz * cosY;
+    return [
+      w * 0.5 + rx * 0.48,
+      h - 22 + (rz / 1180) * 144,
+    ];
+  };
 
-  // Parallel River Ribbon hint on Radar when active in river/valley biome
-  minimapCtx.strokeStyle = 'rgba(14, 165, 233, 0.34)';
-  minimapCtx.lineWidth = 10;
+  // Parallel River Ribbon on Radar in river/valley biome
+  minimapCtx.strokeStyle = 'rgba(14, 165, 233, 0.36)';
+  minimapCtx.lineWidth = 8;
   minimapCtx.lineCap = 'round';
   let riverOpen = false;
   minimapCtx.beginPath();
-  for (let i = 0; i <= 14; i++) {
-    const zSample = -i * 85;
+  for (let i = 0; i <= 28; i++) {
+    const zSample = -i * 42;
     const sSample = roadDistance - zSample;
     const fs = getRoadFrame(roadDistance, zSample);
     const bio = getHighwayBiomeAtDistance(sSample);
     if (bio.riverPresence > 0.28) {
-      const rx = w * 0.5 + (fs.x - baseF.x + bio.riverCenterOffset * 0.72) * 0.85;
-      const ry = h - 22 - i * 10.2;
+      const [rx, ry] = toRadar(fs.x - baseF.x + bio.riverCenterOffset * 0.72, zSample);
       if (!riverOpen) {
         minimapCtx.moveTo(rx, ry);
         riverOpen = true;
@@ -1236,28 +1245,28 @@ function drawMinimap() {
   }
   if (riverOpen) minimapCtx.stroke();
 
-  // Highway road shoulder glow & asphalt surface
-  minimapCtx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
-  minimapCtx.lineWidth = 24;
+  // True spline-generated heading-relative highway path (28 fine samples)
+  minimapCtx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
+  minimapCtx.lineWidth = 15;
   minimapCtx.lineCap = 'round';
+  minimapCtx.lineJoin = 'round';
   minimapCtx.beginPath();
-  for (let i = 0; i <= 14; i++) {
-    const zSample = -i * 85;
+  for (let i = 0; i <= 28; i++) {
+    const zSample = -i * 42;
     const fs = getRoadFrame(roadDistance, zSample);
-    const px = w * 0.5 + (fs.x - baseF.x) * 0.85;
-    const py = h - 22 - i * 10.2;
+    const [px, py] = toRadar(fs.x - baseF.x, zSample);
     if (i === 0) minimapCtx.moveTo(px, py);
     else minimapCtx.lineTo(px, py);
   }
   minimapCtx.stroke();
 
-  minimapCtx.strokeStyle = 'rgba(30, 41, 59, 0.95)';
-  minimapCtx.lineWidth = 18;
+  minimapCtx.strokeStyle = 'rgba(30, 41, 59, 0.96)';
+  minimapCtx.lineWidth = 11;
   minimapCtx.stroke();
 
-  minimapCtx.setLineDash([5, 6]);
-  minimapCtx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
-  minimapCtx.lineWidth = 1.4;
+  minimapCtx.setLineDash([4, 5]);
+  minimapCtx.strokeStyle = 'rgba(226, 232, 240, 0.52)';
+  minimapCtx.lineWidth = 1.3;
   minimapCtx.stroke();
   minimapCtx.setLineDash([]);
 
@@ -1269,19 +1278,17 @@ function drawMinimap() {
       const rz = t.userData.z;
       if (rz > 40 || rz < -1150) continue;
       const ft = getRoadFrame(roadDistance, rz);
-      const tx = w * 0.5 + (ft.x - baseF.x) * 0.85 + t.userData.laneX * 0.42;
-      const ty = h - 22 + (rz / 1190) * 143;
-      minimapCtx.fillStyle = t.userData.type === 'truck' ? '#f59e0b' : 'rgba(226, 232, 240, 0.65)';
-      minimapCtx.fillRect(tx - 1.8, ty - 2.6, 3.6, 5.2);
+      const [tx, ty] = toRadar(ft.x - baseF.x + t.userData.laneX, rz);
+      minimapCtx.fillStyle = t.userData.type === 'truck' ? '#f59e0b' : 'rgba(226, 232, 240, 0.72)';
+      minimapCtx.fillRect(tx - 1.6, ty - 2.4, 3.2, 4.8);
     }
   } else {
     // Multiplayer friend dots on navigation radar
     for (const r of remoteRacers.values()) {
       const relZ = roadDistance - r.state.roadDistance;
-      if (relZ <= 90 && relZ >= -1190) {
+      if (relZ <= 90 && relZ >= -1180) {
         const fr = getRoadFrame(roadDistance, relZ);
-        const rx = w * 0.5 + (fr.x - baseF.x) * 0.85 + r.state.laneX * 0.42;
-        const ry = h - 22 + (relZ / 1190) * 143;
+        const [rx, ry] = toRadar(fr.x - baseF.x + r.state.laneX, relZ);
         minimapCtx.beginPath();
         minimapCtx.arc(Math.max(10, Math.min(w - 10, rx)), Math.max(10, Math.min(h - 10, ry)), 4.4, 0, Math.PI * 2);
         minimapCtx.fillStyle = r.dotColor;

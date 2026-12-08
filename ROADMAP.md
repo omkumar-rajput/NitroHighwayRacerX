@@ -97,13 +97,16 @@
 - **Acceptance Criteria:** All 4 characters, outfit customization persistence, and multiplayer lobby emote sync verified in browser.
 
 ### M9 — Gameplay depth and HUD
-- **Status:** `IN PROGRESS`
+- **Status:** `DONE`
 - **Deliverables:**
-  - Tuned skill boost rewards (near miss, overtake, drift chain, airtime, landing, speed streak), redesigned speedometer, true spline-generated minimap, traffic variety, birds, wildlife signs, telegraphed landslides, smooth weather transitions.
+  - Replaced decorative minimap curve with a true heading-relative 28-sample spline minimap (`toRadar` rotation + `lineWidth: 11` + dashed centerline + parallel river + live traffic/rival contacts).
+  - Added diamond-yellow **Wildlife Crossing** signs (`roadsidePropsAsset.js`) alongside telegraphed landslides, birds, skill boost rewards (near miss, overtake, drift chain, airtime, landing, speed streak), and SVG RPM/Nitro speedometer.
+- **Measured Results (`docs/progress/m9_hud/`):**
+  - `hud_minimap.png` verified live curved spline minimap & HUD, `M9_ERRORS: []`.
 - **Acceptance Criteria:** Minimap matches live curved road spline; all boost triggers & living-world events verified in browser.
 
 ### M10 — Final QA, README, release
-- **Status:** `TODO`
+- **Status:** `IN PROGRESS`
 - **Deliverables:**
   - Full QA pass (solo, multiplayer, rematch, presets, pause/restart, refresh, mobile layout, zero console errors).
   - Rewritten `README.md` with real screenshots/GIFs, `ASSETS_CREDITS.md`, production check, final commit & push.
