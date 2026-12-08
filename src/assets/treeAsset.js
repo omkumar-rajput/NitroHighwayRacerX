@@ -99,9 +99,11 @@ export function createTreeAsset(scene, barkPBR) {
   const dummy = new THREE.Object3D();
   const PINE_MAX = 230;
   const OAK_MAX = 135;
+  const BIRCH_MAX = 65;
   const TREE_MAX = PINE_MAX + OAK_MAX;
   const SHRUB_MAX = 280;
   const FERN_MAX = 180;
+  const GRASS_MAX = 60;
   const SPAN = 2250;
   const LOD_SPLIT_Z = -180;
 
@@ -112,8 +114,10 @@ export function createTreeAsset(scene, barkPBR) {
     oak0: null,
     oak1: null,
     oak2: null,
+    birch: null,
     shrub: null,
     fern: null,
+    grass: null,
   };
 
   function createLowPolyLod2(maxCount, isPine) {
@@ -191,6 +195,7 @@ export function createTreeAsset(scene, barkPBR) {
 
   const pinePalette = [0xffffff, 0xe8f5e9, 0xdcedc8, 0xf1f8e9];
   const oakPalette = [0xffffff, 0xf1f8e9, 0xfff8e1, 0xe8f5e9];
+  const birchPalette = [0xf5c84c, 0xe8b438, 0xc7d94c, 0xdfb94e];
 
   setupTreeLod('./assets/models/env/pine_lod0.glb', PINE_MAX, 'Trunk', 'Needles', pinePalette, true, (r) => {
     lodInst.pine0 = r;
@@ -203,6 +208,20 @@ export function createTreeAsset(scene, barkPBR) {
   });
   setupTreeLod('./assets/models/env/broadleaf_lod1.glb', OAK_MAX, 'Trunk', 'Leaves', oakPalette, false, (r) => {
     lodInst.oak1 = r;
+  });
+  setupTreeLod('./assets/models/env/broadleaf_lod1.glb', BIRCH_MAX, 'Trunk', 'Leaves', birchPalette, false, (r) => {
+    lodInst.birch = r;
+  });
+
+  envLoader.load('./assets/models/env/grass_medium_01.glb', (gltf) => {
+    const baked = mergePlantGlb(gltf.scene);
+    if (!baked) return;
+    tuneFoliageMat(baked.material, false, false);
+    const inst = new THREE.InstancedMesh(baked.geometry, baked.material, GRASS_MAX);
+    inst.receiveShadow = true;
+    inst.frustumCulled = false;
+    scene.add(inst);
+    lodInst.grass = inst;
   });
 
   envLoader.load('./assets/models/env/shrub_02.glb', (gltf) => {
@@ -254,14 +273,17 @@ export function createTreeAsset(scene, barkPBR) {
   }
 
   const shrubs = [];
-  for (let i = 0; i < SHRUB_MAX + FERN_MAX; i++) {
+  for (let i = 0; i < SHRUB_MAX + FERN_MAX + GRASS_MAX; i++) {
     const sideSign = i % 2 === 0 ? -1 : 1;
+    const isGrass = i >= SHRUB_MAX + FERN_MAX;
+    const isFern = !isGrass && i >= SHRUB_MAX;
     shrubs.push({
-      isFern: i >= SHRUB_MAX,
+      isFern,
+      isGrass,
       sideSign,
-      distFromRoad: 2.8 + Math.random() * 28,
-      scale: i >= SHRUB_MAX ? 1.3 + Math.random() * 1.1 : 0.65 + Math.random() * 0.75,
-      z: 150 - (i / (SHRUB_MAX + FERN_MAX)) * SPAN + (Math.random() - 0.5) * 10,
+      distFromRoad: isGrass ? 1.4 + Math.random() * 6.5 : 2.8 + Math.random() * 28,
+      scale: isGrass ? 1.15 + Math.random() * 0.85 : isFern ? 1.3 + Math.random() * 1.1 : 0.65 + Math.random() * 0.75,
+      z: 150 - (i / (SHRUB_MAX + FERN_MAX + GRASS_MAX)) * SPAN + (Math.random() - 0.5) * 10,
       yaw: Math.random() * Math.PI * 2,
       windPhase: Math.random() * 12,
     });
@@ -284,6 +306,7 @@ export function createTreeAsset(scene, barkPBR) {
     let o0Idx = 0;
     let o1Idx = 0;
     let o2Idx = 0;
+    let bIdx = 0;
     const lod2SplitZ = ratio < 0.5 ? -170 : ratio < 0.85 ? -260 : -340;
     const lod0SplitZ = ratio < 0.5 ? -80 : LOD_SPLIT_Z;
 
@@ -340,6 +363,11 @@ export function createTreeAsset(scene, barkPBR) {
           lodInst.pine1.trunk.setMatrixAt(p1Idx, dummy.matrix);
           lodInst.pine1.leaves.setMatrixAt(p1Idx++, dummy.matrix);
         }
+      } else if (t.subIdx % 3 === 0 && !useLod2 && lodInst.birch && bIdx < BIRCH_MAX) {
+        dummy.scale.set(t.scale * 0.72, t.scale * 1.18, t.scale * 0.72);
+        dummy.updateMatrix();
+        lodInst.birch.trunk.setMatrixAt(bIdx, dummy.matrix);
+        lodInst.birch.leaves.setMatrixAt(bIdx++, dummy.matrix);
       } else {
         if (useLod2 && lodInst.oak2 && o2Idx < OAK_MAX) {
           lodInst.oak2.trunk.setMatrixAt(o2Idx, dummy.matrix);
@@ -390,16 +418,25 @@ export function createTreeAsset(scene, barkPBR) {
       lodInst.oak2.trunk.instanceMatrix.needsUpdate = true;
       lodInst.oak2.leaves.instanceMatrix.needsUpdate = true;
     }
+    if (lodInst.birch) {
+      lodInst.birch.trunk.count = bIdx;
+      lodInst.birch.leaves.count = bIdx;
+      lodInst.birch.trunk.instanceMatrix.needsUpdate = true;
+      lodInst.birch.leaves.instanceMatrix.needsUpdate = true;
+    }
 
+    const activeGrass = Math.max(20, Math.floor(GRASS_MAX * ratio));
     let shIdx = 0;
     let fnIdx = 0;
+    let grIdx = 0;
     for (let i = 0; i < shrubs.length; i++) {
       const sh = shrubs[i];
       sh.z += worldAdvance;
       if (sh.z > 150) sh.z -= SPAN;
-      if (sh.z > 24 || sh.z < -360) continue;
+      if (sh.z > 24 || sh.z < -260) continue;
+      if (sh.isGrass && (sh.z < -120 || grIdx >= activeGrass)) continue;
       if (sh.isFern && fnIdx >= activeFerns) continue;
-      if (!sh.isFern && shIdx >= activeShrubs) continue;
+      if (!sh.isGrass && !sh.isFern && shIdx >= activeShrubs) continue;
 
       const s = roadDistance - sh.z;
       const b = getHighwayBiomeAtDistance(s);
@@ -418,9 +455,11 @@ export function createTreeAsset(scene, barkPBR) {
       dummy.scale.setScalar(sh.scale);
       dummy.updateMatrix();
 
-      if (sh.isFern && lodInst.fern) {
+      if (sh.isGrass && lodInst.grass) {
+        lodInst.grass.setMatrixAt(grIdx++, dummy.matrix);
+      } else if (sh.isFern && lodInst.fern) {
         lodInst.fern.setMatrixAt(fnIdx++, dummy.matrix);
-      } else if (!sh.isFern && lodInst.shrub) {
+      } else if (!sh.isGrass && !sh.isFern && lodInst.shrub) {
         lodInst.shrub.setMatrixAt(shIdx++, dummy.matrix);
       }
     }
@@ -432,6 +471,10 @@ export function createTreeAsset(scene, barkPBR) {
     if (lodInst.fern) {
       lodInst.fern.count = fnIdx;
       lodInst.fern.instanceMatrix.needsUpdate = true;
+    }
+    if (lodInst.grass) {
+      lodInst.grass.count = grIdx;
+      lodInst.grass.instanceMatrix.needsUpdate = true;
     }
   }
 

@@ -48,11 +48,12 @@ export function ridgedTerrainHeight(distFromRoad, s, sideSign = 1) {
 
     const terrace = Math.sin(d * 0.085 + s * 0.022) * 2.1 * Math.min(1, d / 16);
 
-    const distGain = Math.pow(Math.min(d, 1080) / 1080, 1.12);
+    const distGain = Math.pow(Math.min(d, 1080) / 1080, 1.08);
     // Biome sculpt scaling: valleys push peaks further out; canyons rise sharply close to road; viaduct drops near floor
     const valleyAtten = 1.0 - valleyOpen * Math.max(0, 1 - d / 210) * 0.78;
-    const canyonWall = canyonSteep * (1.0 - Math.exp(-d / 28)) * (42 + distGain * 95);
-    const mountainMass = (ridgeFactor * (26 + distGain * 280) + foothill + spur + terrace) * valleyAtten;
+    const canyonWall = canyonSteep * (1.0 - Math.exp(-d / 28)) * (46 + distGain * 110);
+    const farHorizonSil = Math.max(0, d - 160) * 0.15 * (0.55 + 0.45 * Math.sin(s * 0.0014 + sideSign * 2.1));
+    const mountainMass = (ridgeFactor * (32 + distGain * 390) + foothill + spur + terrace + farHorizonSil) * valleyAtten;
     const viaductValleyFloor = -14.8 * viaductDrop * Math.exp(-d / 85);
 
     baseH = Math.max(-16.0, mountainMass + canyonWall + viaductValleyFloor - 0.8);
@@ -110,8 +111,8 @@ export function createTerrainAsset(scene, terrainPBR) {
     shader.uniforms.uSnowTheme = snowThemeUniform;
 
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec4 aSplat;\nvarying vec4 vSplat;\nvarying vec2 vTerUv;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSplat = aSplat;\nvTerUv = uv;');
+      .replace('#include <common>', '#include <common>\nattribute vec4 aSplat;\nvarying vec4 vSplat;\nvarying vec2 vTerUv;\nvarying vec3 vWorldPos;\nvarying vec3 vWorldNorm;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSplat = aSplat;\nvTerUv = uv;\nvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvWorldNorm = normalize(mat3(modelMatrix) * objectNormal);');
 
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -124,7 +125,19 @@ export function createTerrainAsset(scene, terrainPBR) {
         uniform sampler2D uSnowMap;
         uniform float uSnowTheme;
         varying vec4 vSplat;
-        varying vec2 vTerUv;`
+        varying vec2 vTerUv;
+        varying vec3 vWorldPos;
+        varying vec3 vWorldNorm;
+
+        vec3 sampleTriplanarCliff(vec3 wp, vec3 wn, float scale) {
+          vec3 blend = abs(wn);
+          blend = pow(blend, vec3(3.0));
+          blend /= max(0.001, blend.x + blend.y + blend.z);
+          vec3 cx = texture2D(uCliffMap, wp.zy * scale).rgb;
+          vec3 cy = texture2D(uCliffMap, wp.xz * scale).rgb;
+          vec3 cz = texture2D(uCliffMap, wp.xy * scale).rgb;
+          return cx * blend.x + cy * blend.y + cz * blend.z;
+        }`
       )
       .replace(
         '#include <map_fragment>',
@@ -138,7 +151,9 @@ export function createTerrainAsset(scene, terrainPBR) {
           splatRgb += mix(texture2D(uGrassMap, fineUv).rgb, texture2D(uGrassMap, macroUv).rgb, 0.35) * baseW;
         }
         if (spl.x > 0.02) {
-          splatRgb += mix(texture2D(uCliffMap, fineUv * 0.85).rgb, texture2D(uCliffMap, macroUv * 0.7).rgb, 0.38) * spl.x;
+          vec3 triFine = sampleTriplanarCliff(vWorldPos, vWorldNorm, 0.055);
+          vec3 triMacro = sampleTriplanarCliff(vWorldPos, vWorldNorm, 0.014);
+          splatRgb += mix(triFine, triMacro, 0.38) * spl.x;
         }
         if (spl.y > 0.02) {
           splatRgb += texture2D(uPebbleMap, fineUv * 1.45).rgb * spl.y;

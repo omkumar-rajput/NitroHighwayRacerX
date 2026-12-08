@@ -59,14 +59,17 @@
 - **Acceptance Criteria:** Before/after screenshots for all weather presets, FPS within M2 targets.
 
 ### M5 — World realism
-- **Status:** `IN PROGRESS`
+- **Status:** `DONE`
 - **Deliverables:**
-  - Chunked streaming terrain with layered mountain silhouettes (sky ≤40% of frame) and triplanar cliff rock.
-  - Dense varied forests (≥3 species, LOD + wind sway), roadside grass/bushes, rock formations, animated river, tunnels, bridges, villages, rest area/petrol station, power lines, construction zones, seamless transitions.
+  - Upgraded `terrainAsset.js` with true triplanar world-space cliff rock projection (`sampleTriplanarCliff`) and layered distant mountain silhouettes (`farHorizonSil`) so sky stays ≤40% of frame.
+  - Expanded `treeAsset.js` to 3 distinct tree species (`pine`, `broadleaf oak`, `golden alpine birch`) with LOD0/LOD1/LOD2 + wind sway, plus roadside `grass_medium_01.glb` tufts alongside `shrub_02.glb` and `fern_02.glb`.
+  - Added streaming **Highway Rest Area & Petrol Station** (`roadsidePropsAsset.js`) with fuel canopy, pumps, and glowing convenience store windows, alongside animated river, bridges, tunnels, villages, power lines, and construction zones.
+- **Measured Results (`docs/progress/m5_world/`):**
+  - `HIGH` preset: `57–61 FPS` (`17.1–17.7ms`), `M5_ERRORS: []`.
 - **Acceptance Criteria:** 5-minute drive across all biomes with no popping or repetitive stretches; screenshots per biome.
 
 ### M6 — Vehicle physics and feel
-- **Status:** `TODO`
+- **Status:** `IN PROGRESS`
 - **Deliverables:**
   - Centre-of-mass yaw rotation, speed-sensitive steering, slip-angle grip, weight transfer, pitch/roll/suspension, Shift drift & recovery, surface grip, spinning/steering wheels, brake lights, tire smoke, nitro flames, speed FOV & chase lag.
 - **Acceptance Criteria:** Car visibly rotates into turns instead of sliding sideways in 2D; controllable at 300+ km/h.

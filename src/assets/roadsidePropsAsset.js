@@ -208,10 +208,73 @@ export function createRoadsidePropsAsset(scene) {
     }
   });
 
+  // ======================
+  // HIGHWAY REST AREA & PETROL STATION
+  // ======================
+  const restArea = new THREE.Group();
+  const padMat = new THREE.MeshStandardMaterial({ color: 0x2b303a, roughness: 0.85 });
+  const canopyMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.25 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.65, roughness: 0.3 });
+  const pumpMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35, metalness: 0.4 });
+  const storeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.65 });
+  const winGlowMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfbbf24, emissiveIntensity: 0.9, roughness: 0.15 });
+
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(24, 0.28, 42), padMat);
+  pad.position.set(0, 0.04, 0);
+  pad.receiveShadow = true;
+  restArea.add(pad);
+
+  // Fuel canopy & 4 columns
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.65, 18), canopyMat);
+  canopy.position.set(-4.5, 5.4, 2);
+  restArea.add(canopy);
+  const fascia = new THREE.Mesh(new THREE.BoxGeometry(11.7, 0.38, 18.2), accentMat);
+  fascia.position.set(-4.5, 5.75, 2);
+  restArea.add(fascia);
+
+  const colGeo = new THREE.CylinderGeometry(0.28, 0.32, 5.2, 8);
+  for (const cx of [-8.8, -0.2]) {
+    for (const cz of [-4.5, 8.5]) {
+      const col = new THREE.Mesh(colGeo, canopyMat);
+      col.position.set(cx, 2.6, cz);
+      restArea.add(col);
+    }
+  }
+
+  // Fuel islands & pumps
+  const pumpGeo = new THREE.BoxGeometry(0.9, 1.8, 1.3);
+  for (const pz of [-2.5, 2.0, 6.5]) {
+    const pump = new THREE.Mesh(pumpGeo, pumpMat);
+    pump.position.set(-4.5, 1.0, pz);
+    restArea.add(pump);
+  }
+
+  // Convenience store with glowing windows
+  const store = new THREE.Mesh(new THREE.BoxGeometry(8.5, 4.2, 16), storeMat);
+  store.position.set(6.5, 2.1, -2);
+  restArea.add(store);
+  const storeWin = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.0, 11.5), winGlowMat);
+  storeWin.position.set(2.2, 2.1, -2);
+  restArea.add(storeWin);
+
+  restArea.userData = { z: -480, offsetX: 33.5 };
+  scene.add(restArea);
+
   const dummy = new THREE.Object3D();
 
   function update(roadDistance, worldAdvance, speedKMH) {
     updateRadarCanvas(speedKMH);
+
+    restArea.userData.z += worldAdvance;
+    if (restArea.userData.z > 260) restArea.userData.z -= 2600;
+    const raBio = getHighwayBiomeAtDistance(roadDistance - restArea.userData.z);
+    const hideRa = raBio.viaductWeight > 0.35 || (raBio.riverPresence > 0.25 && raBio.riverCenterOffset > 0);
+    restArea.visible = !hideRa && restArea.userData.z > -1600 && restArea.userData.z < 240;
+    if (restArea.visible) {
+      const rf = getRoadFrame(roadDistance, restArea.userData.z);
+      restArea.position.set(rf.x + restArea.userData.offsetX, rf.y - 0.12, restArea.userData.z);
+      restArea.rotation.y = rf.yaw;
+    }
 
     for (const b of billboards) {
       b.userData.z += worldAdvance;
