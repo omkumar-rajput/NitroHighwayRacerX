@@ -204,9 +204,28 @@
       <div id="carList" class="car-vertical-list"></div>
 
       <div class="section-label" style="margin-top: 10px;">DRIVER / RIDER BESIDE CAR</div>
-      <div class="gender-toggle">
-        <button id="btnGenderMale" class="gender-btn active" type="button">👨 Male Rider</button>
-        <button id="btnGenderFemale" class="gender-btn" type="button">👩 Female Rider</button>
+      <div id="riderCharRow" class="gender-toggle" style="grid-template-columns: repeat(2, 1fr);">
+        <button class="gender-btn active" data-char="marco" type="button">👨 Marco</button>
+        <button class="gender-btn" data-char="elena" type="button">👩 Elena</button>
+        <button class="gender-btn" data-char="kenji" type="button">🏎 Kenji</button>
+        <button class="gender-btn" data-char="zara" type="button">⚡ Zara</button>
+      </div>
+
+      <div class="section-label" style="margin-top: 8px;">OUTFIT &amp; GEAR (SAVED)</div>
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+        <input id="outfitTopColor" type="color" value="#dc2626" title="Jacket / Top Color" style="width:28px;height:24px;border:none;background:none;cursor:pointer;" />
+        <input id="outfitBotColor" type="color" value="#1e293b" title="Pants / Shoes Color" style="width:28px;height:24px;border:none;background:none;cursor:pointer;" />
+        <select id="outfitGearSelect" style="flex:1;background:rgba(15,23,42,0.85);color:#e2e8f0;border:1px solid rgba(148,163,184,0.3);border-radius:6px;padding:3px 6px;font-size:11px;">
+          <option value="none">No Headgear</option>
+          <option value="visor">Racing Visor</option>
+          <option value="helmet">Full Helmet</option>
+        </select>
+      </div>
+      <div id="riderEmoteRow" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:4px;">
+        <button class="quality-btn" data-emote="wave" type="button" title="Wave">👋</button>
+        <button class="quality-btn" data-emote="cheer" type="button" title="Cheer">🏆</button>
+        <button class="quality-btn" data-emote="pump" type="button" title="Pump">🔥</button>
+        <button class="quality-btn" data-emote="salute" type="button" title="Salute">🫡</button>
       </div>
 
       <div class="section-label" style="margin-top: 10px;">GRAPHICS QUALITY PRESET</div>

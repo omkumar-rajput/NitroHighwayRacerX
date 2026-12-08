@@ -125,6 +125,9 @@ export class MultiplayerClient {
       } else if (msg.type === 'reaction') {
         this._broadcastToGuests(msg);
         this.callbacks.onReaction?.(msg);
+      } else if (msg.type === 'emote') {
+        this._broadcastToGuests(msg);
+        this.callbacks.onEmote?.(msg);
       }
     });
 
@@ -258,6 +261,8 @@ export class MultiplayerClient {
           this.callbacks.onRaceStopped?.(msg);
         } else if (msg.type === 'reaction') {
           this.callbacks.onReaction?.(msg);
+        } else if (msg.type === 'emote') {
+          this.callbacks.onEmote?.(msg);
         }
       });
 
@@ -380,6 +385,19 @@ export class MultiplayerClient {
 
   sendReaction(emoji, text, fromName) {
     const payload = { type: 'reaction', emoji, text, from: fromName || 'Racer' };
+    if (this.role === 'host') {
+      this._broadcastToGuests(payload);
+    } else if (this.hostConn && this.hostConn.open) {
+      try {
+        this.hostConn.send(payload);
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  sendEmote(emote, fromName) {
+    const payload = { type: 'emote', id: this.localId, emote, from: fromName || 'Racer' };
     if (this.role === 'host') {
       this._broadcastToGuests(payload);
     } else if (this.hostConn && this.hostConn.open) {

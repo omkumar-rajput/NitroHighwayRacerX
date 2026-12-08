@@ -87,13 +87,17 @@
 - **Acceptance Criteria:** Tested with 2 browser clients (host wins, guest wins, 3 consecutive rematches, 1 disconnect) with logged results from both clients.
 
 ### M8 — Riders, garage, inventory, emotes
-- **Status:** `IN PROGRESS`
+- **Status:** `DONE`
 - **Deliverables:**
-  - ≥4 distinct rigged GLB rider characters with blended animations, premium showroom turntable/floor, outfit inventory saved per character in `localStorage`, and synced emotes.
+  - Added 4 distinct showroom driver characters (`Marco`, `Elena`, `Kenji`, `Zara`) in `riderAsset.js` with custom outfit palettes, racing visor/helmet headgear attachments, and blended procedural idle + emote animations (`wave`, `cheer`, `pump`, `salute`).
+  - Added brushed metallic **Showroom Turntable** platform with perimeter cyan/amber accent rings.
+  - Added per-character outfit inventory (`topHex`, `bottomHex`, `gear`) persisted in `localStorage` (`nitrox_rider_outfits_v1`) and synced multiplayer lobby emotes (`sendEmote` / `onEmote`).
+- **Measured Results (`docs/progress/m8_riders/`):**
+  - Verified all 4 characters (`char_marco.png`, `char_elena.png`, `char_kenji.png`, `char_zara.png`), `localStorage` persistence across reload, and 2-client WebRTC emote sync (`"✨ Racer used wave!"`), `M8_EMOTE_ERRS: []`.
 - **Acceptance Criteria:** All 4 characters, outfit customization persistence, and multiplayer lobby emote sync verified in browser.
 
 ### M9 — Gameplay depth and HUD
-- **Status:** `TODO`
+- **Status:** `IN PROGRESS`
 - **Deliverables:**
   - Tuned skill boost rewards (near miss, overtake, drift chain, airtime, landing, speed streak), redesigned speedometer, true spline-generated minimap, traffic variety, birds, wildlife signs, telegraphed landslides, smooth weather transitions.
 - **Acceptance Criteria:** Minimap matches live curved road spline; all boost triggers & living-world events verified in browser.

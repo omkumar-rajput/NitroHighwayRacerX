@@ -176,8 +176,11 @@ const soloPanelUI = document.getElementById('soloPanel');
 const multiPanelUI = document.getElementById('multiPanel');
 const soloMapDescUI = document.getElementById('soloMapDesc');
 const carListUI = document.getElementById('carList');
-const btnGenderMale = document.getElementById('btnGenderMale');
-const btnGenderFemale = document.getElementById('btnGenderFemale');
+const riderCharBtns = document.querySelectorAll('#riderCharRow .gender-btn');
+const outfitTopColorUI = document.getElementById('outfitTopColor');
+const outfitBotColorUI = document.getElementById('outfitBotColor');
+const outfitGearSelectUI = document.getElementById('outfitGearSelect');
+const riderEmoteBtns = document.querySelectorAll('#riderEmoteRow [data-emote]');
 const specCarNameUI = document.getElementById('specCarName');
 const specCarClassUI = document.getElementById('specCarClass');
 const specBoostMaxUI = document.getElementById('specBoostMax');
@@ -803,28 +806,54 @@ function renderCarRoster() {
   });
 }
 
-btnGenderMale.addEventListener('click', () => {
-  handleFirstInteraction();
-  sound.playUIClick();
-  riderGender = 'male';
-  riderAsset.setGender('male');
-  btnGenderMale.classList.add('active');
-  btnGenderFemale.classList.remove('active');
+let activeRiderCharId = 'marco';
+
+function syncOutfitInputsFromRider(charId) {
+  const out = riderAsset.getOutfit(charId);
+  if (outfitTopColorUI) outfitTopColorUI.value = out.topHex || '#dc2626';
+  if (outfitBotColorUI) outfitBotColorUI.value = out.bottomHex || '#1e293b';
+  if (outfitGearSelectUI) outfitGearSelectUI.value = out.gear || 'none';
+}
+
+function selectRiderCharacter(charId) {
+  const ch = riderAsset.setCharacter(charId);
+  activeRiderCharId = ch.id;
+  riderGender = ch.gender;
+  riderCharBtns.forEach((b) => b.classList.toggle('active', b.dataset.char === ch.id));
+  syncOutfitInputsFromRider(ch.id);
   if (mpClient.connected) {
     mpClient.updateLocalProfile({ name: getLocalName(), carId: selectedCar.id, gender: riderGender });
   }
+}
+
+riderCharBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    handleFirstInteraction();
+    sound.playUIClick();
+    selectRiderCharacter(btn.dataset.char);
+  });
 });
 
-btnGenderFemale.addEventListener('click', () => {
-  handleFirstInteraction();
-  sound.playUIClick();
-  riderGender = 'female';
-  riderAsset.setGender('female');
-  btnGenderFemale.classList.add('active');
-  btnGenderMale.classList.remove('active');
-  if (mpClient.connected) {
-    mpClient.updateLocalProfile({ name: getLocalName(), carId: selectedCar.id, gender: riderGender });
-  }
+outfitTopColorUI?.addEventListener('input', (e) => {
+  riderAsset.setOutfit(activeRiderCharId, { topHex: e.target.value });
+});
+outfitBotColorUI?.addEventListener('input', (e) => {
+  riderAsset.setOutfit(activeRiderCharId, { bottomHex: e.target.value });
+});
+outfitGearSelectUI?.addEventListener('change', (e) => {
+  riderAsset.setOutfit(activeRiderCharId, { gear: e.target.value });
+});
+
+riderEmoteBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    handleFirstInteraction();
+    sound.playUIClick();
+    const em = btn.dataset.emote;
+    riderAsset.triggerEmote(em);
+    if (mpClient.connected || mpClient.role === 'host') {
+      mpClient.sendEmote(em, getLocalName());
+    }
+  });
 });
 
 qualityBtns.forEach((btn) => {
@@ -1055,6 +1084,14 @@ const mpClient = new MultiplayerClient({
   onReaction(msg) {
     showStuntBanner(`${msg.emoji || '🎉'} ${msg.from || 'Rival'}: ${msg.text || 'GG!'}`, 2.0);
   },
+  onEmote(msg) {
+    if (msg?.id && msg.id !== mpClient.localId) {
+      riderAsset.triggerEmote(msg.emote, msg.id);
+      if (gamePhase === 'lobby') {
+        showStuntBanner(`✨ ${msg.from || 'Rival'} used ${msg.emote}!`, 1.4);
+      }
+    }
+  },
   onDisconnected(msg) {
     mpStatusUI.innerText = msg;
     applySyncedMpSettingsToUI(getConfiguredMpSettings(), false);
@@ -1150,7 +1187,7 @@ if (urlRoom) {
 
 renderCarRoster();
 selectCar(selectedCar.id, false);
-riderAsset.setGender('male');
+selectRiderCharacter('marco');
 
 // ======================
 // TOP-RIGHT NAVIGATION RADAR MINIMAP RENDERER
