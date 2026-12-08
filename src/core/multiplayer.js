@@ -28,6 +28,8 @@ export class MultiplayerClient {
     this.connected = false;
     this.lastSendTime = 0;
     this.lastWorldBroadcast = 0;
+    this.rttMs = 0;
+    this._pingTimer = null;
     this.hostSettings = {
       trackId: 'endless',
       sprintKm: 10,
@@ -100,9 +102,14 @@ export class MultiplayerClient {
         this._emitRoster();
         this.callbacks.onConnected?.(this.roster.size);
       } else if (msg.type === 'state') {
-        this.remoteStates.set(pid, msg);
+        this.remoteStates.set(pid, { ...msg, _rxTime: performance.now() });
         if (msg.fin) this.callbacks.onRemoteFinish?.(pid, msg);
         if (msg.dnf) this.callbacks.onRemoteDNF?.(pid, msg);
+      } else if (msg.type === 'ping') {
+        if (conn.open) conn.send({ type: 'pong', t: msg.t });
+      } else if (msg.type === 'pong') {
+        this.rttMs = Math.max(1, Math.round(performance.now() - (msg.t || performance.now())));
+        this.callbacks.onPing?.(this.rttMs);
       } else if (msg.type === 'combatHit') {
         if (msg.targetId === this.localId) {
           this.callbacks.onCombatHit?.(msg);
@@ -206,6 +213,12 @@ export class MultiplayerClient {
         this.connected = true;
         conn.send({ type: 'hello', ...localInfo });
         this.callbacks.onConnected?.(1);
+        clearInterval(this._pingTimer);
+        this._pingTimer = setInterval(() => {
+          if (conn.open) {
+            try { conn.send({ type: 'ping', t: performance.now() }); } catch {}
+          }
+        }, 2000);
       };
 
       if (conn.open) sendHello();
@@ -225,12 +238,18 @@ export class MultiplayerClient {
           this.callbacks.onRaceStart?.(msg);
         } else if (msg.type === 'worldState') {
           const playersObj = msg.players || {};
+          const rxNow = performance.now();
           for (const [pid, st] of Object.entries(playersObj)) {
             if (pid === this.localId) continue;
-            this.remoteStates.set(pid, st);
+            this.remoteStates.set(pid, { ...st, _rxTime: rxNow });
             if (st.fin) this.callbacks.onRemoteFinish?.(pid, st);
             if (st.dnf) this.callbacks.onRemoteDNF?.(pid, st);
           }
+        } else if (msg.type === 'ping') {
+          if (conn.open) conn.send({ type: 'pong', t: msg.t });
+        } else if (msg.type === 'pong') {
+          this.rttMs = Math.max(1, Math.round(performance.now() - (msg.t || performance.now())));
+          this.callbacks.onPing?.(this.rttMs);
         } else if (msg.type === 'combatHit') {
           if (msg.targetId === this.localId) {
             this.callbacks.onCombatHit?.(msg);
@@ -373,6 +392,9 @@ export class MultiplayerClient {
   }
 
   destroy() {
+    clearInterval(this._pingTimer);
+    this._pingTimer = null;
+    this.rttMs = 0;
     this.connected = false;
     this.roster.clear();
     this.remoteStates.clear();

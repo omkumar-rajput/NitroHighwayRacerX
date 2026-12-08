@@ -78,14 +78,16 @@
 - **Acceptance Criteria:** Car visibly rotates into turns instead of sliding sideways in 2D; controllable at 300+ km/h.
 
 ### M7 — Multiplayer correctness
-- **Status:** `IN PROGRESS`
+- **Status:** `DONE`
 - **Deliverables:**
-  - Fix **WINNER BUG** via authoritative sorted results list using real finish timestamps and unique player IDs; per-client personal title (`VICTORY` / `RACE FINISHED` / `DID NOT FINISH` / `DISCONNECTED`).
-  - Synchronised READY/start with clock-offset estimation, 15–20 Hz snapshot interpolation buffer (~100 ms), full rematch reset, distance-fading non-blocking nameplates/number plates, ping indicator, disconnect/timeout handling.
+  - Fixed **WINNER BUG** at root cause (`localFinishTime` persisted and passed into `buildMultiplayerStandings()` and live standings; fixed `speedKMH is not defined` in `buildMultiplayerStandings()`; added deterministic `finishTime` + `dist` + `id` sorting and personal results titles `🏆 VICTORY!` / `🏁 RACE FINISHED` / `💥 DID NOT FINISH` / `🏁 RACE STOPPED`).
+  - Synchronised race start via RTT-compensated delay (`halfRttDelay`), 90ms snapshot interpolation buffer (`r.state.snapshots`), full `remoteRacers` & `remoteStates` reset on every rematch, non-blocking distance-culled number plates (`< 95m`), `ping`/`pong` RTT indicator (`ms`), and disconnect handling.
+- **Measured Results (`docs/progress/m7_mp/`):**
+  - Verified with 2 real headless Chrome WebRTC PeerJS clients: Host wins (`HostOm` #1 on both), Guest wins (`GuestTanish` #1 on both), 3 consecutive rematches, 1 disconnect, `M7_HOST_ERRS: []`, `M7_GUEST_ERRS: []`.
 - **Acceptance Criteria:** Tested with 2 browser clients (host wins, guest wins, 3 consecutive rematches, 1 disconnect) with logged results from both clients.
 
 ### M8 — Riders, garage, inventory, emotes
-- **Status:** `TODO`
+- **Status:** `IN PROGRESS`
 - **Deliverables:**
   - ≥4 distinct rigged GLB rider characters with blended animations, premium showroom turntable/floor, outfit inventory saved per character in `localStorage`, and synced emotes.
 - **Acceptance Criteria:** All 4 characters, outfit customization persistence, and multiplayer lobby emote sync verified in browser.

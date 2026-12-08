@@ -635,6 +635,7 @@ let showcaseAngle = 0.68;
 let countdownEndMs = 0;
 let raceStartTimestamp = 0;
 let localFinished = false;
+let localFinishTime = 0;
 let lastFpsVal = -1;
 let lastSpeedVal = -1;
 let lastDistStr = '';
@@ -1107,13 +1108,16 @@ function launchHostedMultiplayerRace() {
   }
   const seed = Math.floor(Math.random() * 900000) + 100000;
   const settings = getConfiguredMpSettings();
+  const halfRttDelay = Math.max(40, Math.min(180, Math.round((mpClient.rttMs || 100) * 0.5)));
   mpClient.broadcastStart({
     seed,
     trackId: 'endless',
     sprintKm: settings.sprintKm,
     settings,
   });
-  startRace({ multiplayer: true, seed, sprintKm: settings.sprintKm, settings, withCountdown: true });
+  setTimeout(() => {
+    startRace({ multiplayer: true, seed, sprintKm: settings.sprintKm, settings, withCountdown: true });
+  }, halfRttDelay);
 }
 
 startMultiBtn.addEventListener('click', () => {
@@ -1313,9 +1317,10 @@ function buildMultiplayerStandings() {
       gender: riderGender,
       dist: roadDistance,
       km: distance,
-      speedKMH: gamePhase === 'racing' ? speedKMH : 0,
+      speedKMH: gamePhase === 'racing' ? Math.floor(speed * BASE_SPEED_KMH_UNIT) : 0,
       kos: localTakedowns,
       finished: localFinished,
+      finishTime: localFinishTime,
       dnf: gamePhase === 'gameover' && !localFinished && !matchForceStopped,
       isSelf: true,
       color: '#38bdf8',
@@ -1341,10 +1346,16 @@ function buildMultiplayerStandings() {
   }
 
   list.sort((a, b) => {
-    if (a.finished && b.finished) return (a.finishTime || 0) - (b.finishTime || 0);
+    if (a.finished && b.finished) {
+      const dtFin = (a.finishTime || 0) - (b.finishTime || 0);
+      if (Math.abs(dtFin) > 0.001) return dtFin;
+      return a.id.localeCompare(b.id);
+    }
     if (a.finished !== b.finished) return a.finished ? -1 : 1;
     if (a.dnf !== b.dnf) return a.dnf ? 1 : -1;
-    return b.dist - a.dist;
+    const dd = b.dist - a.dist;
+    if (Math.abs(dd) > 0.01) return dd;
+    return a.id.localeCompare(b.id);
   });
   return list;
 }
@@ -1437,6 +1448,17 @@ function refreshMultiplayerResultsUI() {
   if (!isMultiplayer) return;
   const standings = buildMultiplayerStandings();
   latestStandingsSnapshot = standings;
+  const selfIdx = standings.findIndex((s) => s.isSelf);
+  const selfEntry = standings[selfIdx];
+  if (selfEntry && gameOverTitleUI) {
+    if (matchForceStopped) {
+      gameOverTitleUI.innerText = '🏁 RACE STOPPED';
+    } else if (selfEntry.finished) {
+      gameOverTitleUI.innerText = selfIdx === 0 ? '🏆 VICTORY!' : '🏁 RACE FINISHED';
+    } else if (selfEntry.dnf) {
+      gameOverTitleUI.innerText = '💥 DID NOT FINISH';
+    }
+  }
   renderMultiplayerPodium(standings);
   updateRematchAvailability();
 }
@@ -1522,9 +1544,35 @@ function startRace({ multiplayer, seed, sprintKm, settings = null, withCountdown
   sprintGoalKm = sprintKm || 0;
   trackSeed = seed;
   localFinished = false;
+  localFinishTime = 0;
   mpBlinkTimer = 0;
   matchForceStopped = false;
   selectedPodiumId = null;
+  mpClient.remoteStates.clear();
+  for (const [rid, r] of remoteRacers.entries()) {
+    const rIdx = Math.max(0, Array.from(mpClient.roster.values()).findIndex((p) => p.id === rid));
+    const rTotal = Math.max(1, mpClient.roster.size);
+    const rLane = ((rIdx - (rTotal - 1) * 0.5) * (rTotal > 2 ? 5.2 : 7.0));
+    r.state = {
+      roadDistance: 0,
+      targetRoadDistance: 0,
+      laneX: rLane,
+      targetLaneX: rLane,
+      relY: 0,
+      targetRelY: 0,
+      speedKMH: 0,
+      driftAngle: 0,
+      airPitch: 0,
+      nitro: false,
+      braking: false,
+      blinking: false,
+      finished: false,
+      dnf: false,
+      finishTime: 0,
+      kos: 0,
+      snapshots: [],
+    };
+  }
   if (isMultiplayer) {
     activeMpSettings = {
       ...mpClient.hostSettings,
@@ -3102,15 +3150,32 @@ function animate() {
         speedKMH,
         kos: localTakedowns,
         finished: localFinished,
+        finishTime: localFinishTime,
         dnf: false,
         isSelf: true,
         color: '#38bdf8',
       },
     ];
 
+    const interpRenderTime = now - 90;
     for (const [rid, r] of remoteRacers.entries()) {
       const latest = mpClient.remoteStates.get(rid);
       if (latest) {
+        const rxT = latest._rxTime || now;
+        if (!r.state.snapshots) r.state.snapshots = [];
+        const snaps = r.state.snapshots;
+        if (!snaps.length || snaps[snaps.length - 1].t < rxT) {
+          snaps.push({
+            t: rxT,
+            d: latest.d ?? r.state.targetRoadDistance,
+            lx: latest.lx ?? r.state.targetLaneX,
+            y: latest.y ?? 0,
+            s: latest.s ?? 0,
+            da: latest.da ?? 0,
+            p: latest.p ?? 0,
+          });
+          if (snaps.length > 10) snaps.shift();
+        }
         r.state.targetRoadDistance = latest.d ?? r.state.targetRoadDistance;
         r.state.targetLaneX = latest.lx ?? r.state.targetLaneX;
         r.state.targetRelY = latest.y ?? 0;
@@ -3123,10 +3188,33 @@ function animate() {
         r.state.kos = latest.ko ?? 0;
       }
 
-      const rWorldAdv = r.state.dnf ? 0 : (r.state.speedKMH / BASE_SPEED_KMH_UNIT) * WORLD_SPEED_MULT * dt * 60;
-      r.state.roadDistance += (r.state.targetRoadDistance - r.state.roadDistance) * 0.26 + rWorldAdv * 0.45;
-      r.state.laneX += (r.state.targetLaneX - r.state.laneX) * 0.24 * step;
-      r.state.relY += (r.state.targetRelY - r.state.relY) * 0.24 * step;
+      const snaps = r.state.snapshots;
+      let interpApplied = false;
+      if (snaps && snaps.length >= 2) {
+        let s0 = snaps[0];
+        let s1 = snaps[snaps.length - 1];
+        for (let si = 0; si < snaps.length - 1; si++) {
+          if (snaps[si].t <= interpRenderTime && snaps[si + 1].t >= interpRenderTime) {
+            s0 = snaps[si];
+            s1 = snaps[si + 1];
+            break;
+          }
+        }
+        if (interpRenderTime <= s1.t && s1.t > s0.t) {
+          const alpha = THREE.MathUtils.clamp((interpRenderTime - s0.t) / (s1.t - s0.t), 0, 1);
+          r.state.roadDistance = THREE.MathUtils.lerp(s0.d, s1.d, alpha);
+          r.state.laneX = THREE.MathUtils.lerp(s0.lx, s1.lx, alpha);
+          r.state.relY = THREE.MathUtils.lerp(s0.y, s1.y, alpha);
+          r.state.driftAngle = THREE.MathUtils.lerp(s0.da, s1.da, alpha);
+          interpApplied = true;
+        }
+      }
+      if (!interpApplied) {
+        const rWorldAdv = r.state.dnf ? 0 : (r.state.speedKMH / BASE_SPEED_KMH_UNIT) * WORLD_SPEED_MULT * dt * 60;
+        r.state.roadDistance += (r.state.targetRoadDistance - r.state.roadDistance) * 0.26 + rWorldAdv * 0.45;
+        r.state.laneX += (r.state.targetLaneX - r.state.laneX) * 0.24 * step;
+        r.state.relY += (r.state.targetRelY - r.state.relY) * 0.24 * step;
+      }
 
       standings.push({
         id: rid,
@@ -3150,7 +3238,7 @@ function animate() {
 
       if (inRange) {
         rCar.visible = !r.state.blinking || Math.floor(now * 0.016) % 2 === 0;
-        r.carAsset.plateGroup.visible = Math.abs(rRelZ) < 140;
+        r.carAsset.plateGroup.visible = Math.abs(rRelZ) < 95;
         r.carAsset.updateNitroFX(r.state.nitro, false, dt, now * 0.001);
 
         const fr = getRoadFrame(roadDistance, rRelZ);
@@ -3233,11 +3321,23 @@ function animate() {
       }
     }
 
-    // Sort & update Multiplayer Standings Leaderboard HUD
-    standings.sort((a, b) => b.dist - a.dist);
+    // Sort & update Multiplayer Standings Leaderboard HUD (authoritative finishTime + dist)
+    standings.sort((a, b) => {
+      if (a.finished && b.finished) {
+        const dtFin = (a.finishTime || 0) - (b.finishTime || 0);
+        if (Math.abs(dtFin) > 0.001) return dtFin;
+        return a.id.localeCompare(b.id);
+      }
+      if (a.finished !== b.finished) return a.finished ? -1 : 1;
+      if (a.dnf !== b.dnf) return a.dnf ? 1 : -1;
+      const dd = b.dist - a.dist;
+      if (Math.abs(dd) > 0.01) return dd;
+      return a.id.localeCompare(b.id);
+    });
     latestStandingsSnapshot = standings;
     const myRank = standings.findIndex((s) => s.isSelf) + 1;
-    vsPositionBadgeUI.innerText = `POS ${myRank}/${standings.length}`;
+    const pingTag = mpClient.rttMs > 0 ? ` · ${mpClient.rttMs}ms` : '';
+    vsPositionBadgeUI.innerText = `POS ${myRank}/${standings.length}${pingTag}`;
     vsStandingsListUI.innerHTML = standings
       .slice(0, 5)
       .map(
@@ -3251,7 +3351,7 @@ function animate() {
 
     if (sprintGoalKm > 0 && distance >= sprintGoalKm && !localFinished) {
       localFinished = true;
-      const finishTime = (performance.now() - raceStartTimestamp) / 1000;
+      localFinishTime = (performance.now() - raceStartTimestamp) / 1000;
       mpClient.sendRaceState(now, {
         d: roadDistance,
         lx: playerLaneX,
@@ -3259,9 +3359,12 @@ function animate() {
         s: speedKMH,
         ko: localTakedowns,
         fin: true,
-        ft: finishTime,
+        ft: localFinishTime,
       }, true);
-      finishRace('🏆 SPRINT VICTORY!', `Finished ${sprintGoalKm} km in ${finishTime.toFixed(1)}s (POS #${myRank}/${standings.length})!`);
+      const finalStandings = buildMultiplayerStandings();
+      const finalRank = finalStandings.findIndex((s) => s.isSelf) + 1;
+      const personalTitle = finalRank === 1 ? '🏆 VICTORY!' : '🏁 RACE FINISHED';
+      finishRace(personalTitle, `Finished ${sprintGoalKm} km in ${localFinishTime.toFixed(2)}s (POS #${finalRank}/${finalStandings.length})!`);
       return;
     }
 
