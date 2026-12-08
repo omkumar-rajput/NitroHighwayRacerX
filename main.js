@@ -2622,8 +2622,9 @@ function animate() {
   // Authentic Bicycle Slip-Angle, Speed-Sensitive Steering, Yaw & Weight-Transfer Dynamics
   const vNorm = Math.min(1.25, speed / Math.max(0.35, carMaxSpeed));
   const steerSpeedMult = selectedCar.steerSpeedMult || 1.0;
-  const frontGrip = (selectedCar.frontGrip || 1.1) * (envMode.isRain ? 0.86 : 1.0);
-  const rearGrip = (selectedCar.rearGrip || 1.1) * (envMode.isRain ? 0.83 : 1.0);
+  const surfaceGrip = (envMode.isSnow ? 0.78 : envMode.isRain ? 0.85 : 1.0) * (onGrass ? 0.65 : 1.0);
+  const frontGrip = (selectedCar.frontGrip || 1.1) * surfaceGrip;
+  const rearGrip = (selectedCar.rearGrip || 1.1) * surfaceGrip;
   const aeroGrip = 1.0 + (selectedCar.aeroDownforce || 1.0) * vNorm * vNorm * 0.26;
   const rollStiff = selectedCar.rollStiffness || 1.1;
   const oversteerBias = selectedCar.oversteerBias || 0.2;
@@ -2660,16 +2661,20 @@ function animate() {
     }
   }
 
-  // Yaw heading turns the nose FIRST; forward speed converts heading angle into genuine curved lane arc
+  // Centre-of-mass bicycle yaw rate: steering rotates the car's nose FIRST, then forward speed curves the path
   const speedSteerCap = THREE.MathUtils.lerp(1.0, 0.56, Math.min(1, vNorm * 0.92));
-  const gripHeading = -steerAngleState * 0.165 * steerSpeedMult * speedSteerCap * selectedCar.handling;
-  const targetHeading = isDrifting ? driftAngle * 0.95 + gripHeading * 0.45 : gripHeading;
-  headingOffset += (targetHeading - headingOffset) * Math.min(1, dt * (9.5 * frontGrip));
+  const turnAuthority = (1.95 + selectedCar.handling * 0.85) * steerSpeedMult * speedSteerCap * frontGrip;
+  const speedAuthority = Math.min(1.0, speed / 0.28);
+  const steerYawTorque = -steerAngleState * turnAuthority * speedAuthority;
+  const selfAlignTorque = -headingOffset * (steering ? 3.4 : 7.8 + vNorm * 2.4);
+  const yawRate = steerYawTorque + selfAlignTorque + (isDrifting ? driftAngle * 2.2 : 0);
+  const maxHeading = isDrifting ? 0.56 : 0.28;
+  headingOffset = THREE.MathUtils.clamp(headingOffset + yawRate * dt, -maxHeading, maxHeading);
 
-  // Speed-coupled lateral path motion + rear tire slip force (no static sideways crabbing at zero speed!)
-  const pathSpeedFactor = Math.max(0.05, speed);
-  const desiredLatVel = -Math.sin(headingOffset) * (1.85 + pathSpeedFactor * 2.15) * aeroGrip * (onGrass ? 0.72 : 1.0);
-  const latTraction = isDrifting ? 6.2 * rearGrip : 11.5 * rearGrip;
+  // Forward velocity projected along car's rotated yaw heading (no 2D sideways crabbing)
+  const forwardWorldSpeed = speed * WORLD_SPEED_MULT;
+  const desiredLatVel = -Math.sin(headingOffset) * (0.65 + forwardWorldSpeed * 0.52) * aeroGrip * surfaceGrip;
+  const latTraction = isDrifting ? 6.0 * rearGrip : 12.5 * rearGrip;
   lateralVel += (desiredLatVel - lateralVel) * Math.min(1, dt * latTraction);
   if (airborne) {
     lateralVel *= Math.pow(0.96, step);
@@ -2742,12 +2747,12 @@ function animate() {
   carGroup.rotation.x = airPitch;
   carGroup.rotation.z = f0.bank * 0.45;
 
-  // Longitudinal squat/dive + lateral suspension body roll driven by per-car rollStiffness
+  // Longitudinal squat/dive + lateral suspension body roll driven by centripetal acceleration & rollStiffness
   const massFactor = (selectedCar.massKg || 1500) / 1500;
   const targetSuspPitch =
     ((nitroPressed || boostPadActive ? -0.042 : 0) + (brakePressed && !isDrifting ? 0.052 : 0)) * massFactor;
-  const latAccelForce = Math.max(-1.4, Math.min(1.4, lateralVel * 1.4 - headingOffset * 2.2));
-  const targetSuspRoll = (-latAccelForce * 0.068 - driftAngle * 0.085) / rollStiff;
+  const latAccelForce = THREE.MathUtils.clamp(-yawRate * (0.45 + vNorm * 0.55) - steerAngleState * vNorm * 0.5, -1.6, 1.6);
+  const targetSuspRoll = (-latAccelForce * 0.072 - driftAngle * 0.085) / rollStiff;
   bodySuspGroup.position.y = suspOffsetY;
   bodySuspGroup.rotation.x += (targetSuspPitch - bodySuspGroup.rotation.x) * Math.min(1, dt * 11);
   bodySuspGroup.rotation.z += (targetSuspRoll - bodySuspGroup.rotation.z) * Math.min(1, dt * 11);

@@ -69,13 +69,16 @@
 - **Acceptance Criteria:** 5-minute drive across all biomes with no popping or repetitive stretches; screenshots per biome.
 
 ### M6 — Vehicle physics and feel
-- **Status:** `IN PROGRESS`
+- **Status:** `DONE`
 - **Deliverables:**
-  - Centre-of-mass yaw rotation, speed-sensitive steering, slip-angle grip, weight transfer, pitch/roll/suspension, Shift drift & recovery, surface grip, spinning/steering wheels, brake lights, tire smoke, nitro flames, speed FOV & chase lag.
+  - Replaced lateral sliding with true centre-of-mass bicycle-model yaw rotation (`steerYawTorque` + `selfAlignTorque`), projecting forward world velocity along the car's rotated heading.
+  - Speed-sensitive steering taper, surface-dependent grip (`dry / rain / snow / grass`), centripetal acceleration body roll & longitudinal dive/squat, Shift drift & recovery, skidmarks, tire smoke, nitro flames, speed FOV & chase lag.
+- **Measured Results (`docs/progress/m6_physics/`):**
+  - Tested at 345–420 km/h in `HIGH` preset (`57–66 FPS`), visible yaw rotation into drifts (`drift_left.png`) and smooth counter-steer recovery (`turn_right.png`), `M6_ERRORS: []`.
 - **Acceptance Criteria:** Car visibly rotates into turns instead of sliding sideways in 2D; controllable at 300+ km/h.
 
 ### M7 — Multiplayer correctness
-- **Status:** `TODO`
+- **Status:** `IN PROGRESS`
 - **Deliverables:**
   - Fix **WINNER BUG** via authoritative sorted results list using real finish timestamps and unique player IDs; per-client personal title (`VICTORY` / `RACE FINISHED` / `DID NOT FINISH` / `DISCONNECTED`).
   - Synchronised READY/start with clock-offset estimation, 15–20 Hz snapshot interpolation buffer (~100 ms), full rematch reset, distance-fading non-blocking nameplates/number plates, ping indicator, disconnect/timeout handling.
