@@ -209,12 +209,37 @@ export function createRenderPipeline(scene, camera) {
     }
   }
 
+  let lastSceneCalls = 0;
+  let lastSceneTriangles = 0;
+  const origRenderPass = renderPass.render.bind(renderPass);
+  renderPass.render = (rend, writeBuf, readBuf, deltaTime, maskActive) => {
+    origRenderPass(rend, writeBuf, readBuf, deltaTime, maskActive);
+    lastSceneCalls = rend.info.render.calls;
+    lastSceneTriangles = rend.info.render.triangles;
+  };
+
   function renderFrame() {
     if (activePreset.useComposer) {
       composer.render();
     } else {
       renderer.render(scene, camera);
+      lastSceneCalls = renderer.info.render.calls;
+      lastSceneTriangles = renderer.info.render.triangles;
     }
+  }
+
+  function getRendererStats() {
+    const heapMB = performance?.memory
+      ? +(performance.memory.usedJSHeapSize / 1048576).toFixed(1)
+      : null;
+    return {
+      frameMs: +avgFrameMs.toFixed(1),
+      calls: lastSceneCalls,
+      triangles: lastSceneTriangles,
+      geometries: renderer.info.memory.geometries,
+      textures: renderer.info.memory.textures,
+      heapMB,
+    };
   }
 
   function toggleBloom() {
@@ -243,6 +268,7 @@ export function createRenderPipeline(scene, camera) {
     setDynamicEffects,
     reportFrameTime,
     renderFrame,
+    getRendererStats,
     toggleBloom,
     resize,
   };

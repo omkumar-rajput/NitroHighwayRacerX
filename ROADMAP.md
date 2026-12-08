@@ -1,0 +1,85 @@
+# NITRO HIGHWAY RACER X 3D — MASTER UPGRADE ROADMAP
+
+> **Operating Rule:** Work strictly in milestone order (`M1` → `M10`). Never mark a milestone `DONE` until browser-tested, console-verified, screenshotted in `docs/progress/`, and committed + pushed to `main`.
+
+## Architectural Decisions
+
+### Physics Engine Choice (Custom Bicycle-Model + Suspension Tire Physics vs. Rapier3D)
+- **Decision:** Keep and upgrade the custom **bicycle-model + slip-angle tire & suspension physics** (for M6) rather than replacing the world with Rapier (`@dimforge/rapier3d-compat`).
+- **Justification:** Nitro Highway Racer X uses an **endless curved highway spline coordinate system** (`roadDistance` advances continuously along `roadSpline.js` while terrain/road/river/props stream relative to the player at `z = 0`). Converting that to a finite rigid-body Euclidean physics world in Rapier would introduce floating-point precision drift at high `roadDistance` values, break seamless endless streaming and PeerJS `roadDistance`/`laneX` telemetry sync, and add WASM bundle overhead for minimal gain on a highway arcade-sim racer. Upgrading our existing deterministic model with true **centre-of-mass yaw rotation, Ackermann front-wheel steering, Pacejka-like lateral slip curves, longitudinal/lateral weight transfer, and surface-dependent grip** fits the endless spline architecture cleanly and runs at zero allocation cost.
+
+---
+
+## Milestones
+
+### M1 — Audit and baseline
+- **Status:** `DONE`
+- **Deliverables:**
+  - `ARCHITECTURE.md` mapping files, game loop, scene graph, world generation, physics, networking, and UI.
+  - Expose `renderer.info` (draw calls, triangles, geometries, textures, frame time, JS heap) in the in-game stats overlay.
+  - Capture baseline screenshots (`lobby`, `sunny`, `sunset`, `overcast`, `rain`, `night`, `snow`, `multiplayer_lobby`) into `docs/progress/baseline/`.
+  - Record baseline metrics at `LOW` / `HIGH` / `ULTRA` and rank the top 10 root causes of bad visuals and bad performance.
+- **Acceptance Criteria:** `ROADMAP.md`, `ARCHITECTURE.md`, `renderer.info` overlay live, all baseline screenshots saved, committed and pushed.
+
+### M2 — Performance foundation
+- **Status:** `IN PROGRESS`
+- **Deliverables:**
+  - Merge/instance repeated geometry; object pooling for traffic, props, particles; dispose GPU resources when chunks unload.
+  - Frustum culling, LOD, nearby-only shadow casting, single animation loop, zero per-frame allocations in hot paths.
+  - Pause rendering when tab is hidden (`visibilitychange`); cap pixel ratio; dynamic resolution scaling targeting preset FPS.
+  - Presets `LOW` / `MEDIUM` / `HIGH` / `ULTRA` / `EXTREME` altering real settings (shadow resolution, AO, render scale, vegetation density, draw distance, post effects).
+- **Acceptance Criteria:** `HIGH` holds ≥55 FPS and `LOW` ≥60 FPS on MacBook-class hardware in the busiest biome, with flat memory over a 10-minute drive.
+
+### M3 — Asset pipeline and car fix
+- **Status:** `TODO`
+- **Deliverables:**
+  - `package.json` with `gltf-transform` compression pipeline script.
+  - Repair/upgrade all 5 cars (clearcoat paint, env-mapped glass, rubber, chrome, carbon, emissive lights, separate wheel meshes).
+  - Fix Lamborghini Aventador paint glitch at root cause; normalize all cars to real-world length and auto-frame garage camera per car.
+- **Acceptance Criteria:** Side-by-side garage screenshots of all 5 cars at consistent scale with zero texture artifacts.
+
+### M4 — Lighting and rendering overhaul
+- **Status:** `TODO`
+- **Deliverables:**
+  - HDRI IBL, CSM sun shadows, AO (`N8AO`/equivalent), AgX/ACES tone mapping, LUT colour grading, height fog & aerial perspective.
+  - Proper wet-road reflections (no pixelated noise) and real Night headlights + streetlight pools + emissive windows.
+- **Acceptance Criteria:** Before/after screenshots for all weather presets, FPS within M2 targets.
+
+### M5 — World realism
+- **Status:** `TODO`
+- **Deliverables:**
+  - Chunked streaming terrain with layered mountain silhouettes (sky ≤40% of frame) and triplanar cliff rock.
+  - Dense varied forests (≥3 species, LOD + wind sway), roadside grass/bushes, rock formations, animated river, tunnels, bridges, villages, rest area/petrol station, power lines, construction zones, seamless transitions.
+- **Acceptance Criteria:** 5-minute drive across all biomes with no popping or repetitive stretches; screenshots per biome.
+
+### M6 — Vehicle physics and feel
+- **Status:** `TODO`
+- **Deliverables:**
+  - Centre-of-mass yaw rotation, speed-sensitive steering, slip-angle grip, weight transfer, pitch/roll/suspension, Shift drift & recovery, surface grip, spinning/steering wheels, brake lights, tire smoke, nitro flames, speed FOV & chase lag.
+- **Acceptance Criteria:** Car visibly rotates into turns instead of sliding sideways in 2D; controllable at 300+ km/h.
+
+### M7 — Multiplayer correctness
+- **Status:** `TODO`
+- **Deliverables:**
+  - Fix **WINNER BUG** via authoritative sorted results list using real finish timestamps and unique player IDs; per-client personal title (`VICTORY` / `RACE FINISHED` / `DID NOT FINISH` / `DISCONNECTED`).
+  - Synchronised READY/start with clock-offset estimation, 15–20 Hz snapshot interpolation buffer (~100 ms), full rematch reset, distance-fading non-blocking nameplates/number plates, ping indicator, disconnect/timeout handling.
+- **Acceptance Criteria:** Tested with 2 browser clients (host wins, guest wins, 3 consecutive rematches, 1 disconnect) with logged results from both clients.
+
+### M8 — Riders, garage, inventory, emotes
+- **Status:** `TODO`
+- **Deliverables:**
+  - ≥4 distinct rigged GLB rider characters with blended animations, premium showroom turntable/floor, outfit inventory saved per character in `localStorage`, and synced emotes.
+- **Acceptance Criteria:** All 4 characters, outfit customization persistence, and multiplayer lobby emote sync verified in browser.
+
+### M9 — Gameplay depth and HUD
+- **Status:** `TODO`
+- **Deliverables:**
+  - Tuned skill boost rewards (near miss, overtake, drift chain, airtime, landing, speed streak), redesigned speedometer, true spline-generated minimap, traffic variety, birds, wildlife signs, telegraphed landslides, smooth weather transitions.
+- **Acceptance Criteria:** Minimap matches live curved road spline; all boost triggers & living-world events verified in browser.
+
+### M10 — Final QA, README, release
+- **Status:** `TODO`
+- **Deliverables:**
+  - Full QA pass (solo, multiplayer, rematch, presets, pause/restart, refresh, mobile layout, zero console errors).
+  - Rewritten `README.md` with real screenshots/GIFs, `ASSETS_CREDITS.md`, production check, final commit & push.
+- **Acceptance Criteria:** All checks green, zero console errors, pushed to `main`.

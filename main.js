@@ -66,6 +66,7 @@ const {
   setDynamicEffects,
   reportFrameTime,
   renderFrame,
+  getRendererStats,
   toggleBloom,
   resize,
 } = createRenderPipeline(scene, camera);
@@ -2163,9 +2164,13 @@ function animate() {
   const instantFps = dt > 0 ? 1 / dt : 60;
   fpsSmooth = fpsSmooth * 0.9 + instantFps * 0.1;
   const fpsInt = Math.round(fpsSmooth);
-  if (fpsInt !== lastFpsVal) {
+  if (fpsInt !== lastFpsVal || Math.floor(elapsedSec * 2) !== Math.floor((elapsedSec - dt) * 2)) {
     lastFpsVal = fpsInt;
-    fpsUI.innerText = 'FPS : ' + fpsInt;
+    const st = getRendererStats();
+    const triK = Math.round(st.triangles / 1000);
+    const heapTxt = st.heapMB !== null ? ` · Heap ${st.heapMB}MB` : '';
+    fpsUI.innerText = `FPS : ${fpsInt} · ${st.frameMs}ms | DC ${st.calls} · Tri ${triK}k · Tex ${st.textures}${heapTxt}`;
+    window.__NITRO_STATS__ = { fps: fpsInt, ...st };
   }
 
   const envMode = ENVIRONMENT_MODES[envModeIdx];
