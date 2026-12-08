@@ -1,0 +1,14 @@
+{
+  "name": "nitro-highway-racer-x",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Nitro Highway Racer X 3D — AAA Browser Highway Racing Game",
+  "type": "module",
+  "scripts": {
+    "optimize:models": "node scripts/optimize-models.mjs",
+    "serve": "python3 -m http.server 8125"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.0.0"
+  }
+}

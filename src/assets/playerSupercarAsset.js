@@ -51,9 +51,10 @@ function getContactAoTexture() {
  */
 const CAR_MODEL_SPECS = {
   'apex-rs': {
-    // Porsche 911 GT3: pre-normalized to front -Z, y=0 ground, unified 1.28x scale (2.645 x 1.680 x 5.850)
+    // Porsche 911 GT3: real-world 4.52m * 1.28 = 5.79m
     url: './assets/models/cars/porsche_911.glb',
     rotY: 0,
+    targetLength: 5.79,
     aoSize: [3.4, 7.2],
     exhausts: [[-0.24, 0.42, 2.92], [0.24, 0.42, 2.92]],
     platePos: [0, 0.62, 2.95],
@@ -66,9 +67,10 @@ const CAR_MODEL_SPECS = {
     rimMatches: ['silver', 'rim'],
   },
   'viper-gtr': {
-    // 1970 Chevrolet Chevelle SS 454: pre-normalized (2.431 x 1.783 x 6.413)
+    // 1970 Chevrolet Chevelle SS 454: real-world 4.95m * 1.28 = 6.34m
     url: './assets/models/cars/chevelle_ss.glb',
     rotY: 0,
+    targetLength: 6.34,
     aoSize: [3.3, 7.8],
     exhausts: [[-0.78, 0.36, 3.16], [0.78, 0.36, 3.16]],
     platePos: [0, 0.56, 3.22],
@@ -81,9 +83,10 @@ const CAR_MODEL_SPECS = {
     rimMatches: ['ext_metal', 'chrome', 'rim'],
   },
   'solaris-v10': {
-    // Ferrari 458 Italia: pre-normalized (2.887 x 1.581 x 5.805)
+    // Ferrari 458 Italia: real-world 4.53m * 1.28 = 5.80m
     url: './assets/models/ferrari.glb',
     rotY: 0,
+    targetLength: 5.80,
     aoSize: [3.6, 7.2],
     exhausts: [[-0.14, 0.48, 2.90], [0.14, 0.48, 2.90]],
     platePos: [0, 0.64, 2.93],
@@ -96,9 +99,10 @@ const CAR_MODEL_SPECS = {
     rimMatches: ['metal_chrome', 'metal_gray'],
   },
   'nitro-xgt': {
-    // Lamborghini Aventador: pre-normalized (2.909 x 1.496 x 6.118)
+    // Lamborghini Aventador: real-world 4.78m * 1.28 = 6.12m
     url: './assets/models/cars/lamborghini_aventador.glb',
     rotY: 0,
+    targetLength: 6.12,
     aoSize: [3.7, 7.6],
     exhausts: [[-0.22, 0.52, 3.04], [0.22, 0.52, 3.04]],
     platePos: [0, 0.68, 3.07],
@@ -111,9 +115,10 @@ const CAR_MODEL_SPECS = {
     rimMatches: ['mt_chrome', 'mt_metal_brushed'],
   },
   'hyperion-450': {
-    // McLaren P1 GTR: pre-normalized (2.524 x 1.461 x 5.875)
+    // McLaren P1 GTR: real-world 4.60m * 1.28 = 5.89m
     url: './assets/models/cars/mclaren_p1_gtr.glb',
     rotY: 0,
+    targetLength: 5.89,
     aoSize: [3.4, 7.3],
     exhausts: [[-0.16, 0.58, 2.92], [0.16, 0.58, 2.92]],
     platePos: [0, 0.72, 2.95],
@@ -160,12 +165,18 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
 
   const paintMat = new THREE.MeshPhysicalMaterial({
     color: carConfig ? carConfig.paintHex : 0xb91c1c,
-    metalness: 0.58,
-    roughness: 0.16,
+    metalness: 0.62,
+    roughness: 0.14,
     clearcoat: 1.0,
-    clearcoatRoughness: 0.05,
+    clearcoatRoughness: 0.04,
     envMap: null,
-    envMapIntensity: 1.28,
+    envMapIntensity: 1.35,
+  });
+
+  const rubberMat = new THREE.MeshStandardMaterial({
+    color: 0x15171b,
+    roughness: 0.88,
+    metalness: 0.04,
   });
 
   const rimMat = new THREE.MeshStandardMaterial({
@@ -370,15 +381,26 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     const spec = CAR_MODEL_SPECS[carId] || CAR_MODEL_SPECS['nitro-xgt'];
     const rawClone = proto.clone(true);
 
-    // GLBs are already pre-normalized to unified 1.28x real-world scale, front -Z, and minY = 0
+    // Normalize every car to its target real-world highway length, centered X/Z and grounded y=0
     const orientPivot = new THREE.Group();
     rawClone.rotation.y = spec.rotY || 0;
     orientPivot.add(rawClone);
     orientPivot.updateMatrixWorld(true);
 
     const box = new THREE.Box3().setFromObject(orientPivot);
+    const rawSize = new THREE.Vector3();
+    box.getSize(rawSize);
+    if (spec.targetLength && rawSize.z > 0.1) {
+      const uniformScale = spec.targetLength / rawSize.z;
+      rawClone.scale.multiplyScalar(uniformScale);
+      orientPivot.updateMatrixWorld(true);
+      box.setFromObject(orientPivot);
+    }
+
     const center = new THREE.Vector3();
+    const finalSize = new THREE.Vector3();
     box.getCenter(center);
+    box.getSize(finalSize);
     orientPivot.position.x -= center.x;
     orientPivot.position.z -= center.z;
     orientPivot.position.y -= box.min.y;
@@ -389,15 +411,23 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     let localSteeringNode = null;
     const sharedClonedMats = new Map();
 
-    paintMat.polygonOffset = true;
-    paintMat.polygonOffsetFactor = -2;
-    paintMat.polygonOffsetUnits = -2;
-
     rawClone.traverse((obj) => {
       const nm = obj.name || '';
-      if (carId === 'nitro-xgt' && (nm === 'Mesh_Upper_Fender_Frame' || nm === 'Mesh_Upper_Fender_Inner' || nm === 'Mesh_Door_Upper_Frame')) {
-        obj.visible = false;
-        return;
+      if (carId === 'nitro-xgt') {
+        if (
+          nm === 'Obj_Upper_Fender_Frame' ||
+          nm === 'Obj_Upper_Fender_Inner' ||
+          nm === 'Mesh_Door_Upper_Frame' ||
+          nm === 'Mesh_Door_Upper_Frame_1' ||
+          nm === 'Obj_Interior_Pillar' ||
+          nm === 'Obj_UnderBody'
+        ) {
+          obj.visible = false;
+          return;
+        }
+        if (nm === 'Obj_Engine_Seating') {
+          obj.scale.multiplyScalar(0.975);
+        }
       }
       if (nm === 'wheel_fl' || nm === 'wheel_fr' || nm === 'wheel_rl' || nm === 'wheel_rr') {
         localWheelNodes[nm] = obj;
@@ -416,18 +446,29 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
       const nextMats = mats.map((m) => {
         if (!m) return m;
         const mName = m.name || '';
+        const mLow = mName.toLowerCase();
         const oName = obj.name || '';
         if (matchesAny(mName, spec.paintMatches)) return paintMat;
         if (matchesAny(mName, spec.glassMatches)) return glassMat;
         if (matchesAny(mName, spec.tailMatches) || matchesAny(oName, spec.tailMatches)) return tailLightMat;
         if (matchesAny(mName, spec.headMatches) || matchesAny(oName, spec.headMatches)) return headLightMat;
         if (matchesAny(mName, spec.rimMatches)) return rimMat;
-        if (mName.toLowerCase().includes('brake') && !mName.toLowerCase().includes('light')) return caliperMat;
-        if (mName.toLowerCase().includes('carbon')) return carbonMat;
+        if ((mLow.includes('rubber') || mLow.includes('tire')) && !mLow.includes('logo')) return rubberMat;
+        if (mLow.includes('brake') && !mLow.includes('light')) return caliperMat;
+        if (mLow.includes('carbon')) return carbonMat;
         if (!sharedClonedMats.has(m)) {
           const cloned = m.clone();
           cloned.envMap = null; // Inherit scene.environment dynamically across lighting modes
           cloned.envMapIntensity = 1.1;
+          // Push Lamborghini inner black backing materials back & force FrontSide to eliminate DoubleSide z-fighting
+          if (carId === 'nitro-xgt') {
+            cloned.side = THREE.FrontSide;
+            if (mLow.includes('abs_black') || mLow.includes('interior_black')) {
+              cloned.polygonOffset = true;
+              cloned.polygonOffsetFactor = 10;
+              cloned.polygonOffsetUnits = 10;
+            }
+          }
           sharedClonedMats.set(m, cloned);
         }
         return sharedClonedMats.get(m);
@@ -485,12 +526,27 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
       steerHolder.add(localSteeringNode);
     }
 
-    return { carWrap, wheelsOut, frontOut, steerHolder, steerPos, spec };
+    const framingMetrics = {
+      width: Number(finalSize.x.toFixed(3)),
+      height: Number(finalSize.y.toFixed(3)),
+      length: Number(finalSize.z.toFixed(3)),
+      camRadius: Number((Math.max(finalSize.z * 0.56, finalSize.x * 0.92) * 2.45).toFixed(2)),
+    };
+
+    return { carWrap, wheelsOut, frontOut, steerHolder, steerPos, spec, framingMetrics };
   }
+
+  let activeFraming = { width: 2.7, height: 1.5, length: 6.0, camRadius: 8.4 };
 
   function activateBuiltModel(carId) {
     const entry = builtModels.get(carId);
     if (!entry) return;
+    if (entry.framingMetrics) activeFraming = entry.framingMetrics;
+    const isLambo = carId === 'nitro-xgt';
+    paintMat.side = THREE.FrontSide;
+    paintMat.polygonOffset = isLambo;
+    paintMat.polygonOffsetFactor = isLambo ? -4 : 0;
+    paintMat.polygonOffsetUnits = isLambo ? -4 : 0;
 
     while (modelHolder.children.length > 0) {
       modelHolder.remove(modelHolder.children[0]);
@@ -623,6 +679,10 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     };
   }
 
+  function getFramingMetrics() {
+    return activeFraming;
+  }
+
   applyCarConfig(carConfig || { id: 'nitro-xgt', paintHex: 0xb91c1c, accentHex: 0xf97316, caliperHex: 0xf59e0b, wheelHex: 0xf1f5f9 });
 
   return {
@@ -640,5 +700,6 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     applyCarConfig,
     updateNitroFX,
     getCameraOffsets,
+    getFramingMetrics,
   };
 }

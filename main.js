@@ -2234,16 +2234,17 @@ function animate() {
 
     riderAsset.updateShowcase(f0, dt, localRiderX, remoteSlots);
 
-    const camR = 8.4 + Math.min(9.5, remoteList.length * 2.5);
+    const framing = playerCar.getFramingMetrics ? playerCar.getFramingMetrics() : { camRadius: 8.4, height: 1.5 };
+    const camR = framing.camRadius + Math.min(9.5, remoteList.length * 2.5);
     const lookX = totalShowroom > 1 ? f0.x : f0.x - 0.55;
     camera.fov += (50 - camera.fov) * 0.1 * step;
     camera.updateProjectionMatrix();
     camera.position.set(
       (totalShowroom > 1 ? f0.x : f0.x - 0.5) + Math.sin(showcaseAngle) * camR,
-      f0.y + 2.45 + Math.min(1.2, remoteList.length * 0.3),
+      f0.y + 1.45 + framing.height * 0.62 + Math.min(1.2, remoteList.length * 0.3),
       Math.cos(showcaseAngle) * camR
     );
-    camera.lookAt(lookX, f0.y + 0.78, 0);
+    camera.lookAt(lookX, f0.y + framing.height * 0.48, 0);
 
     terrainAsset.update(0, envMode.isSnow);
     roadAsset.update(0, 0, 0, sound, envMode.isSnow);

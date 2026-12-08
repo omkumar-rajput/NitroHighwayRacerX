@@ -38,15 +38,18 @@
 - **Acceptance Criteria:** `HIGH` holds ≥55 FPS and `LOW` ≥60 FPS on MacBook-class hardware in the busiest biome, with flat memory over a 10-minute drive.
 
 ### M3 — Asset pipeline and car fix
-- **Status:** `IN PROGRESS`
+- **Status:** `DONE`
 - **Deliverables:**
-  - `package.json` with `gltf-transform` compression pipeline script.
-  - Repair/upgrade all 5 cars (clearcoat paint, env-mapped glass, rubber, chrome, carbon, emissive lights, separate wheel meshes).
-  - Fix Lamborghini Aventador paint glitch at root cause; normalize all cars to real-world length and auto-frame garage camera per car.
+  - `package.json` + `scripts/optimize-models.mjs` (`npm run optimize:models`) with `@gltf-transform/cli` Draco + WebP compression pipeline.
+  - Upgraded materials across all 5 cars (`clearcoat: 1.0` metallic paint, env-mapped glass & chrome, matte `rubberMat` tires, carbon fiber, emissive head/tail lights, independent steering/spinning wheel hubs).
+  - Fixed Lamborghini Aventador (`nitro-xgt`) paint z-fighting at root cause (matched actual GLTF node names `Obj_Upper_Fender_Frame`, `Obj_Upper_Fender_Inner`, `Obj_Interior_Pillar`, `Obj_UnderBody`, forced `FrontSide` + depth offset on inner black backing shells).
+  - Normalized all 5 cars to consistent real-world highway scale (`5.79m` Porsche 911 GT3, `6.34m` Chevelle SS 454, `5.80m` Ferrari 458 Italia, `6.12m` Lamborghini Aventador, `5.89m` McLaren P1 GTR) and wired `getFramingMetrics()` into the garage showcase camera.
+- **Measured Results (`docs/progress/m3_cars/`):**
+  - Before/after garage screenshots (`before_car_1..5.png`, `after_car_1..5.png`), `GARAGE_ERRORS: []`.
 - **Acceptance Criteria:** Side-by-side garage screenshots of all 5 cars at consistent scale with zero texture artifacts.
 
 ### M4 — Lighting and rendering overhaul
-- **Status:** `TODO`
+- **Status:** `IN PROGRESS`
 - **Deliverables:**
   - HDRI IBL, CSM sun shadows, AO (`N8AO`/equivalent), AgX/ACES tone mapping, LUT colour grading, height fog & aerial perspective.
   - Proper wet-road reflections (no pixelated noise) and real Night headlights + streetlight pools + emissive windows.
