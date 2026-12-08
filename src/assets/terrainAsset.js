@@ -98,6 +98,8 @@ export function createTerrainAsset(scene, terrainPBR) {
     side: THREE.DoubleSide,
   });
 
+  const snowThemeUniform = { value: 0.0 };
+
   // Custom GLSL detail splatting across vertex world UVs so close-up terrain looks ultra-sharp
   terrainMat.onBeforeCompile = (shader) => {
     shader.uniforms.uGrassMap = { value: terrainPBR.grassMap };
@@ -105,6 +107,7 @@ export function createTerrainAsset(scene, terrainPBR) {
     shader.uniforms.uPebbleMap = { value: terrainPBR.pebbleMap };
     shader.uniforms.uSandMap = { value: terrainPBR.sandMap };
     shader.uniforms.uSnowMap = { value: terrainPBR.snowMap };
+    shader.uniforms.uSnowTheme = snowThemeUniform;
 
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aSplat;\nvarying vec4 vSplat;\nvarying vec2 vTerUv;')
@@ -119,6 +122,7 @@ export function createTerrainAsset(scene, terrainPBR) {
         uniform sampler2D uPebbleMap;
         uniform sampler2D uSandMap;
         uniform sampler2D uSnowMap;
+        uniform float uSnowTheme;
         varying vec4 vSplat;
         varying vec2 vTerUv;`
       )
@@ -143,11 +147,29 @@ export function createTerrainAsset(scene, terrainPBR) {
           splatRgb += texture2D(uSandMap, fineUv * 1.25).rgb * spl.z;
         }
         if (spl.w > 0.02) {
-          splatRgb += texture2D(uSnowMap, fineUv * 0.9).rgb * spl.w;
+          vec3 snowFine = texture2D(uSnowMap, fineUv * 1.15).rgb;
+          vec3 snowMacro = texture2D(uSnowMap, macroUv * 0.8).rgb;
+          splatRgb += mix(snowFine, snowMacro, 0.42) * spl.w;
         }
         float normSum = max(0.01, baseW + spl.x + spl.y + spl.z + spl.w);
         splatRgb /= normSum;
-        diffuseColor.rgb = mix(diffuseColor.rgb, splatRgb * 1.95, 0.72);`
+        diffuseColor.rgb = mix(diffuseColor.rgb, splatRgb * 1.95, 0.72);
+        if (uSnowTheme > 0.5) {
+          float snowMask = clamp(spl.w, 0.0, 1.0);
+          float driftShade = 0.93 + 0.07 * sin(vTerUv.x * 16.0 + vTerUv.y * 9.0);
+          vec3 pureSnow = mix(texture2D(uSnowMap, fineUv * 1.1).rgb, texture2D(uSnowMap, macroUv * 0.8).rgb, 0.4) * 1.88 * vec3(0.92, 0.96, 1.02) * driftShade;
+          vec3 cliffTint = splatRgb * 1.65;
+          diffuseColor.rgb = mix(cliffTint, pureSnow, snowMask);
+        }`
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+        if (uSnowTheme > 0.5) {
+          float iceNoise = sin(vTerUv.x * 48.0 + sin(vTerUv.y * 36.0)) * cos(vTerUv.y * 42.0);
+          float snowGlint = smoothstep(0.35, 0.88, iceNoise) * clamp(vSplat.w, 0.0, 1.0);
+          roughnessFactor = mix(0.92, 0.44, snowGlint);
+        }`
       );
   };
 
@@ -218,6 +240,8 @@ export function createTerrainAsset(scene, terrainPBR) {
   const colCanyonRed = new THREE.Color(0xc07d5f);
   const colRiverBankSand = new THREE.Color(0xb8ad96);
   const colPeakSnow = new THREE.Color(0xf4f8fc);
+  const colSnowShadow = new THREE.Color(0xd2e0ef);
+  const colFrozenSoil = new THREE.Color(0x525b66);
   const tmpColor = new THREE.Color();
 
   function updateRibbon(ribbon, roadDistance, isSnow) {
@@ -242,7 +266,12 @@ export function createTerrainAsset(scene, terrainPBR) {
         const uIdx = idx * 2;
         const d = LATERAL_STEPS[j];
         const lx = sideSign * (19.35 + d);
-        const rawH = ridgedTerrainHeight(d, s, sideSign);
+        let rawH = ridgedTerrainHeight(d, s, sideSign);
+        if (isSnow && d >= 2.2 && d < 9.2 && b.viaductWeight < 0.35) {
+          const bankArch = Math.sin(((d - 2.2) / 7.0) * Math.PI);
+          const bankDrift = 0.78 + 0.22 * Math.sin(s * 0.045 + sideSign * 1.7);
+          rawH += bankArch * bankDrift * 0.42 * (1 - b.viaductWeight);
+        }
         const y = f.y + rawH;
 
         posArr[pIdx] = f.x + lx;
@@ -290,9 +319,21 @@ export function createTerrainAsset(scene, terrainPBR) {
         }
 
         if (isSnow) {
-          const cliffExpose = THREE.MathUtils.clamp((slope - 0.48) * 2.1, 0, 0.65);
-          wSnow = Math.max(0, 0.92 - cliffExpose);
-          tmpColor.lerp(colPeakSnow, wSnow);
+          const snowDrift =
+            0.5 +
+            0.5 *
+              Math.sin(s * 0.017 + d * 0.043 + sideSign) *
+              Math.cos(s * 0.009 - d * 0.029);
+          const cliffExpose = THREE.MathUtils.clamp((slope - 0.58) * 1.85, 0, 0.74);
+          const bankTransition = d < 4.5 ? THREE.MathUtils.clamp((d - 1.5) / 3.0, 0.35, 0.96) : 1.0;
+          const riverEdgeBare = riverOnThisSide && Math.abs(lx - b.riverCenterOffset) < b.riverHalfWidth + 4.0 ? 0.42 : 1.0;
+          wSnow = Math.max(0.14, (0.96 - cliffExpose) * (0.82 + 0.18 * snowDrift) * bankTransition * riverEdgeBare);
+          wRock = Math.max(wRock, cliffExpose * 0.92);
+          if (d < 5.5) wPebble = Math.max(wPebble, (1.0 - wSnow) * 0.65);
+
+          tmpColor.copy(colFrozenSoil).lerp(colGraniteCliff, wRock);
+          tmpColor.lerp(colSnowShadow, wSnow * 0.45);
+          tmpColor.lerp(colPeakSnow, wSnow * (0.65 + 0.35 * snowDrift));
         } else if (rawH > 95) {
           const snowAmt =
             THREE.MathUtils.clamp((rawH - 95) / 55, 0, 1) *
@@ -347,6 +388,7 @@ export function createTerrainAsset(scene, terrainPBR) {
   }
 
   function update(roadDistance, isSnow = false) {
+    snowThemeUniform.value = isSnow ? 1.0 : 0.0;
     updateRibbon(leftTerrain, roadDistance, isSnow);
     updateRibbon(rightTerrain, roadDistance, isSnow);
   }

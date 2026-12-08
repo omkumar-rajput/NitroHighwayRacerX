@@ -58,6 +58,7 @@ export function createRiverAsset(scene, concretePBR) {
       uSkyZenith: { value: new THREE.Color(0x3b6fa8) },
       uDeepColor: { value: new THREE.Color(0x0b3640) },
       uShallowColor: { value: new THREE.Color(0x27736e) },
+      uIceFactor: { value: 0.0 },
     },
   ]);
 
@@ -94,6 +95,7 @@ export function createRiverAsset(scene, concretePBR) {
       uniform vec3 uSkyZenith;
       uniform vec3 uDeepColor;
       uniform vec3 uShallowColor;
+      uniform float uIceFactor;
       varying vec3 vWorldPos;
       varying vec2 vEdge;
       varying float vDistS;
@@ -158,6 +160,12 @@ export function createRiverAsset(scene, concretePBR) {
         vec3 col = mix(bodyCol, skyRefl, fresnel);
         col += uSunColor * (specSharp + specBroad);
         col = mix(col, vec3(0.84, 0.90, 0.94) * max(0.25, uSkyHorizon.g + 0.2), shoreFoam * 0.58);
+
+        if (uIceFactor > 0.05) {
+          float iceShelf = smoothstep(0.42, 0.94, edgeAbs + (foamNoise - 0.5) * 0.35);
+          vec3 iceCol = mix(vec3(0.76, 0.85, 0.93), vec3(0.92, 0.96, 1.0), foamNoise);
+          col = mix(col, iceCol, iceShelf * uIceFactor);
+        }
 
         float alpha = clamp(vEdge.y * smoothstep(1.06, 0.82, edgeAbs), 0.0, 0.95);
         gl_FragColor = vec4(col, alpha);
@@ -268,9 +276,13 @@ export function createRiverAsset(scene, concretePBR) {
     const theta = THREE.MathUtils.degToRad(mode.azimuth);
     waterUniforms.uSunDir.value.setFromSphericalCoords(1, phi, theta).normalize();
 
+    waterUniforms.uIceFactor.value = mode.isSnow ? 0.68 : 0.0;
     if (mode.isNightLight && !mode.isRain && mode.elevation < 0) {
       waterUniforms.uDeepColor.value.setHex(0x050e1c);
       waterUniforms.uShallowColor.value.setHex(0x10283d);
+    } else if (mode.isSnow) {
+      waterUniforms.uDeepColor.value.setHex(0x0c2134);
+      waterUniforms.uShallowColor.value.setHex(0x2f5c73);
     } else if (mode.isRain) {
       waterUniforms.uDeepColor.value.setHex(0x11252e);
       waterUniforms.uShallowColor.value.setHex(0x23464b);

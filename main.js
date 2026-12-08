@@ -125,6 +125,7 @@ const hornMobileBtn = document.getElementById('hornMobileBtn');
 const mobileControlsUI = document.getElementById('mobileControls');
 const mobileTopHudUI = document.getElementById('mobileTopHud');
 const mobilePauseIcon = document.getElementById('mobilePauseIcon');
+const mobileSkyIcon = document.getElementById('mobileSkyIcon');
 const mobileFsIcon = document.getElementById('mobileFsIcon');
 const mobileCamIcon = document.getElementById('mobileCamIcon');
 const mobileHornIcon = document.getElementById('mobileHornIcon');
@@ -512,6 +513,7 @@ function spawnSkidMark(laneX, z, yaw) {
 // ENVIRONMENT & CAMERA MODES
 // ======================
 let envModeIdx = 0;
+const THEME_ICONS = ['☀', '🌅', '☁', '⛈', '🌙', '❄'];
 function setEnvironmentMode(idx) {
   const mode = ENVIRONMENT_MODES[idx];
   lighting.applyMode(
@@ -523,6 +525,17 @@ function setEnvironmentMode(idx) {
     headSpotLights
   );
   timeBadgeUI.innerText = mode.name;
+  if (mobileSkyIcon) mobileSkyIcon.innerText = THEME_ICONS[idx] || '☀';
+}
+
+function cycleEnvironmentMode() {
+  if (isMultiplayer && gamePhase === 'racing' && activeMpSettings.skyMode !== 'free') return;
+  envModeIdx = (envModeIdx + 1) % ENVIRONMENT_MODES.length;
+  setEnvironmentMode(envModeIdx);
+  sound.playUIClick();
+  if (gamePhase === 'racing') {
+    showStuntBanner(ENVIRONMENT_MODES[envModeIdx].name, 1.3);
+  }
 }
 
 const QUALITY_ORDER = ['LOW', 'HIGH', 'ULTRA'];
@@ -1876,6 +1889,11 @@ fullscreenBadgeUI?.addEventListener('click', () => {
   toggleAppFullscreen();
 });
 
+mobileSkyIcon?.addEventListener('click', () => {
+  handleFirstInteraction();
+  cycleEnvironmentMode();
+});
+
 mobileFsIcon?.addEventListener('click', () => {
   handleFirstInteraction();
   toggleAppFullscreen();
@@ -2073,10 +2091,7 @@ document.addEventListener('keydown', (e) => {
 
   if (e.key === 't' || e.key === 'T') {
     if (document.activeElement?.tagName === 'INPUT') return;
-    if (isMultiplayer && gamePhase === 'racing' && activeMpSettings.skyMode !== 'free') return;
-    envModeIdx = (envModeIdx + 1) % ENVIRONMENT_MODES.length;
-    setEnvironmentMode(envModeIdx);
-    sound.playUIClick();
+    cycleEnvironmentMode();
   }
 
   if (e.key === 'c' || e.key === 'C') {
@@ -2215,13 +2230,13 @@ function animate() {
     camera.lookAt(lookX, f0.y + 0.78, 0);
 
     terrainAsset.update(0, envMode.isSnow);
-    roadAsset.update(0, 0, 0, sound);
+    roadAsset.update(0, 0, 0, sound, envMode.isSnow);
     riverAsset.update(0, elapsedSec, envMode);
     guardrailAsset.update(0, 0);
     streetlightAsset.update(0, 0, 0, sound, envMode.isNightLight);
-    treeAsset.update(0, 0, 0, 0, sound, getActivePreset().foliageRatio);
+    treeAsset.update(0, 0, 0, 0, sound, getActivePreset().foliageRatio, envMode.isSnow);
     skyCloudAsset.update(0.04, step);
-    weatherAsset.update(envMode.isRain, envMode.isSnow, carGroup.position.x, 0.05, step);
+    weatherAsset.update(envMode.isRain, envMode.isSnow, carGroup.position.x, 0.05, step, isMobileControls);
     playerCar.updateNitroFX(false, false, dt, elapsedSec);
     birdAsset.update(0, 0, dt, step, envMode.isNightLight, 0, sound);
     scenicSkyAsset.update(0, 0, dt, 0.08, step);
@@ -2776,8 +2791,14 @@ function animate() {
 
   const emittingSmoke = !airborne && ((isDrifting && driftIntensity > 0.22) || (brakePressed && speed > 0.25) || (onGrass && speed > 0.15) || ((envMode.isRain || envMode.isSnow) && speed > 0.25));
   if (emittingSmoke) {
-    const pColor = onGrass ? 0x6b705c : (envMode.isRain || envMode.isSnow) ? 0xdbeafe : 0xe2e8f0;
-    const pOp = isDrifting ? 0.42 : 0.28;
+    const pColor = onGrass
+      ? (envMode.isSnow ? 0xeef6ff : 0x6b705c)
+      : envMode.isSnow
+        ? (isDrifting ? 0xf1f6fc : 0xdbeafe)
+        : envMode.isRain
+          ? 0xdbeafe
+          : 0xe2e8f0;
+    const pOp = isDrifting ? 0.42 : envMode.isSnow && onGrass ? 0.46 : 0.28;
     for (const wx of [-1.34, 1.34]) {
       if (Math.random() < (isDrifting ? 0.85 : 0.5)) {
         spawnParticle(
@@ -2895,13 +2916,13 @@ function animate() {
   }
 
   terrainAsset.update(roadDistance, envMode.isSnow);
-  roadAsset.update(roadDistance, worldAdvance, speedRatio, sound);
+  roadAsset.update(roadDistance, worldAdvance, speedRatio, sound, envMode.isSnow);
   riverAsset.update(roadDistance, elapsedSec, envMode);
   guardrailAsset.update(roadDistance, worldAdvance);
   streetlightAsset.update(roadDistance, worldAdvance, speedRatio, sound, envMode.isNightLight);
-  treeAsset.update(roadDistance, worldAdvance, speedRatio, playerLaneX, sound, getActivePreset().foliageRatio);
+  treeAsset.update(roadDistance, worldAdvance, speedRatio, playerLaneX, sound, getActivePreset().foliageRatio, envMode.isSnow);
   skyCloudAsset.update(speed * 0.3, step);
-  weatherAsset.update(envMode.isRain, envMode.isSnow, carGroup.position.x, speed * 0.25, step);
+  weatherAsset.update(envMode.isRain, envMode.isSnow, carGroup.position.x, speed * 0.25, step, isMobileControls);
   birdAsset.update(roadDistance, worldAdvance, dt, step, envMode.isNightLight, playerLaneX, sound);
   scenicSkyAsset.update(roadDistance, worldAdvance, dt, speed, step);
   helicopterAsset.update(roadDistance, worldAdvance, dt, step, envMode.isNightLight, playerLaneX, sound);

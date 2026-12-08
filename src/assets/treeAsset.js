@@ -44,13 +44,48 @@ function mergePlantGlb(sceneRoot) {
   return { geometry: merged, material: chosenMat };
 }
 
-function tuneFoliageMat(mat) {
+const snowTreeUniform = { value: 0.0 };
+
+function tuneFoliageMat(mat, isPine = true, isBroadleaf = false) {
   if (!mat) return mat;
   mat.side = THREE.DoubleSide;
   mat.alphaTest = 0.36;
   mat.transparent = false;
   mat.envMapIntensity = 0.52;
   if ('roughness' in mat) mat.roughness = Math.max(mat.roughness ?? 0.85, 0.78);
+  mat.customProgramCacheKey = () => `foliage_snow_${isPine ? 'p' : isBroadleaf ? 'b' : 's'}`;
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uSnowTree = snowTreeUniform;
+    shader.uniforms.uIsBroadleaf = { value: isBroadleaf ? 1.0 : 0.0 };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying float vSnowUp;\nvarying float vSnowH;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSnowUp = normal.y;\nvSnowH = position.y;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        uniform float uSnowTree;
+        uniform float uIsBroadleaf;
+        varying float vSnowUp;
+        varying float vSnowH;`
+      )
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        if (uSnowTree > 0.5) {
+          float topMask = smoothstep(-0.08, 0.52, vSnowUp) * smoothstep(0.15, 0.95, clamp(vSnowH * 0.28 + 0.45, 0.0, 1.0));
+          if (uIsBroadleaf > 0.5) {
+            vec3 winterTwig = vec3(0.40, 0.43, 0.48);
+            vec3 frostSnow = vec3(0.82, 0.89, 0.96);
+            diffuseColor.rgb = mix(diffuseColor.rgb * 0.45 + winterTwig * 0.55, frostSnow, topMask * 0.72);
+          } else {
+            vec3 darkSpruce = diffuseColor.rgb * vec3(0.55, 0.65, 0.68);
+            vec3 pineSnow = vec3(0.86, 0.92, 0.98);
+            diffuseColor.rgb = mix(darkSpruce, pineSnow, topMask * 0.84);
+          }
+        }`
+      );
+  };
   return mat;
 }
 
@@ -94,7 +129,7 @@ export function createTreeAsset(scene, barkPBR) {
           trunkMat = o.material;
         } else {
           leavesGeo = o.geometry;
-          leavesMat = tuneFoliageMat(o.material);
+          leavesMat = tuneFoliageMat(o.material, isPine, !isPine);
         }
       });
       if (!trunkGeo || !leavesGeo) return;
@@ -144,7 +179,7 @@ export function createTreeAsset(scene, barkPBR) {
   envLoader.load('./assets/models/env/shrub_02.glb', (gltf) => {
     const baked = mergePlantGlb(gltf.scene);
     if (!baked) return;
-    tuneFoliageMat(baked.material);
+    tuneFoliageMat(baked.material, false, false);
     const inst = new THREE.InstancedMesh(baked.geometry, baked.material, SHRUB_MAX);
     inst.receiveShadow = true;
     inst.frustumCulled = false;
@@ -155,7 +190,7 @@ export function createTreeAsset(scene, barkPBR) {
   envLoader.load('./assets/models/env/fern_02.glb', (gltf) => {
     const baked = mergePlantGlb(gltf.scene);
     if (!baked) return;
-    tuneFoliageMat(baked.material);
+    tuneFoliageMat(baked.material, false, false);
     const inst = new THREE.InstancedMesh(baked.geometry, baked.material, FERN_MAX);
     inst.receiveShadow = true;
     inst.frustumCulled = false;
@@ -205,7 +240,8 @@ export function createTreeAsset(scene, barkPBR) {
 
   let windTime = 0;
 
-  function update(roadDistance, worldAdvance, speedRatio, playerLaneX, sound, foliageRatio = 1.0) {
+  function update(roadDistance, worldAdvance, speedRatio, playerLaneX, sound, foliageRatio = 1.0, isSnow = false) {
+    snowTreeUniform.value = isSnow ? 1.0 : 0.0;
     windTime += 0.016;
     const ratio = THREE.MathUtils.clamp(foliageRatio, 0.28, 1.0);
     const activePines = Math.max(24, Math.floor(PINE_MAX * ratio));

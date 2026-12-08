@@ -109,6 +109,7 @@ function createTunnelPortalGeometry() {
  */
 export function createRoadAsset(scene, asphaltPBR, concretePBR) {
   const puddleUniform = { value: 0.08 };
+  const snowRoadUniform = { value: 0.0 };
   const roadMat = new THREE.MeshStandardMaterial({
     map: asphaltPBR.map,
     normalMap: asphaltPBR.normalMap,
@@ -123,12 +124,14 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
   roadMat.userData.dryRoughnessMap = asphaltPBR.roughnessMap;
   roadMat.userData.wetRoughnessMap = asphaltPBR.wetRoughnessMap || asphaltPBR.roughnessMap;
   roadMat.userData.puddleUniform = puddleUniform;
+  roadMat.userData.snowUniform = snowRoadUniform;
 
-  // High-frequency world-locked asphalt grain + organic repair variation + puddle reflections
+  // High-frequency world-locked asphalt grain + organic repair variation + puddle/winter ice & snow shoulders
   if (asphaltPBR.detailDiff) {
     roadMat.onBeforeCompile = (shader) => {
       shader.uniforms.uDetailDiff = { value: asphaltPBR.detailDiff };
       shader.uniforms.uPuddle = puddleUniform;
+      shader.uniforms.uSnowMode = snowRoadUniform;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec2 vRoadWorldUv;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRoadWorldUv = uv;');
@@ -139,6 +142,7 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
           `#include <common>
           uniform sampler2D uDetailDiff;
           uniform float uPuddle;
+          uniform float uSnowMode;
           varying vec2 vRoadWorldUv;`
         )
         .replace(
@@ -148,14 +152,28 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
           vec3 microTex = texture2D(uDetailDiff, microUv).rgb;
           float macroWave = sin(vRoadWorldUv.y * 1.3 + vRoadWorldUv.x * 6.2) * cos(vRoadWorldUv.y * 0.45 - vRoadWorldUv.x * 3.1);
           diffuseColor.rgb *= mix(vec3(1.0), microTex * 1.45, 0.42);
-          diffuseColor.rgb *= (0.94 + 0.08 * macroWave);`
+          diffuseColor.rgb *= (0.94 + 0.08 * macroWave);
+          if (uSnowMode > 0.5) {
+            float edgeDist = min(vRoadWorldUv.x, 1.0 - vRoadWorldUv.x);
+            float edgeWobble = sin(vRoadWorldUv.y * 2.1 + vRoadWorldUv.x * 18.0) * 0.022 + cos(vRoadWorldUv.y * 5.3) * 0.012;
+            float snowEdge = smoothstep(0.11 + edgeWobble, 0.022, edgeDist);
+            float tireWear = smoothstep(0.45, 0.92, abs(sin(vRoadWorldUv.x * 25.1327)));
+            float frostDust = smoothstep(0.42, 0.95, sin(vRoadWorldUv.y * 4.5 + vRoadWorldUv.x * 16.0) * 0.5 + 0.5) * (1.0 - tireWear * 0.78) * 0.14;
+            vec3 winterSnowCol = vec3(0.83, 0.89, 0.95) * (0.94 + 0.06 * microTex.r);
+            diffuseColor.rgb = mix(diffuseColor.rgb * 0.92, winterSnowCol, clamp(snowEdge * 0.9 + frostDust, 0.0, 0.92));
+          }`
         )
         .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
           float pudNoise = sin(vRoadWorldUv.y * 3.4 + sin(vRoadWorldUv.x * 9.0) * 1.4) * cos(vRoadWorldUv.x * 14.0 + vRoadWorldUv.y * 1.1);
           float puddleMask = smoothstep(0.32 - uPuddle * 0.65, 0.72, pudNoise) * smoothstep(0.06, 0.14, vRoadWorldUv.x) * smoothstep(0.94, 0.86, vRoadWorldUv.x);
-          roughnessFactor = mix(roughnessFactor, 0.06, clamp(puddleMask * uPuddle * 1.1, 0.0, 0.92));`
+          roughnessFactor = mix(roughnessFactor, 0.06, clamp(puddleMask * uPuddle * 1.1, 0.0, 0.92));
+          if (uSnowMode > 0.5) {
+            float iceNoise = sin(vRoadWorldUv.y * 5.2 + vRoadWorldUv.x * 22.0) * cos(vRoadWorldUv.y * 2.7 - vRoadWorldUv.x * 11.0);
+            float icePatch = smoothstep(0.42, 0.88, iceNoise) * smoothstep(0.08, 0.16, vRoadWorldUv.x) * smoothstep(0.92, 0.84, vRoadWorldUv.x);
+            roughnessFactor = mix(roughnessFactor, 0.045, icePatch * 0.75);
+          }`
         );
     };
   }
@@ -415,7 +433,9 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
 
   const dummy = new THREE.Object3D();
 
-  function update(roadDistance, worldAdvance, speedRatio, sound) {
+  function update(roadDistance, worldAdvance, speedRatio, sound, isSnow = false) {
+    snowRoadUniform.value = isSnow ? 1.0 : 0.0;
+    curbMat.color.setHex(isSnow ? 0xeaf2fa : 0xdbe0e6);
     updateRibbon(asphaltRibbon, roadDistance);
     updateRibbon(leftCurbRibbon, roadDistance);
     updateRibbon(rightCurbRibbon, roadDistance);

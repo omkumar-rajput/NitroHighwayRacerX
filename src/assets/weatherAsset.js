@@ -49,19 +49,51 @@ export function createWeatherAsset(scene) {
     });
   }
 
-  // 2. Volumetric Drifting 3D Snowflakes
+  // 2. Depth-Attenuated, Wind-Driven Multi-Layer 3D Snowfall + Ground-Drift Flurries
   const SNOW_COUNT = 2200;
   const snowPositions = new Float32Array(SNOW_COUNT * 3);
+  const snowSizes = new Float32Array(SNOW_COUNT);
+  const snowAlphas = new Float32Array(SNOW_COUNT);
   const snowGeo = new THREE.BufferGeometry();
   snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+  snowGeo.setAttribute('aSize', new THREE.BufferAttribute(snowSizes, 1));
+  snowGeo.setAttribute('aAlpha', new THREE.BufferAttribute(snowAlphas, 1));
 
-  const snowMat = new THREE.PointsMaterial({
-    size: 0.58,
-    map: createSnowflakeTexture(),
+  const snowTex = createSnowflakeTexture();
+  const snowMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uMap: { value: snowTex },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      uIntensity: { value: 1.0 },
+    },
+    vertexShader: /* glsl */ `
+      attribute float aSize;
+      attribute float aAlpha;
+      uniform float uPixelRatio;
+      varying float vAlpha;
+      void main() {
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        float dist = -mvPos.z;
+        float nearFade = smoothstep(2.5, 9.5, dist);
+        float farFade = 1.0 - smoothstep(42.0, 125.0, dist);
+        vAlpha = aAlpha * nearFade * farFade;
+        gl_PointSize = clamp(aSize * uPixelRatio * (240.0 / max(3.5, dist)), 1.5, 11.5);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uMap;
+      uniform float uIntensity;
+      varying float vAlpha;
+      void main() {
+        vec4 tex = texture2D(uMap, gl_PointCoord);
+        float alpha = tex.a * vAlpha * uIntensity;
+        if (alpha < 0.02) discard;
+        gl_FragColor = vec4(vec3(0.92, 0.96, 1.0) * tex.rgb, alpha);
+      }
+    `,
     transparent: true,
-    opacity: 0.88,
     depthWrite: false,
-    color: 0xf8fafc,
   });
 
   const snowPoints = new THREE.Points(snowGeo, snowMat);
@@ -71,18 +103,26 @@ export function createWeatherAsset(scene) {
 
   const flakes = [];
   for (let i = 0; i < SNOW_COUNT; i++) {
+    const isGroundDrift = i % 6 === 0;
+    const size = isGroundDrift ? 0.14 + Math.random() * 0.12 : 0.08 + Math.random() * 0.14;
+    const alpha = isGroundDrift ? 0.28 + Math.random() * 0.22 : 0.34 + Math.random() * 0.42;
+    snowSizes[i] = size;
+    snowAlphas[i] = alpha;
     flakes.push({
+      isGroundDrift,
       x: (Math.random() - 0.5) * 95,
-      y: Math.random() * 32,
-      z: 22 - Math.random() * 130,
-      vy: 0.08 + Math.random() * 0.09,
+      y: isGroundDrift ? 0.08 + Math.random() * 1.1 : Math.random() * 30,
+      z: 18 - Math.random() * 130,
+      vy: isGroundDrift ? 0.015 + Math.random() * 0.02 : 0.045 + Math.random() * 0.065,
       phase: Math.random() * Math.PI * 2,
     });
   }
+  snowGeo.attributes.aSize.needsUpdate = true;
+  snowGeo.attributes.aAlpha.needsUpdate = true;
 
   let timeAcc = 0;
 
-  function update(isRain, isSnow, carX, speed, step) {
+  function update(isRain, isSnow, carX, speed, step, isMobile = false) {
     timeAcc += step * 0.016;
     rainLines.visible = !!isRain;
     snowPoints.visible = !!isSnow;
@@ -114,17 +154,25 @@ export function createWeatherAsset(scene) {
     }
 
     if (isSnow) {
+      const activeCount = isMobile ? 1050 : SNOW_COUNT;
+      snowGeo.setDrawRange(0, activeCount);
+      // Smooth weather cycle: light flurries -> moderate -> gusty snowfall
+      const weatherWave = 0.72 + 0.28 * Math.sin(timeAcc * 0.14);
+      snowMat.uniforms.uIntensity.value = weatherWave;
+      const windX = Math.sin(timeAcc * 0.35) * 0.055 + 0.025;
+
       const posArr = snowGeo.attributes.position.array;
-      for (let i = 0; i < SNOW_COUNT; i++) {
+      for (let i = 0; i < activeCount; i++) {
         const f = flakes[i];
         f.y -= f.vy * step;
-        f.x += Math.sin(timeAcc * 2.2 + f.phase) * 0.045 * step;
+        const driftScale = f.isGroundDrift ? 2.4 : 1.0;
+        f.x += (windX * driftScale + Math.sin(timeAcc * 2.1 + f.phase) * 0.032) * step;
         f.z += (0.04 + speed * 22) * step;
 
-        if (f.y < 0 || f.z > 26) {
+        if (f.y < 0.04 || f.z > 22 || Math.abs(f.x - carX) > 62) {
           f.x = carX + (Math.random() - 0.5) * 95;
-          f.y = 22 + Math.random() * 14;
-          f.z = 16 - Math.random() * 130;
+          f.y = f.isGroundDrift ? 0.15 + Math.random() * 1.15 : 18 + Math.random() * 14;
+          f.z = 12 - Math.random() * 125;
         }
 
         const base = i * 3;
