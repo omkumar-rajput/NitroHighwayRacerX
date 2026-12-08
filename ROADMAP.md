@@ -106,8 +106,10 @@
 - **Acceptance Criteria:** Minimap matches live curved road spline; all boost triggers & living-world events verified in browser.
 
 ### M10 — Final QA, README, release
-- **Status:** `IN PROGRESS`
+- **Status:** `DONE`
 - **Deliverables:**
-  - Full QA pass (solo, multiplayer, rematch, presets, pause/restart, refresh, mobile layout, zero console errors).
-  - Rewritten `README.md` with real screenshots/GIFs, `ASSETS_CREDITS.md`, production check, final commit & push.
+  - Full QA pass across Desktop (`1440x900`: solo, pause/resume, quality presets, refresh, `deskMobVis: false`, `deskErrs: []`), 2-client WebRTC Multiplayer (Host wins, Guest wins, 3 rematches, 1 disconnect, `[]` errors), and Mobile Landscape (`844x390` touch: `mobCtrlVis: true`, `mobErrs: []`).
+  - Rewrote `README.md` with embedded milestone screenshots, performance numbers, controls, and dev commands; created `ASSETS_CREDITS.md` with CC0/CC-BY attributions.
+- **Measured Results (`docs/progress/m10_qa/`):**
+  - `mobile_landscape.png` verified, zero console/page errors across all checks.
 - **Acceptance Criteria:** All checks green, zero console errors, pushed to `main`.

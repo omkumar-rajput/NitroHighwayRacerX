@@ -1,0 +1,21 @@
+# Assets & Licensing Credits — Nitro Highway Racer X 3D
+
+All third-party 3D models, PBR textures, and HDRIs used in this repository are properly licensed under **CC0** or **CC-BY** terms, or procedurally generated in-engine.
+
+## Environment, HDRIs & PBR Textures
+- **Poly Haven** (CC0 1.0 Universal):
+  - Equirectangular HDRI sky environments (`sunny.hdr`, `sunset.hdr`, `overcast.hdr`, `rain.hdr`, `night.hdr`, `snow.hdr`)
+  - PBR terrain, asphalt, concrete, bark, and rock textures (`assets/textures/`)
+  - Photogrammetry nature & roadside GLBs (`pine_lod0/1.glb`, `broadleaf_lod0/1.glb`, `shrub_02/03/04.glb`, `fern_02.glb`, `grass_medium_01/02.glb`, `boulder_01.glb`, `rock_face_01/02.glb`, `rock_moss_set_01.glb`, `concrete_road_barrier_02.glb`, `street_lamp_01.glb`)
+
+## Characters, Wildlife & Vehicles
+- **Showroom Drivers & Wildlife** (CC0):
+  - `male_rider.glb`, `female_rider.glb`, `Parrot.glb`, `Stork.glb` (`assets/models/chars/`)
+- **Player & Traffic Vehicles** (CC-BY / Royalty-Free GLTF):
+  - `porsche_911.glb`, `chevelle_ss.glb`, `ferrari.glb`, `lamborghini_aventador.glb`, `mclaren_p1_gtr.glb` (`assets/models/` & `assets/models/cars/`)
+  - `city_coupe.glb`, `dodge_charger.glb`, `jeep_srt8.glb` (`assets/models/traffic/`)
+
+## Libraries & Tooling
+- **Three.js** (`0.165.0`) — MIT License
+- **PeerJS** — MIT License
+- **@gltf-transform/cli** — MIT License
