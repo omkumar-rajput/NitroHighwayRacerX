@@ -409,7 +409,6 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
 
       if (!obj.isMesh) return;
 
-      obj.castShadow = true;
       // Avoid self-shadow acne speckles across thin curved metallic panels while still casting crisp ground shadows
       obj.receiveShadow = false;
 
@@ -434,6 +433,11 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
         return sharedClonedMats.get(m);
       });
       obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
+      // Restrict shadow casting to exterior body/carbon/wheel meshes instead of 100+ tiny interior parts
+      const inWheel = Boolean(
+        obj.parent && (obj.parent.name?.startsWith('wheel_') || obj.parent.parent?.name?.startsWith('wheel_'))
+      );
+      obj.castShadow = inWheel || nextMats.some((m) => m === paintMat || m === carbonMat);
     });
 
     const carWrap = new THREE.Group();

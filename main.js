@@ -539,12 +539,14 @@ function cycleEnvironmentMode() {
   }
 }
 
-const QUALITY_ORDER = ['LOW', 'HIGH', 'ULTRA'];
+const QUALITY_ORDER = ['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'EXTREME'];
 function setQualityPreset(levelKey) {
   const preset = applyQualityPreset(levelKey);
   lighting.updateQuality(preset);
+  camera.far = (preset.drawDistance || 2400) + 1200;
+  camera.updateProjectionMatrix();
   qualityBadgeUI.innerText = `⚙ ${preset.label}`;
-  qualityBtns.forEach((b) => b.classList.toggle('active', b.dataset.quality === preset.label));
+  qualityBtns.forEach((b) => b.classList.toggle('active', b.dataset.quality === preset.id));
   setEnvironmentMode(envModeIdx);
   return preset;
 }
@@ -2150,8 +2152,17 @@ function checkTrafficCollision(pLaneX, pRelY, traffic) {
 // ======================
 // MAIN ANIMATION LOOP
 // ======================
+let isTabHidden = document.hidden;
+document.addEventListener('visibilitychange', () => {
+  isTabHidden = document.hidden;
+  if (!isTabHidden) {
+    lastTime = performance.now();
+  }
+});
+
 function animate() {
   requestAnimationFrame(animate);
+  if (isTabHidden) return;
 
   const now = performance.now();
   const dt = Math.min((now - lastTime) / 1000, 0.05);
@@ -2942,15 +2953,41 @@ function animate() {
   // BOT TRAFFIC (SOLO + OPTIONAL MULTIPLAYER TRAFFIC)
   // ======================
   if (!isMultiplayer || activeMpSettings.trafficMode !== 'none') {
+    const preset = getActivePreset();
+    const maxBotCount = isMultiplayer
+      ? trafficCars.length
+      : Math.max(14, Math.round(trafficCars.length * (preset.trafficRatio ?? 1.0)));
+    const maxBotDist = preset.drawDistance || 2400;
+    const lodCutoff = preset.name === 'LOW' ? 110 : preset.name === 'MEDIUM' ? 140 : 185;
     const blinkPhase = Math.sin(now * 0.015) > 0;
     let isDraftingNow = false;
-    for (const traffic of trafficCars) {
-      if (!traffic.visible) continue;
+    for (let tIdx = 0; tIdx < trafficCars.length; tIdx++) {
+      const traffic = trafficCars[tIdx];
+      if (tIdx >= maxBotCount) {
+        traffic.visible = false;
+        continue;
+      }
+      if (!isMultiplayer) {
+        traffic.visible = traffic.userData.z > -maxBotDist && traffic.userData.z < 95;
+      }
+      if (!traffic.visible) {
+        if (!isMultiplayer) {
+          traffic.userData.z += worldAdvance - traffic.userData.speed * TRAFFIC_SPEED_MULT * step;
+          if (traffic.userData.z > 90 || traffic.userData.z < -3150) {
+            resetTrafficPosition(traffic, 1400, Math.min(2700, maxBotDist), playerLaneX);
+          }
+        }
+        continue;
+      }
       const trafficAdvance = traffic.userData.speed * TRAFFIC_SPEED_MULT * step;
       traffic.userData.z += worldAdvance - trafficAdvance;
+      const isFarLod = traffic.userData.z < -lodCutoff;
+      traffic.userData.setLod?.(isFarLod);
 
-      for (const w of traffic.userData.wheels) {
-        w.rotation.x -= trafficAdvance / 0.45;
+      if (!isFarLod) {
+        for (const w of traffic.userData.wheels) {
+          w.rotation.x -= trafficAdvance / 0.45;
+        }
       }
 
       let shiftingDir = 0;

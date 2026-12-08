@@ -201,7 +201,7 @@ export function createRoadsidePropsAsset(scene) {
     });
     if (rGeo && rMat) {
       roadsideRockInst = new THREE.InstancedMesh(rGeo, rMat, ROCK_COUNT);
-      roadsideRockInst.castShadow = true;
+      roadsideRockInst.castShadow = false;
       roadsideRockInst.receiveShadow = true;
       roadsideRockInst.frustumCulled = false;
       scene.add(roadsideRockInst);

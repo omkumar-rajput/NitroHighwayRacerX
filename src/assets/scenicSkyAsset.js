@@ -32,7 +32,7 @@ export function createScenicSkyAsset(scene) {
     );
     upper.scale.set(1, 1.25, 1);
     upper.position.y = 14;
-    upper.castShadow = true;
+    upper.castShadow = false;
     group.add(upper);
 
     const band = new THREE.Mesh(
@@ -101,13 +101,13 @@ export function createScenicSkyAsset(scene) {
     // Tapered tower extending 8m below y=0 so plinth is always grounded cleanly
     const tower = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 1.45, 48, 12), turbineWhiteMat);
     tower.position.y = 16;
-    tower.castShadow = true;
+    tower.castShadow = false;
     group.add(tower);
 
     // Nacelle housing
     const nacelle = new THREE.Mesh(new THREE.BoxGeometry(2.0, 2.1, 4.6), turbineWhiteMat);
     nacelle.position.set(0, 40.5, 0.6);
-    nacelle.castShadow = true;
+    nacelle.castShadow = false;
     group.add(nacelle);
 
     // Rotor hub & 3 aerodynamic blades facing slightly toward road
@@ -125,7 +125,7 @@ export function createScenicSkyAsset(scene) {
       const blade = new THREE.Mesh(bladeGeo, turbineWhiteMat);
       blade.position.y = 8.4;
       blade.rotation.y = 0.18;
-      blade.castShadow = true;
+      blade.castShadow = false;
       bladePivot.add(blade);
       rotor.add(bladePivot);
     }

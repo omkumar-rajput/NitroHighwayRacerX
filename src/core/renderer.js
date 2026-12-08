@@ -117,7 +117,7 @@ export function createRenderPipeline(scene, camera) {
   composer.addPass(renderPass);
 
   const bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(rtWidth, rtHeight),
+    new THREE.Vector2(Math.max(1, Math.floor(rtWidth * 0.5)), Math.max(1, Math.floor(rtHeight * 0.5))),
     0.15,
     0.4,
     1.28
@@ -149,6 +149,10 @@ export function createRenderPipeline(scene, camera) {
     renderer.setSize(window.innerWidth, window.innerHeight);
     composer.setPixelRatio(clampedPr);
     composer.setSize(window.innerWidth, window.innerHeight);
+    bloomPass.setSize(
+      Math.max(1, Math.floor(window.innerWidth * clampedPr * 0.5)),
+      Math.max(1, Math.floor(window.innerHeight * clampedPr * 0.5))
+    );
     if (smaaPass.enabled) {
       smaaPass.setSize(Math.floor(window.innerWidth * clampedPr), Math.floor(window.innerHeight * clampedPr));
     }
@@ -198,14 +202,15 @@ export function createRenderPipeline(scene, camera) {
       adaptCooldown -= dtSec;
       return;
     }
-    if (avgFrameMs > 20.5 && adaptiveScale > 0.76) {
-      adaptiveScale = Math.max(0.76, adaptiveScale - 0.08);
+    const targetMs = 1000 / Math.max(30, activePreset.targetFps || 60);
+    if (avgFrameMs > targetMs * 1.12 && adaptiveScale > (activePreset.minAdaptiveRatio || 0.72)) {
+      adaptiveScale = Math.max(activePreset.minAdaptiveRatio || 0.72, adaptiveScale - 0.08);
       syncPixelRatio();
-      adaptCooldown = 2.0;
-    } else if (avgFrameMs < 14.5 && adaptiveScale < 1.0) {
+      adaptCooldown = 1.6;
+    } else if (avgFrameMs < targetMs * 0.82 && adaptiveScale < 1.0) {
       adaptiveScale = Math.min(1.0, adaptiveScale + 0.06);
       syncPixelRatio();
-      adaptCooldown = 3.0;
+      adaptCooldown = 2.5;
     }
   }
 
@@ -259,6 +264,20 @@ export function createRenderPipeline(scene, camera) {
     syncPixelRatio();
   }
 
+  function disposeSceneResources(root) {
+    if (!root) return;
+    root.traverse((obj) => {
+      if (obj.geometry) obj.geometry.dispose();
+      const mats = Array.isArray(obj.material) ? obj.material : obj.material ? [obj.material] : [];
+      for (const m of mats) {
+        for (const k of Object.keys(m)) {
+          if (m[k]?.isTexture) m[k].dispose();
+        }
+        m.dispose?.();
+      }
+    });
+  }
+
   return {
     renderer,
     composer,
@@ -269,6 +288,7 @@ export function createRenderPipeline(scene, camera) {
     reportFrameTime,
     renderFrame,
     getRendererStats,
+    disposeSceneResources,
     toggleBloom,
     resize,
   };

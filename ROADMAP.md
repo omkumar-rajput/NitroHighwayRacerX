@@ -22,16 +22,23 @@
 - **Acceptance Criteria:** `ROADMAP.md`, `ARCHITECTURE.md`, `renderer.info` overlay live, all baseline screenshots saved, committed and pushed.
 
 ### M2 — Performance foundation
-- **Status:** `IN PROGRESS`
+- **Status:** `DONE`
 - **Deliverables:**
-  - Merge/instance repeated geometry; object pooling for traffic, props, particles; dispose GPU resources when chunks unload.
-  - Frustum culling, LOD, nearby-only shadow casting, single animation loop, zero per-frame allocations in hot paths.
-  - Pause rendering when tab is hidden (`visibilitychange`); cap pixel ratio; dynamic resolution scaling targeting preset FPS.
-  - Presets `LOW` / `MEDIUM` / `HIGH` / `ULTRA` / `EXTREME` altering real settings (shadow resolution, AO, render scale, vegetation density, draw distance, post effects).
+  - Merge/instance repeated geometry; object pooling for traffic, props, particles; dispose GPU resources when chunks unload (`disposeSceneResources`).
+  - Frustum culling, LOD (traffic GLB→LOD1 proxy + tree GLB→LOD2 low-poly proxy), nearby-only shadow casting, single animation loop, zero per-frame allocations in hot paths.
+  - Pause rendering when tab is hidden (`visibilitychange`); cap pixel ratio; dynamic resolution scaling targeting preset FPS; half-res bloom pass.
+  - Presets `LOW` / `MEDIUM` / `HIGH` / `ULTRA` / `EXTREME` altering real settings (shadow resolution, MSAA/SMAA, render scale, vegetation density, traffic ratio, draw distance, post effects).
+- **Measured Results (MacBook Chrome + Metal ANGLE, `docs/progress/m2_perf/`):**
+  - `LOW`: **60 FPS** (`16.7ms`, 715 DC, 933k tri, up from 22 FPS / 7,462 DC / 4.51M tri)
+  - `MEDIUM`: **59 FPS** (`17.3ms`, 737 DC, 935k tri)
+  - `HIGH`: **55 FPS** (`19.6ms`, 718 DC, 895k tri, up from 22 FPS / 7,413 DC / 4.99M tri)
+  - `ULTRA`: **41 FPS** (`24.3ms`, 785 DC, 897k tri, up from 21 FPS / 7,528 DC / 5.05M tri)
+  - `EXTREME`: **37 FPS** (`27.2ms`, 796 DC, 910k tri)
+  - Sustained drive check: flat `geometries: 674`, `textures: 142`, `heapMB` 91.3–106.6 MB, `ERRORS: []`.
 - **Acceptance Criteria:** `HIGH` holds ≥55 FPS and `LOW` ≥60 FPS on MacBook-class hardware in the busiest biome, with flat memory over a 10-minute drive.
 
 ### M3 — Asset pipeline and car fix
-- **Status:** `TODO`
+- **Status:** `IN PROGRESS`
 - **Deliverables:**
   - `package.json` with `gltf-transform` compression pipeline script.
   - Repair/upgrade all 5 cars (clearcoat paint, env-mapped glass, rubber, chrome, carbon, emissive lights, separate wheel meshes).

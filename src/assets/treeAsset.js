@@ -103,16 +103,45 @@ export function createTreeAsset(scene, barkPBR) {
   const SHRUB_MAX = 280;
   const FERN_MAX = 180;
   const SPAN = 2250;
-  const LOD_SPLIT_Z = -390;
+  const LOD_SPLIT_Z = -180;
 
   const lodInst = {
     pine0: null, // { trunk, leaves }
     pine1: null,
+    pine2: null,
     oak0: null,
     oak1: null,
+    oak2: null,
     shrub: null,
     fern: null,
   };
+
+  function createLowPolyLod2(maxCount, isPine) {
+    const trunkGeo = new THREE.CylinderGeometry(0.18, 0.34, isPine ? 5.2 : 4.2, 5);
+    trunkGeo.translate(0, isPine ? 2.6 : 2.1, 0);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4b382a, roughness: 0.92 });
+
+    const leavesGeo = isPine
+      ? new THREE.ConeGeometry(2.6, 8.8, 6)
+      : new THREE.DodecahedronGeometry(2.8, 0);
+    leavesGeo.translate(0, isPine ? 7.6 : 5.6, 0);
+    const leavesMat = new THREE.MeshStandardMaterial({
+      color: isPine ? 0x264b2a : 0x3a642c,
+      roughness: 0.85,
+    });
+
+    const trunk = new THREE.InstancedMesh(trunkGeo, trunkMat, maxCount);
+    const leaves = new THREE.InstancedMesh(leavesGeo, leavesMat, maxCount);
+    trunk.castShadow = false;
+    leaves.castShadow = false;
+    trunk.frustumCulled = false;
+    leaves.frustumCulled = false;
+    scene.add(trunk, leaves);
+    return { trunk, leaves };
+  }
+
+  lodInst.pine2 = createLowPolyLod2(PINE_MAX, true);
+  lodInst.oak2 = createLowPolyLod2(OAK_MAX, false);
 
   function setupTreeLod(url, maxCount, trunkName, leavesName, palette, isPine, cb) {
     envLoader.load(url, (gltf) => {
@@ -251,8 +280,12 @@ export function createTreeAsset(scene, barkPBR) {
 
     let p0Idx = 0;
     let p1Idx = 0;
+    let p2Idx = 0;
     let o0Idx = 0;
     let o1Idx = 0;
+    let o2Idx = 0;
+    const lod2SplitZ = ratio < 0.5 ? -170 : ratio < 0.85 ? -260 : -340;
+    const lod0SplitZ = ratio < 0.5 ? -80 : LOD_SPLIT_Z;
 
     for (let i = 0; i < TREE_MAX; i++) {
       const t = trees[i];
@@ -269,6 +302,7 @@ export function createTreeAsset(scene, barkPBR) {
         sound.playRoadsideWhoosh(pan, speedRatio * 0.72);
       }
 
+      if (t.z > 24) continue;
       const active = t.isPine ? t.subIdx < activePines : t.subIdx < activeOaks;
       if (!active) continue;
 
@@ -293,9 +327,13 @@ export function createTreeAsset(scene, barkPBR) {
       dummy.scale.setScalar(t.scale);
       dummy.updateMatrix();
 
-      const useLod0 = t.z > LOD_SPLIT_Z;
+      const useLod2 = t.z < lod2SplitZ;
+      const useLod0 = !useLod2 && t.z > lod0SplitZ;
       if (t.isPine) {
-        if (useLod0 && lodInst.pine0 && p0Idx < PINE_MAX) {
+        if (useLod2 && lodInst.pine2 && p2Idx < PINE_MAX) {
+          lodInst.pine2.trunk.setMatrixAt(p2Idx, dummy.matrix);
+          lodInst.pine2.leaves.setMatrixAt(p2Idx++, dummy.matrix);
+        } else if (useLod0 && lodInst.pine0 && p0Idx < PINE_MAX) {
           lodInst.pine0.trunk.setMatrixAt(p0Idx, dummy.matrix);
           lodInst.pine0.leaves.setMatrixAt(p0Idx++, dummy.matrix);
         } else if (lodInst.pine1 && p1Idx < PINE_MAX) {
@@ -303,7 +341,10 @@ export function createTreeAsset(scene, barkPBR) {
           lodInst.pine1.leaves.setMatrixAt(p1Idx++, dummy.matrix);
         }
       } else {
-        if (useLod0 && lodInst.oak0 && o0Idx < OAK_MAX) {
+        if (useLod2 && lodInst.oak2 && o2Idx < OAK_MAX) {
+          lodInst.oak2.trunk.setMatrixAt(o2Idx, dummy.matrix);
+          lodInst.oak2.leaves.setMatrixAt(o2Idx++, dummy.matrix);
+        } else if (useLod0 && lodInst.oak0 && o0Idx < OAK_MAX) {
           lodInst.oak0.trunk.setMatrixAt(o0Idx, dummy.matrix);
           lodInst.oak0.leaves.setMatrixAt(o0Idx++, dummy.matrix);
         } else if (lodInst.oak1 && o1Idx < OAK_MAX) {
@@ -325,6 +366,12 @@ export function createTreeAsset(scene, barkPBR) {
       lodInst.pine1.trunk.instanceMatrix.needsUpdate = true;
       lodInst.pine1.leaves.instanceMatrix.needsUpdate = true;
     }
+    if (lodInst.pine2) {
+      lodInst.pine2.trunk.count = p2Idx;
+      lodInst.pine2.leaves.count = p2Idx;
+      lodInst.pine2.trunk.instanceMatrix.needsUpdate = true;
+      lodInst.pine2.leaves.instanceMatrix.needsUpdate = true;
+    }
     if (lodInst.oak0) {
       lodInst.oak0.trunk.count = o0Idx;
       lodInst.oak0.leaves.count = o0Idx;
@@ -337,6 +384,12 @@ export function createTreeAsset(scene, barkPBR) {
       lodInst.oak1.trunk.instanceMatrix.needsUpdate = true;
       lodInst.oak1.leaves.instanceMatrix.needsUpdate = true;
     }
+    if (lodInst.oak2) {
+      lodInst.oak2.trunk.count = o2Idx;
+      lodInst.oak2.leaves.count = o2Idx;
+      lodInst.oak2.trunk.instanceMatrix.needsUpdate = true;
+      lodInst.oak2.leaves.instanceMatrix.needsUpdate = true;
+    }
 
     let shIdx = 0;
     let fnIdx = 0;
@@ -344,6 +397,7 @@ export function createTreeAsset(scene, barkPBR) {
       const sh = shrubs[i];
       sh.z += worldAdvance;
       if (sh.z > 150) sh.z -= SPAN;
+      if (sh.z > 24 || sh.z < -360) continue;
       if (sh.isFern && fnIdx >= activeFerns) continue;
       if (!sh.isFern && shIdx >= activeShrubs) continue;
 

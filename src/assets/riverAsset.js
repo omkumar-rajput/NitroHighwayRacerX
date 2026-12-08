@@ -259,7 +259,7 @@ export function createRiverAsset(scene, concretePBR) {
       foundMat.envMapIntensity = 0.7;
       rockInstMesh = new THREE.InstancedMesh(foundGeo, foundMat, ROCK_INST_COUNT);
       rockInstMesh.receiveShadow = true;
-      rockInstMesh.castShadow = true;
+      rockInstMesh.castShadow = false;
       rockInstMesh.frustumCulled = false;
       scene.add(rockInstMesh);
     }

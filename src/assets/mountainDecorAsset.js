@@ -121,7 +121,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
     roughness: 0.72,
   });
   const chaletInst = new THREE.InstancedMesh(chaletGeo, chaletMat, VILLAGE_COUNT);
-  chaletInst.castShadow = true;
+  chaletInst.castShadow = false;
   chaletInst.frustumCulled = false;
   scene.add(chaletInst);
 
@@ -190,7 +190,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
     roughness: 0.36,
   });
   const pylonInst = new THREE.InstancedMesh(pylonGeo, pylonMat, PYLON_CORRIDOR_COUNT * 2);
-  pylonInst.castShadow = true;
+  pylonInst.castShadow = false;
   pylonInst.frustumCulled = false;
   scene.add(pylonInst);
 
@@ -257,7 +257,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
     metalness: 0.04,
   });
   let rockInst = new THREE.InstancedMesh(craggyGeo, rockMat, ROCK_COUNT);
-  rockInst.castShadow = true;
+  rockInst.castShadow = false;
   rockInst.receiveShadow = true;
   rockInst.frustumCulled = false;
   scene.add(rockInst);
@@ -274,7 +274,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
     if (g && m) {
       scene.remove(rockInst);
       rockInst = new THREE.InstancedMesh(g, m, ROCK_COUNT);
-      rockInst.castShadow = true;
+      rockInst.castShadow = false;
       rockInst.receiveShadow = true;
       rockInst.frustumCulled = false;
       scene.add(rockInst);

@@ -1,18 +1,104 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const trafficLoader = new GLTFLoader();
 const trafficDraco = new DRACOLoader();
 trafficDraco.setDecoderPath('./assets/draco/');
 trafficLoader.setDRACOLoader(trafficDraco);
 
-const trafficProtoCache = new Map();
-function loadTrafficProto(url) {
-  if (!trafficProtoCache.has(url)) {
-    trafficProtoCache.set(url, trafficLoader.loadAsync(url).then((g) => g.scene));
+const mergedProtoCache = new Map();
+
+function normalizeGeoForMerge(geo, matrixWorld) {
+  const g = geo.index ? geo.toNonIndexed() : geo.clone();
+  g.applyMatrix4(matrixWorld);
+  for (const attr of Object.keys(g.attributes)) {
+    if (attr !== 'position' && attr !== 'normal' && attr !== 'uv') {
+      g.deleteAttribute(attr);
+    }
   }
-  return trafficProtoCache.get(url);
+  if (!g.attributes.normal) g.computeVertexNormals();
+  if (!g.attributes.uv) {
+    const cnt = g.attributes.position.count;
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(cnt * 2), 2));
+  }
+  return g;
+}
+
+function addVertexColor(geo, hexColor) {
+  const count = geo.attributes.position.count;
+  const colors = new Float32Array(count * 3);
+  const c = new THREE.Color(hexColor);
+  for (let i = 0; i < count; i++) {
+    colors[i * 3] = c.r;
+    colors[i * 3 + 1] = c.g;
+    colors[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  return geo;
+}
+
+function loadMergedTrafficProto(url, spec) {
+  if (!mergedProtoCache.has(url)) {
+    const p = trafficLoader.loadAsync(url).then((gltf) => {
+      const root = gltf.scene;
+      root.rotation.y = spec.rotY || 0;
+      root.updateMatrixWorld(true);
+
+      const paintGeos = [];
+      const glassGeos = [];
+      const flatTrimGeos = [];
+      const trimBuckets = new Map(); // textured trims only: key -> { mat, geos[] }
+
+      root.traverse((obj) => {
+        if (!obj.isMesh || !obj.geometry) return;
+        const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+        const m = mats[0];
+        const mn = (m?.name || '').toLowerCase();
+        const g = normalizeGeoForMerge(obj.geometry, obj.matrixWorld);
+
+        if (spec.paintKeys.some((k) => mn.includes(k))) {
+          paintGeos.push(g);
+        } else if (spec.glassKeys.some((k) => mn.includes(k))) {
+          glassGeos.push(g);
+        } else if (!m?.map) {
+          const hex = m?.color ? m.color.getHex() : 0x333333;
+          flatTrimGeos.push(addVertexColor(g, hex));
+        } else {
+          const key = `${m.map.uuid}_${m.color ? m.color.getHexString() : 'ffffff'}`;
+          if (!trimBuckets.has(key)) {
+            const sharedMat = m.clone();
+            sharedMat.envMap = null;
+            trimBuckets.set(key, { mat: sharedMat, geos: [] });
+          }
+          trimBuckets.get(key).geos.push(g);
+        }
+      });
+
+      const paintGeo = paintGeos.length ? mergeGeometries(paintGeos, false) : null;
+      const glassGeo = glassGeos.length ? mergeGeometries(glassGeos, false) : null;
+      const trims = [];
+      if (flatTrimGeos.length) {
+        const mg = mergeGeometries(flatTrimGeos, false);
+        if (mg) {
+          trims.push({
+            geo: mg,
+            mat: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.35 }),
+          });
+        }
+      }
+      for (const bucket of trimBuckets.values()) {
+        if (bucket.geos.length) {
+          const mg = mergeGeometries(bucket.geos, false);
+          if (mg) trims.push({ geo: mg, mat: bucket.mat });
+        }
+      }
+      return { paintGeo, glassGeo, trims };
+    });
+    mergedProtoCache.set(url, p);
+  }
+  return mergedProtoCache.get(url);
 }
 
 let trafficAoMat = null;
@@ -121,6 +207,12 @@ function getSharedTrafficPools() {
       head: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe0f2fe, emissiveIntensity: 2.2 }),
       tail: new THREE.MeshStandardMaterial({ color: 0xff1a1a, emissive: 0xee0000, emissiveIntensity: 2.1 }),
       blinker: new THREE.MeshStandardMaterial({ color: 0xffa600, emissive: 0xff8800, emissiveIntensity: 3.0 }),
+      aoCarGeo: new THREE.PlaneGeometry(3.55, 6.9),
+      aoTruckGeo: new THREE.PlaneGeometry(4.2, 11.4),
+      signalGeo: new THREE.BoxGeometry(0.18, 0.14, 0.12),
+      carTailGeo: new THREE.BoxGeometry(0.42, 0.14, 0.06),
+      truckHeadGeo: new THREE.BoxGeometry(0.42, 0.16, 0.08),
+      truckTailGeo: new THREE.BoxGeometry(0.52, 0.18, 0.08),
       clonedByUrl: new Map(),
       semiShared: null,
     };
@@ -128,94 +220,79 @@ function getSharedTrafficPools() {
   return sharedTrafficPools;
 }
 
-function createDetailedSemiHauler(paintHex, envMap) {
+function getSemiShared(pools, envMap) {
+  if (!pools.semiShared) {
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const s = new THREE.Vector3(1, 1, 1);
+    const p = new THREE.Vector3();
+    const e = new THREE.Euler();
+    const xform = (geo, px, py, pz, rx = 0, ry = 0, rz = 0) => {
+      e.set(rx, ry, rz);
+      q.setFromEuler(e);
+      p.set(px, py, pz);
+      m.compose(p, q, s);
+      return normalizeGeoForMerge(geo, m);
+    };
+
+    const paintGeos = [
+      xform(new THREE.BoxGeometry(0.04, 0.34, 6.6), -1.39, 2.2, 1.48),
+      xform(new THREE.BoxGeometry(0.04, 0.34, 6.6), 1.39, 2.2, 1.48),
+      xform(new THREE.BoxGeometry(2.54, 2.15, 2.2), 0, 1.98, -2.95),
+      xform(new THREE.BoxGeometry(2.38, 1.05, 1.45), 0, 1.36, -4.35),
+      xform(new THREE.BoxGeometry(2.34, 0.72, 1.6), 0, 3.24, -2.75, 0.24, 0, 0),
+    ];
+    const chromeGeos = [
+      xform(new THREE.BoxGeometry(1.72, 0.82, 0.12), 0, 1.34, -5.08),
+      xform(new THREE.CylinderGeometry(0.08, 0.09, 2.5, 8), -1.2, 2.45, -2.05),
+      xform(new THREE.CylinderGeometry(0.08, 0.09, 2.5, 8), 1.2, 2.45, -2.05),
+      xform(new THREE.BoxGeometry(0.18, 0.42, 0.12), -1.2 * 1.18, 2.15, -3.72),
+      xform(new THREE.BoxGeometry(0.18, 0.42, 0.12), 1.2 * 1.18, 2.15, -3.72),
+    ];
+
+    const tireGeo = new THREE.CylinderGeometry(0.56, 0.56, 0.38, 14);
+    tireGeo.rotateZ(Math.PI / 2);
+    const rimGeo = new THREE.CylinderGeometry(0.34, 0.34, 0.4, 10);
+    rimGeo.rotateZ(Math.PI / 2);
+
+    const containerGeo = new THREE.BoxGeometry(2.76, 2.75, 6.85);
+    containerGeo.translate(0, 2.26, 1.48);
+    const chassisGeo = new THREE.BoxGeometry(2.6, 0.44, 9.3);
+    chassisGeo.translate(0, 0.72, 0.12);
+    const windshieldGeo = xform(new THREE.BoxGeometry(2.34, 0.76, 0.1), 0, 2.38, -3.98, -0.22, 0, 0);
+
+    pools.semiShared = {
+      containerGeo,
+      chassisGeo,
+      windshieldGeo,
+      paintGeo: mergeGeometries(paintGeos, false),
+      chromeGeo: mergeGeometries(chromeGeos, false),
+      tireGeo,
+      rimGeo,
+      containerMat: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.48, metalness: 0.18 }),
+      darkMat: new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.8 }),
+      chromeMat: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.14, envMap }),
+      tireMat: new THREE.MeshStandardMaterial({ color: 0x111214, roughness: 0.88 }),
+      lod1TrailerGeo: new THREE.BoxGeometry(2.76, 2.75, 6.85),
+      lod1CabGeo: new THREE.BoxGeometry(2.5, 2.2, 3.0),
+    };
+    pools.semiShared.lod1TrailerGeo.translate(0, 2.26, 1.48);
+    pools.semiShared.lod1CabGeo.translate(0, 1.8, -3.4);
+  }
+  return pools.semiShared;
+}
+
+function createDetailedSemiHauler(paintMat, pools, envMap) {
+  const s = getSemiShared(pools, envMap);
   const g = new THREE.Group();
   const wheels = [];
 
-  const paintMat = new THREE.MeshPhysicalMaterial({
-    color: paintHex,
-    metalness: 0.55,
-    roughness: 0.28,
-    clearcoat: 0.65,
-    envMap,
-  });
-  const containerMat = new THREE.MeshStandardMaterial({
-    color: 0xe2e8f0,
-    roughness: 0.48,
-    metalness: 0.18,
-  });
-  const stripeMat = new THREE.MeshStandardMaterial({
-    color: paintHex,
-    roughness: 0.42,
-  });
-  const chromeMat = new THREE.MeshStandardMaterial({
-    color: 0xe2e8f0,
-    metalness: 0.95,
-    roughness: 0.12,
-    envMap,
-  });
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.8 });
-  const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x09101c,
-    metalness: 0.25,
-    roughness: 0.05,
-    clearcoat: 1.0,
-    envMap,
-    envMapIntensity: 1.6,
-  });
-  const tireMat = new THREE.MeshStandardMaterial({ color: 0x111214, roughness: 0.88 });
-
-  // Corrugated box trailer
-  const trailer = new THREE.Mesh(new THREE.BoxGeometry(2.76, 2.75, 6.85), containerMat);
-  trailer.position.set(0, 2.26, 1.48);
-  trailer.castShadow = true;
-  trailer.receiveShadow = true;
-  g.add(trailer);
-
-  for (const sx of [-1.39, 1.39]) {
-    const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.34, 6.6), stripeMat);
-    stripe.position.set(sx, 2.2, 1.48);
-    g.add(stripe);
-  }
-
-  const chassis = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.44, 9.3), darkMat);
-  chassis.position.set(0, 0.72, 0.12);
-  g.add(chassis);
-
-  // Sculpted Semi Tractor Cab + Aerodynamic Sleeper Roof Fairing
-  const sleeper = new THREE.Mesh(new THREE.BoxGeometry(2.54, 2.15, 2.2), paintMat);
-  sleeper.position.set(0, 1.98, -2.95);
-  sleeper.castShadow = true;
-  g.add(sleeper);
-
-  const hood = new THREE.Mesh(new THREE.BoxGeometry(2.38, 1.05, 1.45), paintMat);
-  hood.position.set(0, 1.36, -4.35);
-  hood.castShadow = true;
-  g.add(hood);
-
-  const fairing = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.72, 1.6), paintMat);
-  fairing.position.set(0, 3.24, -2.75);
-  fairing.rotation.x = 0.24;
-  g.add(fairing);
-
-  const windshield = new THREE.Mesh(new THREE.BoxGeometry(2.34, 0.76, 0.1), glassMat);
-  windshield.position.set(0, 2.38, -3.98);
-  windshield.rotation.x = -0.22;
-  g.add(windshield);
-
-  const grille = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.82, 0.12), chromeMat);
-  grille.position.set(0, 1.34, -5.08);
-  g.add(grille);
-
-  for (const sx of [-1.2, 1.2]) {
-    const stack = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 2.5, 10), chromeMat);
-    stack.position.set(sx, 2.45, -2.05);
-    g.add(stack);
-
-    const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 0.12), chromeMat);
-    mirror.position.set(sx * 1.18, 2.15, -3.72);
-    g.add(mirror);
-  }
+  const trailer = new THREE.Mesh(s.containerGeo, s.containerMat);
+  const chassis = new THREE.Mesh(s.chassisGeo, s.darkMat);
+  const paintBody = new THREE.Mesh(s.paintGeo, paintMat);
+  const windshield = new THREE.Mesh(s.windshieldGeo, pools.glass);
+  const chrome = new THREE.Mesh(s.chromeGeo, s.chromeMat);
+  g.add(trailer, chassis, paintBody, windshield, chrome);
 
   for (const [wx, wz] of [
     [-1.32, -3.95],
@@ -226,18 +303,26 @@ function createDetailedSemiHauler(paintHex, envMap) {
     [1.34, 3.55],
   ]) {
     const wGroup = new THREE.Group();
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.56, 0.38, 20), tireMat);
-    t.rotation.z = Math.PI / 2;
-    t.castShadow = true;
-    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.34, 0.4, 14), chromeMat);
-    r.rotation.z = Math.PI / 2;
+    const t = new THREE.Mesh(s.tireGeo, s.tireMat);
+    const r = new THREE.Mesh(s.rimGeo, s.chromeMat);
     wGroup.add(t, r);
     wGroup.position.set(wx, 0.56, wz);
     g.add(wGroup);
     wheels.push(wGroup);
   }
 
-  return { modelGroup: g, wheels, halfZ: 4.95, bodyW: 2.74, tailY: 1.05 };
+  return { modelGroup: g, wheels, halfZ: 4.95, bodyW: 2.74, tailY: 1.05, shared: s };
+}
+
+function getCarLod1Geos(pools) {
+  if (!pools.carLod1) {
+    const body = new THREE.BoxGeometry(2.25, 0.72, 4.9);
+    body.translate(0, 0.62, 0);
+    const cab = new THREE.BoxGeometry(1.88, 0.55, 2.45);
+    cab.translate(0, 1.22, 0.15);
+    pools.carLod1 = { body, cab };
+  }
+  return pools.carLod1;
 }
 
 /**
@@ -250,8 +335,12 @@ export function createTrafficVehicle(envMap) {
   const type = roll < 0.14 ? 'truck' : roll < 0.44 ? 'suv' : roll < 0.74 ? 'sedan' : 'coupe';
 
   const group = new THREE.Group();
+  const lod0Group = new THREE.Group();
+  const lod1Group = new THREE.Group();
+  lod1Group.visible = false;
+  group.add(lod0Group, lod1Group);
+
   const colorIdx = Math.floor(Math.random() * TRAFFIC_PAINT_COLORS.length);
-  const colorHex = TRAFFIC_PAINT_COLORS[colorIdx];
   const pools = getSharedTrafficPools();
 
   const paintMat = pools.paints[colorIdx];
@@ -267,36 +356,40 @@ export function createTrafficVehicle(envMap) {
   let tailY = 0.92;
 
   // Ground Contact AO Shadow directly underneath every bot car
-  const aoGeo = new THREE.PlaneGeometry(type === 'truck' ? 4.2 : 3.55, type === 'truck' ? 11.4 : 6.9);
-  const aoShadow = new THREE.Mesh(aoGeo, getTrafficAoMaterial());
+  const aoShadow = new THREE.Mesh(type === 'truck' ? pools.aoTruckGeo : pools.aoCarGeo, getTrafficAoMaterial());
   aoShadow.rotation.x = -Math.PI / 2;
   aoShadow.position.set(0, 0.025, 0);
-  group.add(aoShadow);
+  lod0Group.add(aoShadow);
 
-  const leftSignal = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.12), blinkerMat);
-  const rightSignal = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 0.12), blinkerMat);
+  const leftSignal = new THREE.Mesh(pools.signalGeo, blinkerMat);
+  const rightSignal = new THREE.Mesh(pools.signalGeo, blinkerMat);
   leftSignal.visible = false;
   rightSignal.visible = false;
 
   if (type === 'truck') {
     speed = 0.54 + Math.random() * 0.16;
-    const semi = createDetailedSemiHauler(colorHex, envMap);
+    const semi = createDetailedSemiHauler(paintMat, pools, envMap);
     halfZ = semi.halfZ;
     bodyW = semi.bodyW;
     tailY = semi.tailY;
-    group.add(semi.modelGroup);
+    lod0Group.add(semi.modelGroup);
     wheels.push(...semi.wheels);
 
     for (const sx of [-1, 1]) {
-      const hl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.16, 0.08), headMat);
+      const hl = new THREE.Mesh(pools.truckHeadGeo, headMat);
       hl.position.set(sx * 0.92, 0.95, -5.06);
-      group.add(hl);
-      const tl = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.18, 0.08), tailMat);
+      lod0Group.add(hl);
+      const tl = new THREE.Mesh(pools.truckTailGeo, tailMat);
       tl.position.set(sx * 0.95, tailY, 4.92);
-      group.add(tl);
+      lod0Group.add(tl);
     }
     leftSignal.position.set(-1.32, tailY, 4.94);
     rightSignal.position.set(1.32, tailY, 4.94);
+
+    lod1Group.add(
+      new THREE.Mesh(semi.shared.lod1TrailerGeo, semi.shared.containerMat),
+      new THREE.Mesh(semi.shared.lod1CabGeo, paintMat)
+    );
   } else {
     const spec = TRAFFIC_GLB_SPECS[type];
     speed = spec.speedMin + Math.random() * spec.speedSpan;
@@ -307,50 +400,45 @@ export function createTrafficVehicle(envMap) {
     leftSignal.position.set(-bodyW * 0.44, tailY, halfZ + 0.04);
     rightSignal.position.set(bodyW * 0.44, tailY, halfZ + 0.04);
 
-    if (!pools.clonedByUrl.has(spec.url)) {
-      pools.clonedByUrl.set(spec.url, new Map());
-    }
-    const urlMatMap = pools.clonedByUrl.get(spec.url);
+    const lod1Geos = getCarLod1Geos(pools);
+    lod1Group.add(
+      new THREE.Mesh(lod1Geos.body, paintMat),
+      new THREE.Mesh(lod1Geos.cab, glassMat)
+    );
 
-    loadTrafficProto(spec.url)
-      .then((proto) => {
-        const clone = proto.clone(true);
-        clone.rotation.y = spec.rotY || 0;
-
-        clone.traverse((obj) => {
-          if (!obj.isMesh) return;
-          obj.castShadow = false;
-          obj.receiveShadow = false;
-
-          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-          const next = mats.map((m) => {
-            if (!m) return m;
-            const mn = (m.name || '').toLowerCase();
-            if (spec.paintKeys.some((k) => mn.includes(k))) return paintMat;
-            if (spec.glassKeys.some((k) => mn.includes(k))) return glassMat;
-            if (!urlMatMap.has(m)) {
-              const c = m.clone();
-              c.envMap = null;
-              urlMatMap.set(m, c);
-            }
-            return urlMatMap.get(m);
-          });
-          obj.material = Array.isArray(obj.material) ? next : next[0];
-        });
+    loadMergedTrafficProto(spec.url, spec)
+      .then(({ paintGeo, glassGeo, trims }) => {
+        if (paintGeo) {
+          const pm = new THREE.Mesh(paintGeo, paintMat);
+          pm.castShadow = false;
+          pm.receiveShadow = false;
+          lod0Group.add(pm);
+        }
+        if (glassGeo) {
+          const gm = new THREE.Mesh(glassGeo, glassMat);
+          gm.castShadow = false;
+          gm.receiveShadow = false;
+          lod0Group.add(gm);
+        }
+        for (const t of trims) {
+          const tm = new THREE.Mesh(t.geo, t.mat);
+          tm.castShadow = false;
+          tm.receiveShadow = false;
+          lod0Group.add(tm);
+        }
 
         for (const sx of [-1, 1]) {
-          const tl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.06), tailMat);
+          const tl = new THREE.Mesh(pools.carTailGeo, tailMat);
           tl.position.set(sx * (bodyW * 0.34), tailY, halfZ + 0.02);
-          group.add(tl);
+          lod0Group.add(tl);
         }
 
         group.userData.halfZ = halfZ;
-        group.add(clone);
       })
       .catch(() => {});
   }
 
-  group.add(leftSignal, rightSignal);
+  lod0Group.add(leftSignal, rightSignal);
 
   group.userData = {
     type,
@@ -365,6 +453,13 @@ export function createTrafficVehicle(envMap) {
     halfZ,
     leftSignal,
     rightSignal,
+    lod0Group,
+    lod1Group,
+    setLod(isFar) {
+      if (lod1Group.visible === isFar) return;
+      lod0Group.visible = !isFar;
+      lod1Group.visible = isFar;
+    },
   };
 
   return group;

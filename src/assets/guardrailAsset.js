@@ -63,7 +63,7 @@ export function createGuardrailAsset(scene) {
     geo.setIndex(indices);
 
     const mesh = new THREE.Mesh(geo, railMat);
-    mesh.castShadow = true;
+    mesh.castShadow = false;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
     scene.add(mesh);
@@ -110,7 +110,7 @@ export function createGuardrailAsset(scene) {
     postMat,
     POST_PAIRS * 2
   );
-  postInst.castShadow = true;
+  postInst.castShadow = false;
   postInst.frustumCulled = false;
   scene.add(postInst);
 
@@ -137,7 +137,7 @@ export function createGuardrailAsset(scene) {
     });
     if (bGeo && bMat) {
       barrierInst = new THREE.InstancedMesh(bGeo, bMat, BARRIER_PAIRS * 2);
-      barrierInst.castShadow = true;
+      barrierInst.castShadow = false;
       barrierInst.receiveShadow = true;
       barrierInst.frustumCulled = false;
       scene.add(barrierInst);
