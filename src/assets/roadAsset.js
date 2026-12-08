@@ -153,6 +153,8 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
           float macroWave = sin(vRoadWorldUv.y * 1.3 + vRoadWorldUv.x * 6.2) * cos(vRoadWorldUv.y * 0.45 - vRoadWorldUv.x * 3.1);
           diffuseColor.rgb *= mix(vec3(1.0), microTex * 1.45, 0.42);
           diffuseColor.rgb *= (0.94 + 0.08 * macroWave);
+          // Wet tarmac darkens realistically as water fills surface pores
+          diffuseColor.rgb *= mix(1.0, 0.56, clamp(uPuddle * 0.78, 0.0, 0.68));
           if (uSnowMode > 0.5) {
             float edgeDist = min(vRoadWorldUv.x, 1.0 - vRoadWorldUv.x);
             float edgeWobble = sin(vRoadWorldUv.y * 2.1 + vRoadWorldUv.x * 18.0) * 0.022 + cos(vRoadWorldUv.y * 5.3) * 0.012;
@@ -164,15 +166,25 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
           }`
         )
         .replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+          float pudNoiseN = sin(vRoadWorldUv.y * 3.4 + sin(vRoadWorldUv.x * 9.0) * 1.4) * cos(vRoadWorldUv.x * 14.0 + vRoadWorldUv.y * 1.1);
+          float puddleMaskN = smoothstep(0.28 - uPuddle * 0.68, 0.72, pudNoiseN) * smoothstep(0.06, 0.14, vRoadWorldUv.x) * smoothstep(0.94, 0.86, vRoadWorldUv.x);
+          float wetFlatten = clamp(uPuddle * 0.55 + puddleMaskN * uPuddle * 0.95, 0.0, 0.96);
+          if (wetFlatten > 0.01) {
+            normal = normalize(mix(normal, normalize(vNormal), wetFlatten));
+          }`
+        )
+        .replace(
           '#include <roughnessmap_fragment>',
           `#include <roughnessmap_fragment>
           float pudNoise = sin(vRoadWorldUv.y * 3.4 + sin(vRoadWorldUv.x * 9.0) * 1.4) * cos(vRoadWorldUv.x * 14.0 + vRoadWorldUv.y * 1.1);
-          float puddleMask = smoothstep(0.32 - uPuddle * 0.65, 0.72, pudNoise) * smoothstep(0.06, 0.14, vRoadWorldUv.x) * smoothstep(0.94, 0.86, vRoadWorldUv.x);
-          roughnessFactor = mix(roughnessFactor, 0.06, clamp(puddleMask * uPuddle * 1.1, 0.0, 0.92));
+          float puddleMask = smoothstep(0.28 - uPuddle * 0.68, 0.72, pudNoise) * smoothstep(0.06, 0.14, vRoadWorldUv.x) * smoothstep(0.94, 0.86, vRoadWorldUv.x);
+          roughnessFactor = mix(roughnessFactor, 0.11, clamp(puddleMask * uPuddle * 1.05, 0.0, 0.92));
           if (uSnowMode > 0.5) {
             float iceNoise = sin(vRoadWorldUv.y * 5.2 + vRoadWorldUv.x * 22.0) * cos(vRoadWorldUv.y * 2.7 - vRoadWorldUv.x * 11.0);
             float icePatch = smoothstep(0.42, 0.88, iceNoise) * smoothstep(0.08, 0.16, vRoadWorldUv.x) * smoothstep(0.92, 0.84, vRoadWorldUv.x);
-            roughnessFactor = mix(roughnessFactor, 0.045, icePatch * 0.75);
+            roughnessFactor = mix(roughnessFactor, 0.08, icePatch * 0.75);
           }`
         );
     };

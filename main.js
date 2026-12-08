@@ -3365,6 +3365,7 @@ function animate() {
     speedRatio: Math.min(1, speed / carBoostMaxSpeed),
     nitro: nitroPressed || boostPadActive ? 1 : 0,
     warmth: envMode.warmth ?? 0,
+    ...(envMode.grade || {}),
   });
 
   renderFrame();

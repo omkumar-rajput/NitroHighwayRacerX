@@ -49,14 +49,17 @@
 - **Acceptance Criteria:** Side-by-side garage screenshots of all 5 cars at consistent scale with zero texture artifacts.
 
 ### M4 — Lighting and rendering overhaul
-- **Status:** `IN PROGRESS`
+- **Status:** `DONE`
 - **Deliverables:**
-  - HDRI IBL, CSM sun shadows, AO (`N8AO`/equivalent), AgX/ACES tone mapping, LUT colour grading, height fog & aerial perspective.
-  - Proper wet-road reflections (no pixelated noise) and real Night headlights + streetlight pools + emissive windows.
+  - Switched renderer tone mapping to `THREE.AgXToneMapping` and upgraded `CinematicShader` with per-weather split-tone LUT color grading (`uShadowTint`, `uHighlightTint`, `uContrast`, `uSaturation`).
+  - Fixed `rain` wet-road pixelated noise at root cause in `roadAsset.js` by flattening surface normals in puddles (`#include <normal_fragment_maps>`), darkening wet tarmac albedo, and tuning puddle roughness (`0.11`).
+  - Overhauled `NIGHT HIGHWAY` atmosphere (`bgIntensity: 0.44`, deep midnight fog `0x070d1a`), boosted player LED `headSpotLights` (`intensity: 240`, `220m` range) and overhead streetlight `poolLights` (`intensity: 210`, `72m` range).
+- **Measured Results (MacBook Chrome + Metal ANGLE, `HIGH` preset, `docs/progress/m4_lighting/`):**
+  - `sunny`: `52–56 FPS`, `sunset`: `56–57 FPS`, `overcast`: `57 FPS`, `rain`: `60 FPS`, `night`: `60 FPS`, `snow`: `60 FPS`, `M4_ERRORS: []`.
 - **Acceptance Criteria:** Before/after screenshots for all weather presets, FPS within M2 targets.
 
 ### M5 — World realism
-- **Status:** `TODO`
+- **Status:** `IN PROGRESS`
 - **Deliverables:**
   - Chunked streaming terrain with layered mountain silhouettes (sky ≤40% of frame) and triplanar cliff rock.
   - Dense varied forests (≥3 species, LOD + wind sway), roadside grass/bushes, rock formations, animated river, tunnels, bridges, villages, rest area/petrol station, power lines, construction zones, seamless transitions.

@@ -301,9 +301,9 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
   const headSpotLights = [];
   if (!isRival) {
     for (const hx of [-1.02, 1.02]) {
-      const spot = new THREE.SpotLight(0xf0f7ff, 0.4, 240, Math.PI / 5, 0.52, 1.2);
+      const spot = new THREE.SpotLight(0xf0f7ff, 0, 220, Math.PI / 4.8, 0.65, 1.15);
       spot.position.set(hx, 0.72, -3.0);
-      spot.target.position.set(hx * 1.25, 0.0, -70);
+      spot.target.position.set(hx * 1.2, -0.5, -55);
       carGroup.add(spot);
       carGroup.add(spot.target);
       headSpotLights.push(spot);

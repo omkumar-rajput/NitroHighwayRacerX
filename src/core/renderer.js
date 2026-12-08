@@ -20,6 +20,8 @@ const CinematicShader = {
     uContrast: { value: 1.04 },
     uSaturation: { value: 1.04 },
     uWarmth: { value: 0.02 },
+    uShadowTint: { value: new THREE.Vector3(1.0, 1.0, 1.0) },
+    uHighlightTint: { value: new THREE.Vector3(1.0, 1.0, 1.0) },
     uVignette: { value: 0.14 },
     uAberration: { value: 0.0 },
   },
@@ -36,6 +38,8 @@ const CinematicShader = {
     uniform float uContrast;
     uniform float uSaturation;
     uniform float uWarmth;
+    uniform vec3 uShadowTint;
+    uniform vec3 uHighlightTint;
     uniform float uVignette;
     uniform float uAberration;
     varying vec2 vUv;
@@ -69,9 +73,10 @@ const CinematicShader = {
         col.b = mix(col.b, texture2D(tDiffuse, vUv - abOffset).b, 0.65);
       }
 
-      // Natural saturation & split-tone warmth
+      // Natural saturation & split-tone LUT color grading (shadows vs highlights)
       float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = mix(vec3(luma), col, uSaturation);
+      col *= mix(uShadowTint, uHighlightTint, smoothstep(0.08, 0.82, luma));
       col.r *= 1.0 + uWarmth;
       col.b *= 1.0 - uWarmth * 0.7;
 
@@ -97,8 +102,8 @@ export function createRenderPipeline(scene, camera) {
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.88;
+  renderer.toneMapping = THREE.AgXToneMapping;
+  renderer.toneMappingExposure = 0.92;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   document.body.appendChild(renderer.domElement);
 
@@ -178,7 +183,16 @@ export function createRenderPipeline(scene, camera) {
 
   applyQualityPreset(initialQualityId);
 
-  function setDynamicEffects({ speedRatio = 0, nitro = 0, warmth = 0.02, bloomBase = null }) {
+  function setDynamicEffects({
+    speedRatio = 0,
+    nitro = 0,
+    warmth = 0.02,
+    bloomBase = null,
+    contrast = 1.04,
+    saturation = 1.04,
+    shadowTint = [1.0, 1.0, 1.0],
+    highlightTint = [1.0, 1.0, 1.0],
+  }) {
     if (bloomBase !== null) {
       bloomPass.strength = bloomBase * activePreset.bloomStrengthScale;
     }
@@ -191,6 +205,10 @@ export function createRenderPipeline(scene, camera) {
         (highSpeed * 0.65 + (isNitro ? 0.3 : 0)) * activePreset.motionBlurStrength;
       colorGradePass.uniforms.uAberration.value = isNitro ? 0.48 : highSpeed * 0.14;
       colorGradePass.uniforms.uWarmth.value = warmth;
+      colorGradePass.uniforms.uContrast.value = contrast;
+      colorGradePass.uniforms.uSaturation.value = saturation;
+      colorGradePass.uniforms.uShadowTint.value.set(shadowTint[0], shadowTint[1], shadowTint[2]);
+      colorGradePass.uniforms.uHighlightTint.value.set(highlightTint[0], highlightTint[1], highlightTint[2]);
     }
   }
 

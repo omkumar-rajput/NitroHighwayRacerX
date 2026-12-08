@@ -80,7 +80,7 @@ export function createStreetlightAsset(scene, concretePBR) {
 
   const poolLights = [];
   for (let i = 0; i < 4; i++) {
-    const pl = new THREE.PointLight(0xffcf87, 0, 55, 1.8);
+    const pl = new THREE.PointLight(0xffcf87, 0, 72, 1.45);
     scene.add(pl);
     poolLights.push(pl);
   }
@@ -127,7 +127,7 @@ export function createStreetlightAsset(scene, concretePBR) {
     housingInst.instanceMatrix.needsUpdate = true;
     bulbInst.instanceMatrix.needsUpdate = true;
 
-    const intensity = isDarkOrRain ? 24 : 0;
+    const intensity = isDarkOrRain ? 210 : 0;
     let assigned = 0;
     for (const pole of poles) {
       if (assigned >= poolLights.length) break;
