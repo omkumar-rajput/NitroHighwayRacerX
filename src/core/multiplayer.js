@@ -91,6 +91,8 @@ export class MultiplayerClient {
           name: msg.name || 'Friend',
           carId: msg.carId || 'nitro-xgt',
           gender: msg.gender || 'male',
+          charId: msg.charId || (msg.gender === 'female' ? 'elena' : 'kenji'),
+          outfit: msg.outfit || null,
           isHost: false,
         });
         const rosterPayload = {
@@ -172,6 +174,8 @@ export class MultiplayerClient {
         name: localInfo.name || 'Host',
         carId: localInfo.carId || 'nitro-xgt',
         gender: localInfo.gender || 'male',
+        charId: localInfo.charId || 'marco',
+        outfit: localInfo.outfit || null,
         isHost: true,
       });
       this._emitRoster();
