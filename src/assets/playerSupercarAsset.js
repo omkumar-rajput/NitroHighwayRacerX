@@ -108,11 +108,11 @@ const CAR_MODEL_SPECS = {
     platePos: [0, 0.68, 3.07],
     cockpitCam: [-0.46, 1.22, -0.52],
     bonnetCam: [0, 1.14, -1.45],
-    paintMatches: ['mt_body'],
+    paintMatches: ['mt_body', 'mt_mirrorcover'],
     glassMatches: ['mt_glass_translucent', 'mt_windscreens'],
-    tailMatches: ['mt_turnlights', 'mt_reflector'],
+    tailMatches: ['mt_reflector'],
     headMatches: ['mt_light_emissive'],
-    rimMatches: ['mt_chrome', 'mt_metal_brushed'],
+    rimMatches: ['mt_chrome', 'mt_alloywheels'],
   },
   'hyperion-450': {
     // McLaren P1 GTR: real-world 4.60m * 1.28 = 5.89m
@@ -381,6 +381,23 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     const spec = CAR_MODEL_SPECS[carId] || CAR_MODEL_SPECS['nitro-xgt'];
     const rawClone = proto.clone(true);
 
+    // Strip embedded shadow-plane & duplicate Rim_T0A variant nodes before computing normalization Box3
+    if (carId === 'nitro-xgt') {
+      const toRemove = [];
+      rawClone.traverse((obj) => {
+        if (
+          obj.name === 'Obj_Shadow_Plane' ||
+          obj.name === 'Mesh_Shadow_Plane' ||
+          obj.name?.startsWith('Obj_Rim_T0A_')
+        ) {
+          toRemove.push(obj);
+        }
+      });
+      for (const obj of toRemove) {
+        if (obj.parent) obj.parent.remove(obj);
+      }
+    }
+
     // Normalize every car to its target real-world highway length, centered X/Z and grounded y=0
     const orientPivot = new THREE.Group();
     rawClone.rotation.y = spec.rotY || 0;
@@ -413,32 +430,26 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
 
     rawClone.traverse((obj) => {
       const nm = obj.name || '';
-      if (carId === 'nitro-xgt') {
-        if (
-          nm === 'Obj_Upper_Fender_Frame' ||
-          nm === 'Obj_Upper_Fender_Inner' ||
-          nm === 'Mesh_Door_Upper_Frame' ||
-          nm === 'Mesh_Door_Upper_Frame_1' ||
-          nm === 'Obj_Interior_Pillar' ||
-          nm === 'Obj_UnderBody' ||
-          nm === 'Mesh_Door_LH_2' ||
-          nm === 'Mesh_Running_Board_1' ||
-          nm === 'Mesh_Bumper_Front_2' ||
-          nm === 'Mesh_Bumper_Rear_1' ||
-          nm === 'Mesh_Hood_1' ||
-          nm === 'Mesh_Boot_1'
-        ) {
-          obj.visible = false;
-          return;
-        }
-        if (nm === 'Obj_Engine_Seating') {
-          obj.scale.multiplyScalar(0.975);
-        }
-      }
       if (nm === 'wheel_fl' || nm === 'wheel_fr' || nm === 'wheel_rl' || nm === 'wheel_rr') {
         localWheelNodes[nm] = obj;
-      } else if (nm === 'caliper_fl' || nm === 'caliper_fr') {
+      } else if (nm === 'Obj_WheelHub_FL') {
+        localWheelNodes.wheel_fl = obj;
+      } else if (nm === 'Obj_WheelHub_FR') {
+        localWheelNodes.wheel_fr = obj;
+      } else if (nm === 'Obj_WheelHub_RL') {
+        localWheelNodes.wheel_rl = obj;
+      } else if (nm === 'Obj_WheelHub_RR') {
+        localWheelNodes.wheel_rr = obj;
+      } else if (nm === 'caliper_fl' || nm === 'caliper_fr' || nm === 'caliper_rl' || nm === 'caliper_rr') {
         localCaliperNodes[nm] = obj;
+      } else if (nm === 'Obj_Caliper_FL') {
+        localCaliperNodes.caliper_fl = obj;
+      } else if (nm === 'Obj_Caliper_FR') {
+        localCaliperNodes.caliper_fr = obj;
+      } else if (nm === 'Obj_Caliper_RL') {
+        localCaliperNodes.caliper_rl = obj;
+      } else if (nm === 'Obj_Caliper_RR') {
+        localCaliperNodes.caliper_rr = obj;
       } else if (nm === 'steering_wheel' && obj.position.lengthSq() > 0.001) {
         localSteeringNode = obj;
       }
@@ -459,21 +470,22 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
         if (matchesAny(mName, spec.tailMatches) || matchesAny(oName, spec.tailMatches)) return tailLightMat;
         if (matchesAny(mName, spec.headMatches) || matchesAny(oName, spec.headMatches)) return headLightMat;
         if (matchesAny(mName, spec.rimMatches)) return rimMat;
-        if ((mLow.includes('rubber') || mLow.includes('tire')) && !mLow.includes('logo')) return rubberMat;
+        if ((mLow.includes('rubber') || mLow.includes('tire') || mLow.includes('tyre')) && !mLow.includes('logo')) return rubberMat;
         if (mLow.includes('brake') && !mLow.includes('light')) return caliperMat;
         if (mLow.includes('carbon')) return carbonMat;
         if (!sharedClonedMats.has(m)) {
           const cloned = m.clone();
           cloned.envMap = null; // Inherit scene.environment dynamically across lighting modes
           cloned.envMapIntensity = 1.1;
-          // Push Lamborghini inner black backing materials back & force FrontSide to eliminate DoubleSide z-fighting
           if (carId === 'nitro-xgt') {
             cloned.side = THREE.FrontSide;
             if (mLow.includes('abs_black') || mLow.includes('interior_black')) {
               cloned.polygonOffset = true;
-              cloned.polygonOffsetFactor = 10;
-              cloned.polygonOffsetUnits = 10;
+              cloned.polygonOffsetFactor = 4;
+              cloned.polygonOffsetUnits = 4;
             }
+          } else if (carId === 'apex-rs' && !mLow.includes('window') && !mLow.includes('glass')) {
+            cloned.side = THREE.DoubleSide;
           }
           sharedClonedMats.set(m, cloned);
         }
@@ -482,7 +494,13 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
       obj.material = Array.isArray(obj.material) ? nextMats : nextMats[0];
       // Restrict shadow casting to exterior body/carbon/wheel meshes instead of 100+ tiny interior parts
       const inWheel = Boolean(
-        obj.parent && (obj.parent.name?.startsWith('wheel_') || obj.parent.parent?.name?.startsWith('wheel_'))
+        obj.parent && (
+          obj.parent.name?.startsWith('wheel_') ||
+          obj.parent.parent?.name?.startsWith('wheel_') ||
+          obj.parent.name?.startsWith('Obj_WheelHub_') ||
+          obj.parent.parent?.name?.startsWith('Obj_WheelHub_') ||
+          obj.parent.parent?.parent?.name?.startsWith('Obj_WheelHub_')
+        )
       );
       obj.castShadow = inWheel || nextMats.some((m) => m === paintMat || m === carbonMat);
     });
@@ -507,9 +525,9 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
       wBox.setFromObject(wNode);
       wBox.getSize(wSize);
 
-      // Un-steer baked pre-steered front wheels (e.g. Porsche 911 GT3) so spin axis aligns cleanly with X
+      // Un-steer baked pre-steered front wheels (Porsche 911 GT3) so spin axis aligns cleanly with X
       let unsteerYaw = 0;
-      if (wSize.x > wSize.y * 0.48 && wSize.z > wSize.y * 1.01) {
+      if (carId === 'apex-rs' && wSize.x > wSize.y * 0.48 && wSize.z > wSize.y * 1.01) {
         let bestA = 0;
         let bestW = Infinity;
         const samplePts = [];
@@ -538,12 +556,10 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
           }
         }
         unsteerYaw = -bestA;
+        wNode.rotation.set(0, unsteerYaw, 0);
+        wNode.updateMatrixWorld(true);
       }
 
-      // Apply unsteerYaw first, then re-measure world center so spin & steer pivots are 100% concentric
-      wNode.rotation.set(0, unsteerYaw, 0);
-      wNode.updateMatrixWorld(true);
-      wNode.getWorldPosition(tmpWorld);
       wBox.setFromObject(wNode);
       wBox.getCenter(wCenter);
 
@@ -553,22 +569,39 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
 
       const spinGroup = new THREE.Group();
       spinGroup.rotation.order = 'XYZ';
-      wNode.position.copy(tmpWorld).sub(wCenter);
-      spinGroup.add(wNode);
       steerPivot.add(spinGroup);
+      carWrap.add(steerPivot);
+      carWrap.updateMatrixWorld(true);
+      spinGroup.attach(wNode);
 
-      const calKey = wName === 'wheel_fl' ? 'caliper_fl' : (wName === 'wheel_fr' ? 'caliper_fr' : null);
-      const calNode = calKey ? localCaliperNodes[calKey] : null;
+      const calKey = wName === 'wheel_fl' ? 'caliper_fl'
+        : (wName === 'wheel_fr' ? 'caliper_fr'
+        : (wName === 'wheel_rl' ? 'caliper_rl' : 'caliper_rr'));
+      const calNode = localCaliperNodes[calKey] || null;
       if (calNode) {
-        const calWorld = new THREE.Vector3();
-        calNode.getWorldPosition(calWorld);
-        calNode.position.copy(calWorld).sub(wCenter);
-        steerPivot.add(calNode);
+        steerPivot.attach(calNode);
       }
 
-      carWrap.add(steerPivot);
       wheelsOut.push(spinGroup);
       if (wName === 'wheel_fl' || wName === 'wheel_fr') frontOut.push(steerPivot);
+    }
+
+    // Add opaque matte-dark cabin liner inside Porsche 911 so rear/floor is never see-through via windows
+    if (carId === 'apex-rs') {
+      const cabinMat = new THREE.MeshStandardMaterial({
+        color: 0x0b0e14,
+        roughness: 0.92,
+        metalness: 0.05,
+        side: THREE.DoubleSide,
+      });
+      const floorPan = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.08, 2.35), cabinMat);
+      floorPan.position.set(0, 0.34, 0.12);
+      const rearBulkhead = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.78, 0.14), cabinMat);
+      rearBulkhead.position.set(0, 1.03, 0.90);
+      rearBulkhead.rotation.x = -0.32;
+      const rearShelf = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.08, 0.85), cabinMat);
+      rearShelf.position.set(0, 0.86, 1.25);
+      carWrap.add(floorPan, rearBulkhead, rearShelf);
     }
 
     if (localSteeringNode) {
@@ -596,7 +629,7 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     if (!entry) return;
     if (entry.framingMetrics) activeFraming = entry.framingMetrics;
     const isLambo = carId === 'nitro-xgt';
-    paintMat.side = THREE.FrontSide;
+    paintMat.side = isLambo ? THREE.FrontSide : THREE.DoubleSide;
     paintMat.polygonOffset = isLambo;
     paintMat.polygonOffsetFactor = isLambo ? -4 : 0;
     paintMat.polygonOffsetUnits = isLambo ? -4 : 0;
