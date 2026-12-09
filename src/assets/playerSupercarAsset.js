@@ -110,7 +110,7 @@ const CAR_MODEL_SPECS = {
     bonnetCam: [0, 1.14, -1.45],
     paintMatches: ['mt_body'],
     glassMatches: ['mt_glass_translucent', 'mt_windscreens'],
-    tailMatches: ['mt_turnlights'],
+    tailMatches: ['mt_turnlights', 'mt_reflector'],
     headMatches: ['mt_light_emissive'],
     rimMatches: ['mt_chrome', 'mt_metal_brushed'],
   },
@@ -420,7 +420,13 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
           nm === 'Mesh_Door_Upper_Frame' ||
           nm === 'Mesh_Door_Upper_Frame_1' ||
           nm === 'Obj_Interior_Pillar' ||
-          nm === 'Obj_UnderBody'
+          nm === 'Obj_UnderBody' ||
+          nm === 'Mesh_Door_LH_2' ||
+          nm === 'Mesh_Running_Board_1' ||
+          nm === 'Mesh_Bumper_Front_2' ||
+          nm === 'Mesh_Bumper_Rear_1' ||
+          nm === 'Mesh_Hood_1' ||
+          nm === 'Mesh_Boot_1'
         ) {
           obj.visible = false;
           return;
@@ -459,7 +465,13 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
         if (!sharedClonedMats.has(m)) {
           const cloned = m.clone();
           cloned.envMap = null; // Inherit scene.environment dynamically across lighting modes
-          cloned.envMapIntensity = 1.1;
+          cloned.envMapIntensity = 1.15;
+          if (cloned.map) {
+            cloned.map.colorSpace = THREE.SRGBColorSpace;
+            cloned.map.anisotropy = 16;
+            cloned.map.generateMipmaps = true;
+            cloned.map.needsUpdate = true;
+          }
           // Push Lamborghini inner black backing materials back & force FrontSide to eliminate DoubleSide z-fighting
           if (carId === 'nitro-xgt') {
             cloned.side = THREE.FrontSide;
@@ -488,19 +500,62 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     let steerHolder = null;
     let steerPos = new THREE.Vector3(-0.44, 0.98, -0.49);
 
-    // Mount rotating wheel axles + steering front knuckles & calipers on all 5 cars
+    // Mount rotating wheel axles + steering front knuckles & calipers centered on each wheel's Box3 center
     const tmpWorld = new THREE.Vector3();
+    const wBox = new THREE.Box3();
+    const wCenter = new THREE.Vector3();
+    const wSize = new THREE.Vector3();
     for (const wName of ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr']) {
       const wNode = localWheelNodes[wName];
       if (!wNode) continue;
 
+      wNode.updateMatrixWorld(true);
       wNode.getWorldPosition(tmpWorld);
+      wBox.setFromObject(wNode);
+      wBox.getCenter(wCenter);
+      wBox.getSize(wSize);
+
+      // Un-steer baked pre-steered front wheels (e.g. Porsche 911 GT3) so spin axis aligns cleanly with X
+      let unsteerYaw = 0;
+      if (wSize.x > wSize.y * 0.48 && wSize.z > wSize.y * 1.01) {
+        let bestA = 0;
+        let bestW = Infinity;
+        const samplePts = [];
+        wNode.traverse((c) => {
+          if (c.isMesh && c.geometry?.attributes?.position) {
+            const pos = c.geometry.attributes.position;
+            const stride = Math.max(1, Math.floor(pos.count / 120));
+            for (let k = 0; k < pos.count; k += stride) {
+              samplePts.push(pos.getX(k), pos.getZ(k));
+            }
+          }
+        });
+        for (let a = -0.55; a <= 0.55; a += 0.01) {
+          const ca = Math.cos(a);
+          const sa = Math.sin(a);
+          let minX = Infinity;
+          let maxX = -Infinity;
+          for (let p = 0; p < samplePts.length; p += 2) {
+            const rx = samplePts[p] * ca - samplePts[p + 1] * sa;
+            if (rx < minX) minX = rx;
+            if (rx > maxX) maxX = rx;
+          }
+          if (maxX - minX < bestW) {
+            bestW = maxX - minX;
+            bestA = a;
+          }
+        }
+        unsteerYaw = -bestA;
+      }
+
       const steerPivot = new THREE.Group();
-      steerPivot.position.copy(tmpWorld);
+      steerPivot.rotation.order = 'YXZ';
+      steerPivot.position.copy(wCenter);
 
       const spinGroup = new THREE.Group();
-      wNode.position.set(0, 0, 0);
-      wNode.rotation.set(0, 0, 0);
+      spinGroup.rotation.order = 'XYZ';
+      wNode.position.copy(tmpWorld).sub(wCenter);
+      wNode.rotation.set(0, unsteerYaw, 0);
       spinGroup.add(wNode);
       steerPivot.add(spinGroup);
 
@@ -509,7 +564,7 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
       if (calNode) {
         const calWorld = new THREE.Vector3();
         calNode.getWorldPosition(calWorld);
-        calNode.position.copy(calWorld).sub(tmpWorld);
+        calNode.position.copy(calWorld).sub(wCenter);
         steerPivot.add(calNode);
       }
 
