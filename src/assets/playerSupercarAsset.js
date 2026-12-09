@@ -60,7 +60,7 @@ const CAR_MODEL_SPECS = {
     platePos: [0, 0.62, 2.95],
     cockpitCam: [-0.42, 1.30, -0.45],
     bonnetCam: [0, 1.24, -1.35],
-    paintMatches: ['paint', 'coat'],
+    paintMatches: ['paint'],
     glassMatches: ['window', 'glass'],
     tailMatches: ['brake', 'tail', 'rearlight'],
     headMatches: ['lights'],
@@ -428,8 +428,23 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     let localSteeringNode = null;
     const sharedClonedMats = new Map();
 
+    const porscheWindowMat = carId === 'apex-rs' ? new THREE.MeshPhysicalMaterial({
+      color: 0x05080f,
+      metalness: 0.18,
+      roughness: 0.04,
+      clearcoat: 1.0,
+      transparent: true,
+      opacity: 0.76,
+      envMap: null,
+      envMapIntensity: 1.8,
+    }) : null;
+
     rawClone.traverse((obj) => {
       const nm = obj.name || '';
+      if (carId === 'apex-rs' && (nm === 'boot.011_0' || nm === 'boot.011_0.001')) {
+        obj.visible = false;
+        return;
+      }
       if (nm === 'wheel_fl' || nm === 'wheel_fr' || nm === 'wheel_rl' || nm === 'wheel_rr') {
         localWheelNodes[nm] = obj;
       } else if (nm === 'Obj_WheelHub_FL') {
@@ -466,6 +481,7 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
         const mLow = mName.toLowerCase();
         const oName = obj.name || '';
         if (matchesAny(mName, spec.paintMatches)) return paintMat;
+        if (porscheWindowMat && mLow === 'window') return porscheWindowMat;
         if (matchesAny(mName, spec.glassMatches)) return glassMat;
         if (matchesAny(mName, spec.tailMatches) || matchesAny(oName, spec.tailMatches)) return tailLightMat;
         if (matchesAny(mName, spec.headMatches) || matchesAny(oName, spec.headMatches)) return headLightMat;
@@ -589,18 +605,18 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     // Add opaque matte-dark cabin liner inside Porsche 911 so rear/floor is never see-through via windows
     if (carId === 'apex-rs') {
       const cabinMat = new THREE.MeshStandardMaterial({
-        color: 0x0b0e14,
-        roughness: 0.92,
-        metalness: 0.05,
+        color: 0x07090d,
+        roughness: 0.94,
+        metalness: 0.04,
         side: THREE.DoubleSide,
       });
-      const floorPan = new THREE.Mesh(new THREE.BoxGeometry(1.65, 0.08, 2.35), cabinMat);
-      floorPan.position.set(0, 0.34, 0.12);
-      const rearBulkhead = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.78, 0.14), cabinMat);
-      rearBulkhead.position.set(0, 1.03, 0.90);
-      rearBulkhead.rotation.x = -0.32;
-      const rearShelf = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.08, 0.85), cabinMat);
-      rearShelf.position.set(0, 0.86, 1.25);
+      const floorPan = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.08, 2.25), cabinMat);
+      floorPan.position.set(0, 0.34, 0.10);
+      const rearBulkhead = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.64, 0.12), cabinMat);
+      rearBulkhead.position.set(0, 0.92, 0.92);
+      rearBulkhead.rotation.x = -0.34;
+      const rearShelf = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.08, 0.72), cabinMat);
+      rearShelf.position.set(0, 0.80, 1.22);
       carWrap.add(floorPan, rearBulkhead, rearShelf);
     }
 
