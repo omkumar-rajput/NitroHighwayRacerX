@@ -40,18 +40,7 @@ import { createHelicopterAsset } from './src/assets/helicopterAsset.js';
 import { createRoadsidePropsAsset } from './src/assets/roadsidePropsAsset.js';
 import { createMountainDecorAsset } from './src/assets/mountainDecorAsset.js';
 import { createRampAsset } from './src/assets/rampAsset.js';
-import {
-  createRiderAsset,
-  RIDER_CHARACTERS,
-  HAIR_STYLES,
-  TOP_STYLES,
-  BOTTOM_STYLES,
-  SHOE_STYLES,
-  JACKET_SUIT_STYLES,
-  HEADGEAR_STYLES,
-  SKIN_TONES,
-  FINISH_TYPES,
-} from './src/assets/riderAsset.js';
+import { createRiderAsset } from './src/assets/riderAsset.js';
 import { createPlayerSupercarAsset } from './src/assets/playerSupercarAsset.js';
 import { createTrafficVehicle } from './src/assets/trafficAssets.js';
 
@@ -187,11 +176,10 @@ const soloPanelUI = document.getElementById('soloPanel');
 const multiPanelUI = document.getElementById('multiPanel');
 const soloMapDescUI = document.getElementById('soloMapDesc');
 const carListUI = document.getElementById('carList');
-const riderCharRowUI = document.getElementById('riderCharRow');
-const customizerTabsUI = document.getElementById('customizerTabs');
-const customizerPanelUI = document.getElementById('customizerPanel');
-const outfitRandomBtn = document.getElementById('outfitRandomBtn');
-const outfitResetBtn = document.getElementById('outfitResetBtn');
+const riderCharBtns = document.querySelectorAll('#riderCharRow .gender-btn');
+const outfitTopColorUI = document.getElementById('outfitTopColor');
+const outfitBotColorUI = document.getElementById('outfitBotColor');
+const outfitGearSelectUI = document.getElementById('outfitGearSelect');
 const riderEmoteBtns = document.querySelectorAll('#riderEmoteRow [data-emote]');
 const specCarNameUI = document.getElementById('specCarName');
 const specCarClassUI = document.getElementById('specCarClass');
@@ -818,237 +806,42 @@ function renderCarRoster() {
   });
 }
 
-let activeRiderCharId = riderAsset.getActiveCharacter ? riderAsset.getActiveCharacter().id : 'marco';
-let activeCustomizerTab = 'hair';
+let activeRiderCharId = 'marco';
 
-function pushProfileToMultiplayer() {
-  if (mpClient.connected || mpClient.role === 'host') {
-    mpClient.updateLocalProfile({
-      name: getLocalName(),
-      carId: selectedCar.id,
-      gender: riderGender,
-      charId: activeRiderCharId,
-      outfit: riderAsset.getOutfit(activeRiderCharId),
-    });
-  }
-}
-
-function syncSeatedDriverVisual() {
-  if (riderAsset.applySeatedDriver && seatedDriverGroup) {
-    riderAsset.applySeatedDriver(seatedDriverGroup, activeRiderCharId, riderAsset.getOutfit(activeRiderCharId));
-  }
-}
-
-function renderCharacterCards() {
-  if (!riderCharRowUI) return;
-  riderCharRowUI.innerHTML = '';
-  for (const ch of RIDER_CHARACTERS) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `char-card${ch.id === activeRiderCharId ? ' active' : ''}`;
-    btn.dataset.char = ch.id;
-    btn.title = `${ch.name} — ${ch.role}`;
-    btn.innerHTML = `
-      <span class="char-card-badge">${ch.badge}</span>
-      <span class="char-card-name">${ch.name.split(' ')[0]}</span>
-      <span class="char-card-tag">${ch.tagline}</span>
-    `;
-    btn.addEventListener('click', () => {
-      handleFirstInteraction();
-      sound.playUIClick();
-      selectRiderCharacter(ch.id);
-    });
-    riderCharRowUI.appendChild(btn);
-  }
-}
-
-function applyOutfitPatch(patch) {
-  riderAsset.setOutfit(patch, activeRiderCharId);
-  syncSeatedDriverVisual();
-  renderCustomizerPanel();
-  pushProfileToMultiplayer();
-}
-
-function renderCustomizerPanel() {
-  if (!customizerPanelUI) return;
-  const out = riderAsset.getOutfit(activeRiderCharId);
-  customizerPanelUI.innerHTML = '';
-
-  const makePills = (items, currentVal, onPick) => {
-    const wrap = document.createElement('div');
-    wrap.className = 'cust-pill-grid';
-    for (const item of items) {
-      const id = typeof item === 'string' ? item : item.id;
-      const label = typeof item === 'string' ? item.replace(/_/g, ' ') : item.label;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = `cust-pill${currentVal === id ? ' active' : ''}`;
-      b.textContent = label;
-      b.addEventListener('click', () => {
-        sound.playUIClick();
-        onPick(id);
-      });
-      wrap.appendChild(b);
-    }
-    return wrap;
-  };
-
-  const makeSwatches = (colors, currentVal, onPick) => {
-    const wrap = document.createElement('div');
-    wrap.className = 'cust-swatch-row';
-    for (const hex of colors) {
-      const s = document.createElement('button');
-      s.type = 'button';
-      s.className = `cust-swatch${(currentVal || '').toLowerCase() === hex.toLowerCase() ? ' active' : ''}`;
-      s.style.backgroundColor = hex;
-      s.title = hex;
-      s.addEventListener('click', () => {
-        sound.playUIClick();
-        onPick(hex);
-      });
-      wrap.appendChild(s);
-    }
-    return wrap;
-  };
-
-  if (activeCustomizerTab === 'hair') {
-    customizerPanelUI.appendChild(
-      makePills(HAIR_STYLES, out.hair, (hair) => applyOutfitPatch({ hair }))
-    );
-    const row = document.createElement('div');
-    row.className = 'cust-row';
-    row.style.marginTop = '6px';
-    row.innerHTML = '<span>Hair Color</span>';
-    const inp = document.createElement('input');
-    inp.type = 'color';
-    inp.value = out.hairColor || '#171717';
-    inp.addEventListener('input', (e) => applyOutfitPatch({ hairColor: e.target.value }));
-    row.appendChild(inp);
-    customizerPanelUI.appendChild(row);
-  } else if (activeCustomizerTab === 'face') {
-    const lbl = document.createElement('div');
-    lbl.style.cssText = 'font-size:10px;color:#94a3b8;margin-bottom:3px;';
-    lbl.textContent = 'Skin Tone';
-    customizerPanelUI.appendChild(lbl);
-    customizerPanelUI.appendChild(
-      makeSwatches(SKIN_TONES, out.skinTone, (skinTone) => applyOutfitPatch({ skinTone }))
-    );
-    const lbl2 = document.createElement('div');
-    lbl2.style.cssText = 'font-size:10px;color:#94a3b8;margin:6px 0 3px;';
-    lbl2.textContent = 'Expression';
-    customizerPanelUI.appendChild(lbl2);
-    customizerPanelUI.appendChild(
-      makePills(['smirk', 'focused', 'confident', 'cheerful'], out.expression, (expression) =>
-        applyOutfitPatch({ expression })
-      )
-    );
-  } else if (activeCustomizerTab === 'tops') {
-    customizerPanelUI.appendChild(
-      makePills(TOP_STYLES, out.top, (top) => applyOutfitPatch({ top }))
-    );
-  } else if (activeCustomizerTab === 'bottoms') {
-    customizerPanelUI.appendChild(
-      makePills(BOTTOM_STYLES, out.bottom, (bottom) => applyOutfitPatch({ bottom }))
-    );
-  } else if (activeCustomizerTab === 'shoes') {
-    customizerPanelUI.appendChild(
-      makePills(SHOE_STYLES, out.shoes, (shoes) => applyOutfitPatch({ shoes }))
-    );
-  } else if (activeCustomizerTab === 'suits') {
-    customizerPanelUI.appendChild(
-      makePills(JACKET_SUIT_STYLES, out.jacket, (jacket) => applyOutfitPatch({ jacket }))
-    );
-  } else if (activeCustomizerTab === 'headgear') {
-    customizerPanelUI.appendChild(
-      makePills(HEADGEAR_STYLES, out.headgear, (headgear) => applyOutfitPatch({ headgear }))
-    );
-  } else if (activeCustomizerTab === 'accessories') {
-    const accList = [
-      { key: 'accSunglasses', label: '🕶 Sunglasses' },
-      { key: 'accGloves', label: '🧤 Racing Gloves' },
-      { key: 'accWatch', label: '⌚ Chrono Watch' },
-      { key: 'accChain', label: '⛓ Silver Chain' },
-      { key: 'accEarrings', label: '✨ Earrings' },
-      { key: 'accHeadset', label: '🎧 Sim Headset' },
-    ];
-    const wrap = document.createElement('div');
-    wrap.className = 'cust-pill-grid';
-    for (const acc of accList) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = `cust-pill${out[acc.key] ? ' active' : ''}`;
-      b.textContent = acc.label;
-      b.addEventListener('click', () => {
-        sound.playUIClick();
-        applyOutfitPatch({ [acc.key]: !out[acc.key] });
-      });
-      wrap.appendChild(b);
-    }
-    customizerPanelUI.appendChild(wrap);
-  } else if (activeCustomizerTab === 'colors') {
-    const colorRows = [
-      { key: 'topColor', label: 'Top / Suit' },
-      { key: 'accentColor', label: 'Accent Trim' },
-      { key: 'bottomColor', label: 'Bottoms' },
-      { key: 'shoeColor', label: 'Shoes' },
-    ];
-    for (const cr of colorRows) {
-      const row = document.createElement('div');
-      row.className = 'cust-row';
-      row.innerHTML = `<span>${cr.label}</span>`;
-      const inp = document.createElement('input');
-      inp.type = 'color';
-      inp.value = out[cr.key] || '#38bdf8';
-      inp.addEventListener('input', (e) => applyOutfitPatch({ [cr.key]: e.target.value }));
-      row.appendChild(inp);
-      customizerPanelUI.appendChild(row);
-    }
-    const fLbl = document.createElement('div');
-    fLbl.style.cssText = 'font-size:10px;color:#94a3b8;margin:4px 0 3px;';
-    fLbl.textContent = 'Material Finish';
-    customizerPanelUI.appendChild(fLbl);
-    customizerPanelUI.appendChild(
-      makePills(FINISH_TYPES, out.finish, (finish) => applyOutfitPatch({ finish }))
-    );
-  }
+function syncOutfitInputsFromRider(charId) {
+  const out = riderAsset.getOutfit(charId);
+  if (outfitTopColorUI) outfitTopColorUI.value = out.topHex || '#dc2626';
+  if (outfitBotColorUI) outfitBotColorUI.value = out.bottomHex || '#1e293b';
+  if (outfitGearSelectUI) outfitGearSelectUI.value = out.gear || 'none';
 }
 
 function selectRiderCharacter(charId) {
   const ch = riderAsset.setCharacter(charId);
   activeRiderCharId = ch.id;
   riderGender = ch.gender;
-  renderCharacterCards();
-  renderCustomizerPanel();
-  syncSeatedDriverVisual();
-  pushProfileToMultiplayer();
+  riderCharBtns.forEach((b) => b.classList.toggle('active', b.dataset.char === ch.id));
+  syncOutfitInputsFromRider(ch.id);
+  if (mpClient.connected) {
+    mpClient.updateLocalProfile({ name: getLocalName(), carId: selectedCar.id, gender: riderGender });
+  }
 }
 
-customizerTabsUI?.querySelectorAll('.cust-tab').forEach((tabBtn) => {
-  tabBtn.addEventListener('click', () => {
+riderCharBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
     handleFirstInteraction();
     sound.playUIClick();
-    activeCustomizerTab = tabBtn.dataset.tab;
-    customizerTabsUI.querySelectorAll('.cust-tab').forEach((b) => b.classList.toggle('active', b === tabBtn));
-    renderCustomizerPanel();
+    selectRiderCharacter(btn.dataset.char);
   });
 });
 
-outfitRandomBtn?.addEventListener('click', () => {
-  handleFirstInteraction();
-  sound.playUIClick();
-  riderAsset.randomizeOutfit(activeRiderCharId);
-  syncSeatedDriverVisual();
-  renderCustomizerPanel();
-  pushProfileToMultiplayer();
+outfitTopColorUI?.addEventListener('input', (e) => {
+  riderAsset.setOutfit(activeRiderCharId, { topHex: e.target.value });
 });
-
-outfitResetBtn?.addEventListener('click', () => {
-  handleFirstInteraction();
-  sound.playUIClick();
-  riderAsset.resetOutfit(activeRiderCharId);
-  syncSeatedDriverVisual();
-  renderCustomizerPanel();
-  pushProfileToMultiplayer();
+outfitBotColorUI?.addEventListener('input', (e) => {
+  riderAsset.setOutfit(activeRiderCharId, { bottomHex: e.target.value });
+});
+outfitGearSelectUI?.addEventListener('change', (e) => {
+  riderAsset.setOutfit(activeRiderCharId, { gear: e.target.value });
 });
 
 riderEmoteBtns.forEach((btn) => {
@@ -1342,8 +1135,6 @@ mpJoinBtn.addEventListener('click', () => {
     name: getLocalName(),
     carId: selectedCar.id,
     gender: riderGender,
-    charId: activeRiderCharId,
-    outfit: riderAsset.getOutfit(activeRiderCharId),
   });
 });
 
@@ -1396,7 +1187,7 @@ if (urlRoom) {
 
 renderCarRoster();
 selectCar(selectedCar.id, false);
-selectRiderCharacter(activeRiderCharId);
+selectRiderCharacter('marco');
 
 // ======================
 // TOP-RIGHT NAVIGATION RADAR MINIMAP RENDERER
@@ -2528,8 +2319,6 @@ function animate() {
       remoteSlots.push({
         id: r.id,
         gender: r.gender || 'male',
-        charId: r.charId || (r.gender === 'female' ? 'elena' : 'kenji'),
-        outfit: r.outfit || null,
         offsetX: slotX - 2.35,
         offsetZ: 0.55,
       });

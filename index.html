@@ -203,34 +203,29 @@
       <div class="section-label">SELECT MACHINE (1–5)</div>
       <div id="carList" class="car-vertical-list"></div>
 
-      <div class="section-label" style="margin-top: 10px;">DRIVER / RIDER BESIDE CAR (2M · 4F)</div>
-      <div id="riderCharRow" class="char-grid-3x2"></div>
-
-      <div class="customizer-header">
-        <span class="section-label" style="margin:0;">OUTFIT &amp; APPEARANCE</span>
-        <div class="customizer-actions">
-          <button id="outfitRandomBtn" class="mini-action-btn" type="button" title="Randomize Outfit">🎲 Random</button>
-          <button id="outfitResetBtn" class="mini-action-btn" type="button" title="Reset to Default">↺ Reset</button>
-        </div>
+      <div class="section-label" style="margin-top: 10px;">DRIVER / RIDER BESIDE CAR</div>
+      <div id="riderCharRow" class="gender-toggle" style="grid-template-columns: repeat(2, 1fr);">
+        <button class="gender-btn active" data-char="marco" type="button">👨 Marco</button>
+        <button class="gender-btn" data-char="elena" type="button">👩 Elena</button>
+        <button class="gender-btn" data-char="kenji" type="button">🏎 Kenji</button>
+        <button class="gender-btn" data-char="zara" type="button">⚡ Zara</button>
       </div>
-      <div id="customizerTabs" class="customizer-tabs">
-        <button class="cust-tab active" data-tab="hair" type="button">Hair</button>
-        <button class="cust-tab" data-tab="face" type="button">Face</button>
-        <button class="cust-tab" data-tab="tops" type="button">Tops</button>
-        <button class="cust-tab" data-tab="bottoms" type="button">Bottoms</button>
-        <button class="cust-tab" data-tab="shoes" type="button">Shoes</button>
-        <button class="cust-tab" data-tab="suits" type="button">Suits</button>
-        <button class="cust-tab" data-tab="headgear" type="button">Headgear</button>
-        <button class="cust-tab" data-tab="accessories" type="button">Acc</button>
-        <button class="cust-tab" data-tab="colors" type="button">Colors</button>
-      </div>
-      <div id="customizerPanel" class="customizer-panel"></div>
 
-      <div id="riderEmoteRow" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px;margin-bottom:4px;">
-        <button class="quality-btn" data-emote="wave" type="button" title="Wave">👋 Wave</button>
-        <button class="quality-btn" data-emote="trophy" type="button" title="Trophy">🏆 Trophy</button>
-        <button class="quality-btn" data-emote="fire" type="button" title="Fire">🔥 Fire</button>
-        <button class="quality-btn" data-emote="point" type="button" title="Point">👉 Point</button>
+      <div class="section-label" style="margin-top: 8px;">OUTFIT &amp; GEAR (SAVED)</div>
+      <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
+        <input id="outfitTopColor" type="color" value="#dc2626" title="Jacket / Top Color" style="width:28px;height:24px;border:none;background:none;cursor:pointer;" />
+        <input id="outfitBotColor" type="color" value="#1e293b" title="Pants / Shoes Color" style="width:28px;height:24px;border:none;background:none;cursor:pointer;" />
+        <select id="outfitGearSelect" style="flex:1;background:rgba(15,23,42,0.85);color:#e2e8f0;border:1px solid rgba(148,163,184,0.3);border-radius:6px;padding:3px 6px;font-size:11px;">
+          <option value="none">No Headgear</option>
+          <option value="visor">Racing Visor</option>
+          <option value="helmet">Full Helmet</option>
+        </select>
+      </div>
+      <div id="riderEmoteRow" style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:4px;">
+        <button class="quality-btn" data-emote="wave" type="button" title="Wave">👋</button>
+        <button class="quality-btn" data-emote="cheer" type="button" title="Cheer">🏆</button>
+        <button class="quality-btn" data-emote="pump" type="button" title="Pump">🔥</button>
+        <button class="quality-btn" data-emote="salute" type="button" title="Salute">🫡</button>
       </div>
 
       <div class="section-label" style="margin-top: 10px;">GRAPHICS QUALITY PRESET</div>
