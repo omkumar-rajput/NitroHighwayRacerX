@@ -177,10 +177,6 @@ const multiPanelUI = document.getElementById('multiPanel');
 const soloMapDescUI = document.getElementById('soloMapDesc');
 const carListUI = document.getElementById('carList');
 const riderCharBtns = document.querySelectorAll('#riderCharRow .gender-btn');
-const outfitTopColorUI = document.getElementById('outfitTopColor');
-const outfitBotColorUI = document.getElementById('outfitBotColor');
-const outfitGearSelectUI = document.getElementById('outfitGearSelect');
-const riderEmoteBtns = document.querySelectorAll('#riderEmoteRow [data-emote]');
 const specCarNameUI = document.getElementById('specCarName');
 const specCarClassUI = document.getElementById('specCarClass');
 const specBoostMaxUI = document.getElementById('specBoostMax');
@@ -705,6 +701,15 @@ function hexToCss(hexNum) {
   return '#' + hexNum.toString(16).padStart(6, '0');
 }
 
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function getLocalName() {
   return (mpNameInput.value || 'Racer').trim().slice(0, 14) || 'Racer';
 }
@@ -808,19 +813,11 @@ function renderCarRoster() {
 
 let activeRiderCharId = 'marco';
 
-function syncOutfitInputsFromRider(charId) {
-  const out = riderAsset.getOutfit(charId);
-  if (outfitTopColorUI) outfitTopColorUI.value = out.topHex || '#dc2626';
-  if (outfitBotColorUI) outfitBotColorUI.value = out.bottomHex || '#1e293b';
-  if (outfitGearSelectUI) outfitGearSelectUI.value = out.gear || 'none';
-}
-
 function selectRiderCharacter(charId) {
   const ch = riderAsset.setCharacter(charId);
   activeRiderCharId = ch.id;
   riderGender = ch.gender;
   riderCharBtns.forEach((b) => b.classList.toggle('active', b.dataset.char === ch.id));
-  syncOutfitInputsFromRider(ch.id);
   if (mpClient.connected) {
     mpClient.updateLocalProfile({ name: getLocalName(), carId: selectedCar.id, gender: riderGender });
   }
@@ -831,28 +828,6 @@ riderCharBtns.forEach((btn) => {
     handleFirstInteraction();
     sound.playUIClick();
     selectRiderCharacter(btn.dataset.char);
-  });
-});
-
-outfitTopColorUI?.addEventListener('input', (e) => {
-  riderAsset.setOutfit(activeRiderCharId, { topHex: e.target.value });
-});
-outfitBotColorUI?.addEventListener('input', (e) => {
-  riderAsset.setOutfit(activeRiderCharId, { bottomHex: e.target.value });
-});
-outfitGearSelectUI?.addEventListener('change', (e) => {
-  riderAsset.setOutfit(activeRiderCharId, { gear: e.target.value });
-});
-
-riderEmoteBtns.forEach((btn) => {
-  btn.addEventListener('click', () => {
-    handleFirstInteraction();
-    sound.playUIClick();
-    const em = btn.dataset.emote;
-    riderAsset.triggerEmote(em);
-    if (mpClient.connected || mpClient.role === 'host') {
-      mpClient.sendEmote(em, getLocalName());
-    }
   });
 });
 
@@ -945,11 +920,12 @@ function renderLobbyRoster(players, settings) {
   }
   mpRosterListUI.innerHTML = players
     .map((p) => {
-      const carName = getCarById(p.carId).name;
+      const carName = escapeHtml(getCarById(p.carId).name);
+      const safeName = escapeHtml(p.name);
       const gIcon = p.gender === 'female' ? '👩' : '👨';
       const roleTag = p.isHost ? 'HOST' : 'JOINED';
       const isSelf = p.id === mpClient.localId ? ' (YOU)' : '';
-      return `<div class="roster-row"><span>${gIcon} <b>${p.name}${isSelf}</b> · ${carName}</span><span>${roleTag}</span></div>`;
+      return `<div class="roster-row"><span>${gIcon} <b>${safeName}${isSelf}</b> · ${carName}</span><span>${roleTag}</span></div>`;
     })
     .join('');
 
@@ -959,11 +935,12 @@ function renderLobbyRoster(players, settings) {
     }
   }
 
-  // Prune disconnected players from remoteRacers map
+  // Prune disconnected players from remoteRacers map and free their GPU resources
   const liveIds = new Set(players.map((p) => p.id));
   for (const [rid, entry] of remoteRacers.entries()) {
     if (!liveIds.has(rid)) {
       scene.remove(entry.carAsset.carGroup);
+      entry.carAsset.dispose?.();
       remoteRacers.delete(rid);
     }
   }
@@ -1083,14 +1060,6 @@ const mpClient = new MultiplayerClient({
   },
   onReaction(msg) {
     showStuntBanner(`${msg.emoji || '🎉'} ${msg.from || 'Rival'}: ${msg.text || 'GG!'}`, 2.0);
-  },
-  onEmote(msg) {
-    if (msg?.id && msg.id !== mpClient.localId) {
-      riderAsset.triggerEmote(msg.emote, msg.id);
-      if (gamePhase === 'lobby') {
-        showStuntBanner(`✨ ${msg.from || 'Rival'} used ${msg.emote}!`, 1.4);
-      }
-    }
   },
   onDisconnected(msg) {
     mpStatusUI.innerText = msg;
@@ -1441,8 +1410,8 @@ function renderMultiplayerPodium(standings) {
     <div style="display:flex;align-items:center;gap:12px;">
       <div class="winner-crown">👑</div>
       <div>
-        <div class="winner-title">🏆 #1 ${winner.name.toUpperCase()} WINS!</div>
-        <div class="winner-sub">${winnerDriver} ${winner.carName} · ${winnerStatus} · ⚔️ ${winner.kos || 0} KO</div>
+        <div class="winner-title">🏆 #1 ${escapeHtml(winner.name.toUpperCase())} WINS!</div>
+        <div class="winner-sub">${winnerDriver} ${escapeHtml(winner.carName)} · ${winnerStatus} · ⚔️ ${winner.kos || 0} KO</div>
       </div>
     </div>
     <span class="winner-badge">CHAMPION</span>
@@ -1460,9 +1429,9 @@ function renderMultiplayerPodium(standings) {
       const selClass = s.id === selectedPodiumId ? 'selected' : '';
       const statusTxt = s.finished ? '🏁 FIN' : s.dnf ? '💥 OUT' : '🏎 LIVE';
       return `
-        <button type="button" class="podium-row ${rankClass} ${selClass}" data-racer-id="${s.id}" style="--rank-idx:${idx}">
+        <button type="button" class="podium-row ${rankClass} ${selClass}" data-racer-id="${escapeHtml(s.id)}" style="--rank-idx:${idx}">
           <span class="podium-rank-pill">${medal}</span>
-          <span class="podium-row-main">${s.name}${s.isSelf ? ' (YOU)' : ''}</span>
+          <span class="podium-row-main">${escapeHtml(s.name)}${s.isSelf ? ' (YOU)' : ''}</span>
           <span class="podium-row-stats">${s.km.toFixed(2)} km · ⚔️${s.kos || 0} · ${statusTxt}</span>
         </button>
       `;
@@ -1485,7 +1454,7 @@ function renderMultiplayerPodium(standings) {
     : chosen.dnf
       ? 'Wrecked out of the race'
       : `Still racing at ${Math.round(chosen.speedKMH)} km/h`;
-  podiumInspectorUI.innerHTML = `<b>#${chosenRank} ${chosen.name}</b> · ${chosen.carName} (${cIcon})<br>${cState} · Distance: <b>${chosen.km.toFixed(2)} km</b> · Takedowns: <b>⚔️ ${chosen.kos || 0}</b>`;
+  podiumInspectorUI.innerHTML = `<b>#${chosenRank} ${escapeHtml(chosen.name)}</b> · ${escapeHtml(chosen.carName)} (${cIcon})<br>${cState} · Distance: <b>${chosen.km.toFixed(2)} km</b> · Takedowns: <b>⚔️ ${chosen.kos || 0}</b>`;
 }
 
 function refreshMultiplayerResultsUI() {
@@ -3387,7 +3356,7 @@ function animate() {
       .map(
         (s, idx) =>
           `<div class="vs-entry ${s.isSelf ? 'is-you' : ''}">
-            <span>#${idx + 1} ${s.name}${s.dnf ? ' · 💥 WRECKED' : ''}</span>
+            <span>#${idx + 1} ${escapeHtml(s.name)}${s.dnf ? ' · 💥 WRECKED' : ''}</span>
             <span>${s.km.toFixed(2)} km · ${Math.round(s.speedKMH)} km/h · ⚔️${s.kos || 0}</span>
           </div>`
       )

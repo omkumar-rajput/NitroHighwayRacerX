@@ -158,7 +158,12 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     polygonOffset: true,
     polygonOffsetFactor: -2,
   });
-  const aoPlane = new THREE.Mesh(new THREE.PlaneGeometry(3.8, 7.6), aoMat);
+  const ownedGeometries = [];
+  const ownedMaterials = [aoMat];
+
+  const aoGeo = new THREE.PlaneGeometry(3.8, 7.6);
+  ownedGeometries.push(aoGeo);
+  const aoPlane = new THREE.Mesh(aoGeo, aoMat);
   aoPlane.rotation.x = -Math.PI / 2;
   aoPlane.position.set(0, 0.025, 0);
   carGroup.add(aoPlane);
@@ -242,16 +247,18 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
   plateTex.colorSpace = THREE.SRGBColorSpace;
   plateTex.anisotropy = 4;
 
+  ownedMaterials.push(paintMat, rubberMat, rimMat, caliperMat, tailLightMat, headLightMat, glassMat, carbonMat);
+
   const plateGroup = new THREE.Group();
-  const plateFrame = new THREE.Mesh(
-    new THREE.BoxGeometry(0.86, 0.25, 0.024),
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.65 })
-  );
+  const plateFrameGeo = new THREE.BoxGeometry(0.86, 0.25, 0.024);
+  const plateFrameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.65 });
+  const plateFrame = new THREE.Mesh(plateFrameGeo, plateFrameMat);
   plateFrame.position.z = -0.013;
-  const plateFace = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.82, 0.21),
-    new THREE.MeshBasicMaterial({ map: plateTex })
-  );
+  const plateFaceGeo = new THREE.PlaneGeometry(0.82, 0.21);
+  const plateFaceMat = new THREE.MeshBasicMaterial({ map: plateTex });
+  const plateFace = new THREE.Mesh(plateFaceGeo, plateFaceMat);
+  ownedGeometries.push(plateFrameGeo, plateFaceGeo);
+  ownedMaterials.push(plateFrameMat, plateFaceMat);
   plateGroup.add(plateFrame, plateFace);
   bodySuspGroup.add(plateGroup);
 
@@ -293,7 +300,9 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
   const spinWheels = [];
 
   // Fallback temporary stealth silhouette (rendered cleanly while GLB resolves)
-  const fallbackMesh = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.92, 5.8), paintMat);
+  const fallbackGeo = new THREE.BoxGeometry(2.5, 0.92, 5.8);
+  ownedGeometries.push(fallbackGeo);
+  const fallbackMesh = new THREE.Mesh(fallbackGeo, paintMat);
   fallbackMesh.position.set(0, 0.56, 0);
   bodySuspGroup.add(fallbackMesh);
 
@@ -337,22 +346,28 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     depthWrite: false,
   });
 
+  ownedMaterials.push(outerFlameMat, innerCoreMat, diamondMat);
   const nozzles = [];
   for (let i = 0; i < 2; i++) {
     const nGroup = new THREE.Group();
-    const outerCone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 2.25, 14, 1, true), outerFlameMat);
+    const outerConeGeo = new THREE.ConeGeometry(0.22, 2.25, 14, 1, true);
+    const outerCone = new THREE.Mesh(outerConeGeo, outerFlameMat);
     outerCone.rotation.x = Math.PI / 2;
     outerCone.position.z = 1.1;
     nGroup.add(outerCone);
 
-    const innerCone = new THREE.Mesh(new THREE.ConeGeometry(0.11, 1.4, 12), innerCoreMat);
+    const innerConeGeo = new THREE.ConeGeometry(0.11, 1.4, 12);
+    const innerCone = new THREE.Mesh(innerConeGeo, innerCoreMat);
     innerCone.rotation.x = Math.PI / 2;
     innerCone.position.z = 0.65;
     nGroup.add(innerCone);
+    ownedGeometries.push(outerConeGeo, innerConeGeo);
 
     const rings = [];
     for (let r = 0; r < 3; r++) {
-      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.105 - r * 0.02, 0.022, 8, 16), diamondMat);
+      const ringGeo = new THREE.TorusGeometry(0.105 - r * 0.02, 0.022, 8, 16);
+      ownedGeometries.push(ringGeo);
+      const ring = new THREE.Mesh(ringGeo, diamondMat);
       ring.position.z = 0.42 + r * 0.46;
       nGroup.add(ring);
       rings.push(ring);
@@ -376,6 +391,7 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
   let activeCarId = null;
   let activeSpec = CAR_MODEL_SPECS['nitro-xgt'];
   let activeRequestToken = 0;
+  let disposed = false;
 
   function buildNormalizedCarModel(carId, proto) {
     const spec = CAR_MODEL_SPECS[carId] || CAR_MODEL_SPECS['nitro-xgt'];
@@ -438,6 +454,20 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
       envMap: null,
       envMapIntensity: 1.8,
     }) : null;
+    if (porscheWindowMat) ownedMaterials.push(porscheWindowMat);
+
+    const ferrariChromeMat = carId === 'solaris-v10' ? new THREE.MeshStandardMaterial({
+      color: carConfig ? carConfig.wheelHex : 0xd1d5db,
+      metalness: 0.9,
+      roughness: 0.16,
+      envMap: null,
+      envMapIntensity: 1.25,
+      side: THREE.FrontSide,
+      polygonOffset: true,
+      polygonOffsetFactor: 3,
+      polygonOffsetUnits: 3,
+    }) : null;
+    if (ferrariChromeMat) ownedMaterials.push(ferrariChromeMat);
 
     rawClone.traverse((obj) => {
       const nm = obj.name || '';
@@ -485,6 +515,7 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
         if (matchesAny(mName, spec.glassMatches)) return glassMat;
         if (matchesAny(mName, spec.tailMatches) || matchesAny(oName, spec.tailMatches)) return tailLightMat;
         if (matchesAny(mName, spec.headMatches) || matchesAny(oName, spec.headMatches)) return headLightMat;
+        if (ferrariChromeMat && mLow === 'metal_chrome') return ferrariChromeMat;
         if (matchesAny(mName, spec.rimMatches)) return rimMat;
         if ((mLow.includes('rubber') || mLow.includes('tire') || mLow.includes('tyre')) && !mLow.includes('logo')) return rubberMat;
         if (mLow.includes('brake') && !mLow.includes('light')) return caliperMat;
@@ -500,10 +531,18 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
               cloned.polygonOffsetFactor = 4;
               cloned.polygonOffsetUnits = 4;
             }
+          } else if (carId === 'solaris-v10') {
+            cloned.side = THREE.FrontSide;
+            if (mLow.includes('interior_light') || mLow.includes('interior_dark') || mLow.includes('plastic_gray')) {
+              cloned.polygonOffset = true;
+              cloned.polygonOffsetFactor = 4;
+              cloned.polygonOffsetUnits = 4;
+            }
           } else if (carId === 'apex-rs' && !mLow.includes('window') && !mLow.includes('glass')) {
             cloned.side = THREE.DoubleSide;
           }
           sharedClonedMats.set(m, cloned);
+          ownedMaterials.push(cloned);
         }
         return sharedClonedMats.get(m);
       });
@@ -610,12 +649,17 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
         metalness: 0.04,
         side: THREE.DoubleSide,
       });
-      const floorPan = new THREE.Mesh(new THREE.BoxGeometry(1.24, 0.08, 2.25), cabinMat);
+      const floorPanGeo = new THREE.BoxGeometry(1.24, 0.08, 2.25);
+      const rearBulkheadGeo = new THREE.BoxGeometry(1.12, 0.64, 0.12);
+      const rearShelfGeo = new THREE.BoxGeometry(1.08, 0.08, 0.72);
+      ownedMaterials.push(cabinMat);
+      ownedGeometries.push(floorPanGeo, rearBulkheadGeo, rearShelfGeo);
+      const floorPan = new THREE.Mesh(floorPanGeo, cabinMat);
       floorPan.position.set(0, 0.34, 0.10);
-      const rearBulkhead = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.64, 0.12), cabinMat);
+      const rearBulkhead = new THREE.Mesh(rearBulkheadGeo, cabinMat);
       rearBulkhead.position.set(0, 0.92, 0.92);
       rearBulkhead.rotation.x = -0.34;
-      const rearShelf = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.08, 0.72), cabinMat);
+      const rearShelf = new THREE.Mesh(rearShelfGeo, cabinMat);
       rearShelf.position.set(0, 0.80, 1.22);
       carWrap.add(floorPan, rearBulkhead, rearShelf);
     }
@@ -644,11 +688,11 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     const entry = builtModels.get(carId);
     if (!entry) return;
     if (entry.framingMetrics) activeFraming = entry.framingMetrics;
-    const isLambo = carId === 'nitro-xgt';
-    paintMat.side = isLambo ? THREE.FrontSide : THREE.DoubleSide;
-    paintMat.polygonOffset = isLambo;
-    paintMat.polygonOffsetFactor = isLambo ? -4 : 0;
-    paintMat.polygonOffsetUnits = isLambo ? -4 : 0;
+    const useFrontPaintOffset = carId === 'nitro-xgt' || carId === 'solaris-v10';
+    paintMat.side = useFrontPaintOffset ? THREE.FrontSide : THREE.DoubleSide;
+    paintMat.polygonOffset = useFrontPaintOffset;
+    paintMat.polygonOffsetFactor = useFrontPaintOffset ? -4 : 0;
+    paintMat.polygonOffsetUnits = useFrontPaintOffset ? -4 : 0;
 
     while (modelHolder.children.length > 0) {
       modelHolder.remove(modelHolder.children[0]);
@@ -739,9 +783,11 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     }
 
     const spec = CAR_MODEL_SPECS[cfg.id] || CAR_MODEL_SPECS['nitro-xgt'];
+    if (disposed) return;
     const token = ++activeRequestToken;
     loadModelProto(spec.url)
       .then((proto) => {
+        if (disposed) return;
         if (!builtModels.has(cfg.id)) {
           builtModels.set(cfg.id, buildNormalizedCarModel(cfg.id, proto));
         }
@@ -757,18 +803,19 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     const ids = Object.keys(CAR_MODEL_SPECS);
     let idx = 0;
     const warmNext = () => {
-      if (idx >= ids.length) return;
+      if (disposed || idx >= ids.length) return;
       const cid = ids[idx++];
       const sp = CAR_MODEL_SPECS[cid];
       loadModelProto(sp.url)
         .then((proto) => {
+          if (disposed) return;
           if (!builtModels.has(cid)) {
             builtModels.set(cid, buildNormalizedCarModel(cid, proto));
           }
         })
         .catch(() => {})
         .finally(() => {
-          setTimeout(warmNext, 650);
+          if (!disposed) setTimeout(warmNext, 650);
         });
     };
     setTimeout(warmNext, 1400);
@@ -783,6 +830,20 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
 
   function getFramingMetrics() {
     return activeFraming;
+  }
+
+  function dispose() {
+    if (disposed) return;
+    disposed = true;
+    activeRequestToken++;
+    plateTex.dispose();
+    for (const g of ownedGeometries) g.dispose();
+    ownedGeometries.length = 0;
+    for (const m of ownedMaterials) m.dispose();
+    ownedMaterials.length = 0;
+    builtModels.clear();
+    frontSteerPivots.length = 0;
+    spinWheels.length = 0;
   }
 
   applyCarConfig(carConfig || { id: 'nitro-xgt', paintHex: 0xb91c1c, accentHex: 0xf97316, caliperHex: 0xf59e0b, wheelHex: 0xf1f5f9 });
@@ -803,5 +864,6 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     updateNitroFX,
     getCameraOffsets,
     getFramingMetrics,
+    dispose,
   };
 }

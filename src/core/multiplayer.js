@@ -6,6 +6,14 @@
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const PEER_PREFIX = 'nitrox-racer-';
 
+function sanitizePlayerName(raw, fallback = 'Friend') {
+  const cleaned = String(raw ?? '')
+    .replace(/[<>"'&\u0000-\u001f\u007f]/g, '')
+    .trim()
+    .slice(0, 14);
+  return cleaned || fallback;
+}
+
 export function generateRoomCode() {
   let code = '';
   for (let i = 0; i < 6; i++) {
@@ -88,9 +96,9 @@ export class MultiplayerClient {
       if (msg.type === 'hello' || msg.type === 'profileUpdate') {
         this.roster.set(pid, {
           id: pid,
-          name: msg.name || 'Friend',
+          name: sanitizePlayerName(msg.name, 'Friend'),
           carId: msg.carId || 'nitro-xgt',
-          gender: msg.gender || 'male',
+          gender: msg.gender === 'female' ? 'female' : 'male',
           isHost: false,
         });
         const rosterPayload = {
@@ -125,9 +133,6 @@ export class MultiplayerClient {
       } else if (msg.type === 'reaction') {
         this._broadcastToGuests(msg);
         this.callbacks.onReaction?.(msg);
-      } else if (msg.type === 'emote') {
-        this._broadcastToGuests(msg);
-        this.callbacks.onEmote?.(msg);
       }
     });
 
@@ -169,9 +174,9 @@ export class MultiplayerClient {
       this.localId = id;
       this.roster.set(this.localId, {
         id: this.localId,
-        name: localInfo.name || 'Host',
+        name: sanitizePlayerName(localInfo.name, 'Host'),
         carId: localInfo.carId || 'nitro-xgt',
-        gender: localInfo.gender || 'male',
+        gender: localInfo.gender === 'female' ? 'female' : 'male',
         isHost: true,
       });
       this._emitRoster();
@@ -232,7 +237,10 @@ export class MultiplayerClient {
         if (msg.type === 'roster') {
           this.roster.clear();
           for (const p of msg.players || []) {
-            this.roster.set(p.id, p);
+            this.roster.set(p.id, {
+              ...p,
+              name: sanitizePlayerName(p?.name, 'Friend'),
+            });
           }
           if (msg.settings) this.hostSettings = msg.settings;
           this._emitRoster();
@@ -261,8 +269,6 @@ export class MultiplayerClient {
           this.callbacks.onRaceStopped?.(msg);
         } else if (msg.type === 'reaction') {
           this.callbacks.onReaction?.(msg);
-        } else if (msg.type === 'emote') {
-          this.callbacks.onEmote?.(msg);
         }
       });
 
@@ -291,6 +297,8 @@ export class MultiplayerClient {
         this.roster.set(this.localId, {
           id: this.localId,
           ...localInfo,
+          name: sanitizePlayerName(localInfo?.name, 'Host'),
+          gender: localInfo?.gender === 'female' ? 'female' : 'male',
           isHost: true,
         });
         this._broadcastToGuests({
@@ -301,7 +309,12 @@ export class MultiplayerClient {
         this._emitRoster();
       }
     } else if (this.hostConn && this.hostConn.open) {
-      this.hostConn.send({ type: 'profileUpdate', ...localInfo });
+      this.hostConn.send({
+        type: 'profileUpdate',
+        ...localInfo,
+        name: sanitizePlayerName(localInfo?.name, 'Friend'),
+        gender: localInfo?.gender === 'female' ? 'female' : 'male',
+      });
     }
   }
 
@@ -385,19 +398,6 @@ export class MultiplayerClient {
 
   sendReaction(emoji, text, fromName) {
     const payload = { type: 'reaction', emoji, text, from: fromName || 'Racer' };
-    if (this.role === 'host') {
-      this._broadcastToGuests(payload);
-    } else if (this.hostConn && this.hostConn.open) {
-      try {
-        this.hostConn.send(payload);
-      } catch {
-        // ignore
-      }
-    }
-  }
-
-  sendEmote(emote, fromName) {
-    const payload = { type: 'emote', id: this.localId, emote, from: fromName || 'Racer' };
     if (this.role === 'host') {
       this._broadcastToGuests(payload);
     } else if (this.hostConn && this.hostConn.open) {
