@@ -44,6 +44,25 @@ export function generateRoomCode() {
   return code;
 }
 
+/**
+ * Optional TURN relay servers.
+ *
+ * By default the game connects peers with STUN alone (see
+ * _getPeerConfig below). STUN cannot traverse every NAT/firewall
+ * combination, so some players on restrictive networks can never
+ * connect to a room. If you run (or rent) a TURN server, list it here
+ * and it will be appended to the ICE server list for every peer:
+ *
+ *   export const TURN_SERVERS = [
+ *     { urls: 'turn:turn.example.com:3478', username: 'racer', credential: 'secret' },
+ *   ];
+ *
+ * Leave the array empty to keep the exact STUN-only behaviour.
+ * TURN relays the full game traffic through the server, so expect
+ * bandwidth costs on whoever operates it.
+ */
+export const TURN_SERVERS = [];
+
 export class MultiplayerClient {
   constructor(callbacks = {}) {
     this.callbacks = callbacks;
@@ -72,14 +91,20 @@ export class MultiplayerClient {
   }
 
   _getPeerConfig() {
+    const iceServers = [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+    ];
+    // Optional TURN relays (see TURN_SERVERS above). When the list is
+    // empty — the default — the config is identical to STUN-only.
+    for (const turn of TURN_SERVERS) {
+      if (turn && turn.urls) iceServers.push(turn);
+    }
     return {
       debug: 1,
       config: {
-        iceServers: [
-          { urls: 'stun:stun.l.google.com:19302' },
-          { urls: 'stun:stun1.l.google.com:19302' },
-          { urls: 'stun:stun2.l.google.com:19302' },
-        ],
+        iceServers,
       },
     };
   }
