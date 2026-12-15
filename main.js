@@ -7,6 +7,7 @@ import { SoundEngine } from './src/core/audio.js';
 import { getRoadFrame, getHighwayBiomeAtDistance, getActiveTrack } from './src/core/roadSpline.js';
 import { MultiplayerClient } from './src/core/multiplayer.js';
 import { sortStandings } from './src/core/standings.js';
+import { createTouchControls } from './src/game/input.js';
 import {
   pickRandomRoadX,
   isSafeSpawn as isSafeSpawnInFleet,
@@ -1998,53 +1999,23 @@ mobileSoundIcon?.addEventListener('click', () => {
   mobileSoundIcon.innerText = muted ? '🔇' : '🔊';
 });
 
-function clearTouchControls() {
-  for (const b of touchHoldBindings) {
-    keys[b.key] = false;
-    b.el?.classList.remove('is-pressed');
-  }
-  btnSlam?.classList.remove('is-pressed');
-}
+// Touch-control wiring lives in src/game/input.js; this binds it to
+// the shared key state and main.js's own callbacks.
+const touchControls = createTouchControls({
+  keys,
+  onFirstInteraction: handleFirstInteraction,
+  onSlam: () => triggerCombatSlam(),
+});
 
-function bindTouchHoldButton(el, keyCode) {
-  if (!el) return;
-  const activePointers = new Set();
-  const press = (e) => {
-    e.preventDefault();
-    handleFirstInteraction();
-    activePointers.add(e.pointerId ?? 'touch');
-    keys[keyCode] = true;
-    el.classList.add('is-pressed');
-  };
-  const release = (e) => {
-    if (e) activePointers.delete(e.pointerId ?? 'touch');
-    else activePointers.clear();
-    if (activePointers.size === 0) {
-      keys[keyCode] = false;
-      el.classList.remove('is-pressed');
-    }
-  };
-  el.addEventListener('pointerdown', press);
-  el.addEventListener('pointerup', release);
-  el.addEventListener('pointercancel', release);
-  el.addEventListener('lostpointercapture', release);
+function clearTouchControls() {
+  touchControls.clearTouchControls(touchHoldBindings, btnSlam);
 }
 
 for (const b of touchHoldBindings) {
-  bindTouchHoldButton(b.el, b.key);
+  touchControls.bindTouchHoldButton(b.el, b.key);
 }
 
-if (btnSlam) {
-  btnSlam.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    handleFirstInteraction();
-    btnSlam.classList.add('is-pressed');
-    triggerCombatSlam();
-  });
-  const endSlam = () => btnSlam.classList.remove('is-pressed');
-  btnSlam.addEventListener('pointerup', endSlam);
-  btnSlam.addEventListener('pointercancel', endSlam);
-}
+touchControls.bindSlamButton(btnSlam);
 
 window.addEventListener('blur', clearTouchControls);
 window.addEventListener('resize', syncDeviceControlMode);
