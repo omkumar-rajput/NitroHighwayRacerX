@@ -1,8 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { getRoadFrame } from '../core/roadSpline.js';
 
+const dracoLoader = new DRACOLoader();
+dracoLoader.setDecoderPath('./assets/draco/');
 const birdLoader = new GLTFLoader();
+birdLoader.setDRACOLoader(dracoLoader);
 
 /**
  * Animated V-Formation Flocks using real MIT-licensed Three.js GLTF Animated Birds
