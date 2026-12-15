@@ -6,12 +6,20 @@ import { GRAPHICS_PRESETS, detectRecommendedQuality } from './src/config/graphic
 import { SoundEngine } from './src/core/audio.js';
 import { getRoadFrame, getHighwayBiomeAtDistance, getActiveTrack } from './src/core/roadSpline.js';
 import { MultiplayerClient, computeStartDelayMs } from './src/core/multiplayer.js';
+import { sortStandings } from './src/core/standings.js';
+import { createTouchControls } from './src/game/input.js';
+import { drawMinimap as drawMinimapRadar } from './src/game/minimap.js';
+import {
+  pickRandomRoadX,
+  isSafeSpawn as isSafeSpawnInFleet,
+  resetTrafficPosition as resetTrafficPositionInFleet,
+  checkTrafficCollision,
+} from './src/game/traffic.js';
 import {
   CAR_ROSTER,
   getCarById,
   ROAD_CLAMP_X,
   GRASS_WARN_X,
-  TRAFFIC_CORRIDORS,
   BASE_SPEED_KMH_UNIT,
 } from './src/config/cars.js';
 import { ENDLESS_HIGHWAY } from './src/config/tracks.js';
@@ -347,60 +355,28 @@ function clearRemoteRacerTagsAndHide() {
 const TRAFFIC_COUNT = 44;
 const trafficCars = [];
 
+// Spawn placement + collision logic lives in src/game/traffic.js
+// (pickRandomRoadX and checkTrafficCollision are imported directly);
+// these thin bindings inject the live fleet + ramp-asset dependencies.
 function isSafeSpawn(candidateX, candidateZ) {
-  if (rampAsset.isBlockedForTrafficSpawn(candidateX, candidateZ)) {
-    return false;
-  }
-  let nearbyInSlice = 0;
-  for (const other of trafficCars) {
-    const dz = Math.abs(other.userData.z - candidateZ);
-    if (dz < 28 && Math.abs(other.userData.laneX - candidateX) < 3.5) {
-      return false;
-    }
-    if (dz < 45) {
-      nearbyInSlice++;
-    }
-  }
-  return nearbyInSlice < 5;
-}
-
-function pickRandomRoadX(biasNearPlayer = false, playerLaneX = 0) {
-  if (biasNearPlayer) {
-    const jitter = (Math.random() - 0.5) * 1.4;
-    return Math.max(-15.5, Math.min(15.5, playerLaneX + jitter));
-  }
-  const base = TRAFFIC_CORRIDORS[Math.floor(Math.random() * TRAFFIC_CORRIDORS.length)];
-  const jitter = (Math.random() - 0.5) * 1.1;
-  return Math.max(-15.5, Math.min(15.5, base + jitter));
+  return isSafeSpawnInFleet(
+    candidateX,
+    candidateZ,
+    trafficCars,
+    (x, z) => rampAsset.isBlockedForTrafficSpawn(x, z)
+  );
 }
 
 function resetTrafficPosition(car, minDist, maxDist, playerLaneX = 0, forceNearPlayer = false) {
-  const targetPlayer = forceNearPlayer || Math.random() < 0.42;
-  let chosenX = pickRandomRoadX(targetPlayer, playerLaneX);
-  let chosenZ = -minDist - Math.random() * (maxDist - minDist);
-
-  for (let attempt = 0; attempt < 24; attempt++) {
-    const x = pickRandomRoadX((forceNearPlayer && attempt < 8) || (attempt < 5 && targetPlayer), playerLaneX);
-    const z = -minDist - Math.random() * (maxDist - minDist);
-    if (isSafeSpawn(x, z)) {
-      chosenX = x;
-      chosenZ = z;
-      break;
-    }
-  }
-
-  car.rotation.order = 'YXZ';
-  car.userData.laneX = chosenX;
-  car.userData.z = chosenZ;
-  car.userData.targetX = chosenX;
-  car.userData.laneTimer = targetPlayer ? 99 : 1.5 + Math.random() * 3.0;
-  car.userData.canWeave = !targetPlayer && car.userData.type !== 'truck' && Math.random() < 0.48;
-  car.userData.passed = false;
-  car.userData.honked = false;
-  car.userData.speed =
-    car.userData.type === 'truck'
-      ? 0.24 + Math.random() * 0.1
-      : 0.28 + Math.random() * 0.24;
+  return resetTrafficPositionInFleet(
+    car,
+    minDist,
+    maxDist,
+    trafficCars,
+    (x, z) => rampAsset.isBlockedForTrafficSpawn(x, z),
+    playerLaneX,
+    forceNearPlayer
+  );
 }
 
 for (let i = 0; i < TRAFFIC_COUNT; i++) {
@@ -1180,131 +1156,16 @@ selectRiderCharacter('marco');
 // TOP-RIGHT NAVIGATION RADAR MINIMAP RENDERER
 // ======================
 function drawMinimap() {
-  const w = minimapCanvas.width;
-  const h = minimapCanvas.height;
-  minimapCtx.clearRect(0, 0, w, h);
-
-  // Subtle concentric radar distance arcs
-  minimapCtx.strokeStyle = 'rgba(56, 189, 248, 0.09)';
-  minimapCtx.lineWidth = 1;
-  for (const r of [42, 82, 122]) {
-    minimapCtx.beginPath();
-    minimapCtx.arc(w * 0.5, h - 20, r, Math.PI, Math.PI * 2);
-    minimapCtx.stroke();
-  }
-
-  const baseF = getRoadFrame(roadDistance, 0);
-  const cosY = Math.cos(-baseF.yaw);
-  const sinY = Math.sin(-baseF.yaw);
-  const toRadar = (dx, dz) => {
-    const rx = dx * cosY - dz * sinY;
-    const rz = dx * sinY + dz * cosY;
-    return [
-      w * 0.5 + rx * 0.48,
-      h - 22 + (rz / 1180) * 144,
-    ];
-  };
-
-  // Parallel River Ribbon on Radar in river/valley biome
-  minimapCtx.strokeStyle = 'rgba(14, 165, 233, 0.36)';
-  minimapCtx.lineWidth = 8;
-  minimapCtx.lineCap = 'round';
-  let riverOpen = false;
-  minimapCtx.beginPath();
-  for (let i = 0; i <= 28; i++) {
-    const zSample = -i * 42;
-    const sSample = roadDistance - zSample;
-    const fs = getRoadFrame(roadDistance, zSample);
-    const bio = getHighwayBiomeAtDistance(sSample);
-    if (bio.riverPresence > 0.28) {
-      const [rx, ry] = toRadar(fs.x - baseF.x + bio.riverCenterOffset * 0.72, zSample);
-      if (!riverOpen) {
-        minimapCtx.moveTo(rx, ry);
-        riverOpen = true;
-      } else {
-        minimapCtx.lineTo(rx, ry);
-      }
-    } else if (riverOpen) {
-      minimapCtx.stroke();
-      minimapCtx.beginPath();
-      riverOpen = false;
-    }
-  }
-  if (riverOpen) minimapCtx.stroke();
-
-  // True spline-generated heading-relative highway path (28 fine samples)
-  minimapCtx.strokeStyle = 'rgba(56, 189, 248, 0.28)';
-  minimapCtx.lineWidth = 15;
-  minimapCtx.lineCap = 'round';
-  minimapCtx.lineJoin = 'round';
-  minimapCtx.beginPath();
-  for (let i = 0; i <= 28; i++) {
-    const zSample = -i * 42;
-    const fs = getRoadFrame(roadDistance, zSample);
-    const [px, py] = toRadar(fs.x - baseF.x, zSample);
-    if (i === 0) minimapCtx.moveTo(px, py);
-    else minimapCtx.lineTo(px, py);
-  }
-  minimapCtx.stroke();
-
-  minimapCtx.strokeStyle = 'rgba(30, 41, 59, 0.96)';
-  minimapCtx.lineWidth = 11;
-  minimapCtx.stroke();
-
-  minimapCtx.setLineDash([4, 5]);
-  minimapCtx.strokeStyle = 'rgba(226, 232, 240, 0.52)';
-  minimapCtx.lineWidth = 1.3;
-  minimapCtx.stroke();
-  minimapCtx.setLineDash([]);
-
-  // Bot traffic radar contacts in Solo mode
-  if (!isMultiplayer) {
-    for (let i = 0; i < trafficCars.length; i++) {
-      const t = trafficCars[i];
-      if (!t.visible) continue;
-      const rz = t.userData.z;
-      if (rz > 40 || rz < -1150) continue;
-      const ft = getRoadFrame(roadDistance, rz);
-      const [tx, ty] = toRadar(ft.x - baseF.x + t.userData.laneX, rz);
-      minimapCtx.fillStyle = t.userData.type === 'truck' ? '#f59e0b' : 'rgba(226, 232, 240, 0.72)';
-      minimapCtx.fillRect(tx - 1.6, ty - 2.4, 3.2, 4.8);
-    }
-  } else {
-    // Multiplayer friend dots on navigation radar
-    for (const r of remoteRacers.values()) {
-      const relZ = roadDistance - r.state.roadDistance;
-      if (relZ <= 90 && relZ >= -1180) {
-        const fr = getRoadFrame(roadDistance, relZ);
-        const [rx, ry] = toRadar(fr.x - baseF.x + r.state.laneX, relZ);
-        minimapCtx.beginPath();
-        minimapCtx.arc(Math.max(10, Math.min(w - 10, rx)), Math.max(10, Math.min(h - 10, ry)), 4.4, 0, Math.PI * 2);
-        minimapCtx.fillStyle = r.dotColor;
-        minimapCtx.fill();
-        minimapCtx.strokeStyle = '#ffffff';
-        minimapCtx.lineWidth = 1.3;
-        minimapCtx.stroke();
-      }
-    }
-  }
-
-  // Player directional heading chevron
-  const px = w * 0.5 + playerLaneX * 0.42;
-  const py = h - 22;
-  minimapCtx.save();
-  minimapCtx.translate(px, py);
-  minimapCtx.rotate(-headingOffset);
-  minimapCtx.beginPath();
-  minimapCtx.moveTo(0, -7.5);
-  minimapCtx.lineTo(5.5, 5.5);
-  minimapCtx.lineTo(0, 2.5);
-  minimapCtx.lineTo(-5.5, 5.5);
-  minimapCtx.closePath();
-  minimapCtx.fillStyle = '#38bdf8';
-  minimapCtx.fill();
-  minimapCtx.strokeStyle = '#ffffff';
-  minimapCtx.lineWidth = 1.4;
-  minimapCtx.stroke();
-  minimapCtx.restore();
+  drawMinimapRadar({
+    canvas: minimapCanvas,
+    ctx: minimapCtx,
+    roadDistance,
+    isMultiplayer,
+    trafficCars,
+    remoteRacers,
+    playerLaneX,
+    headingOffset,
+  });
 }
 
 // ======================
@@ -1376,19 +1237,7 @@ function buildMultiplayerStandings() {
     });
   }
 
-  list.sort((a, b) => {
-    if (a.finished && b.finished) {
-      const dtFin = (a.finishTime || 0) - (b.finishTime || 0);
-      if (Math.abs(dtFin) > 0.001) return dtFin;
-      return a.id.localeCompare(b.id);
-    }
-    if (a.finished !== b.finished) return a.finished ? -1 : 1;
-    if (a.dnf !== b.dnf) return a.dnf ? 1 : -1;
-    const dd = b.dist - a.dist;
-    if (Math.abs(dd) > 0.01) return dd;
-    return a.id.localeCompare(b.id);
-  });
-  return list;
+  return sortStandings(list);
 }
 
 function updateRematchAvailability() {
@@ -2054,53 +1903,23 @@ mobileSoundIcon?.addEventListener('click', () => {
   mobileSoundIcon.innerText = muted ? '🔇' : '🔊';
 });
 
-function clearTouchControls() {
-  for (const b of touchHoldBindings) {
-    keys[b.key] = false;
-    b.el?.classList.remove('is-pressed');
-  }
-  btnSlam?.classList.remove('is-pressed');
-}
+// Touch-control wiring lives in src/game/input.js; this binds it to
+// the shared key state and main.js's own callbacks.
+const touchControls = createTouchControls({
+  keys,
+  onFirstInteraction: handleFirstInteraction,
+  onSlam: () => triggerCombatSlam(),
+});
 
-function bindTouchHoldButton(el, keyCode) {
-  if (!el) return;
-  const activePointers = new Set();
-  const press = (e) => {
-    e.preventDefault();
-    handleFirstInteraction();
-    activePointers.add(e.pointerId ?? 'touch');
-    keys[keyCode] = true;
-    el.classList.add('is-pressed');
-  };
-  const release = (e) => {
-    if (e) activePointers.delete(e.pointerId ?? 'touch');
-    else activePointers.clear();
-    if (activePointers.size === 0) {
-      keys[keyCode] = false;
-      el.classList.remove('is-pressed');
-    }
-  };
-  el.addEventListener('pointerdown', press);
-  el.addEventListener('pointerup', release);
-  el.addEventListener('pointercancel', release);
-  el.addEventListener('lostpointercapture', release);
+function clearTouchControls() {
+  touchControls.clearTouchControls(touchHoldBindings, btnSlam);
 }
 
 for (const b of touchHoldBindings) {
-  bindTouchHoldButton(b.el, b.key);
+  touchControls.bindTouchHoldButton(b.el, b.key);
 }
 
-if (btnSlam) {
-  btnSlam.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    handleFirstInteraction();
-    btnSlam.classList.add('is-pressed');
-    triggerCombatSlam();
-  });
-  const endSlam = () => btnSlam.classList.remove('is-pressed');
-  btnSlam.addEventListener('pointerup', endSlam);
-  btnSlam.addEventListener('pointercancel', endSlam);
-}
+touchControls.bindSlamButton(btnSlam);
 
 window.addEventListener('blur', clearTouchControls);
 window.addEventListener('resize', syncDeviceControlMode);
@@ -2219,14 +2038,6 @@ document.addEventListener('keyup', (e) => {
   keys[e.code] = false;
   keys[e.key] = false;
 });
-
-function checkTrafficCollision(pLaneX, pRelY, traffic) {
-  if (pRelY > 2.2) return false;
-  const dx = Math.abs(pLaneX - traffic.userData.laneX);
-  const dz = Math.abs(0 - traffic.userData.z);
-  const hitWidth = traffic.userData.type === 'truck' ? 2.75 : 2.52;
-  return dx < hitWidth && dz < 2.85 + traffic.userData.halfZ;
-}
 
 // ======================
 // MAIN ANIMATION LOOP
