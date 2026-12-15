@@ -1,0 +1,104 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+
+import {
+  pickRandomRoadX,
+  isSafeSpawn,
+  resetTrafficPosition,
+  checkTrafficCollision,
+} from '../src/game/traffic.js';
+import { TRAFFIC_CORRIDORS } from '../src/config/cars.js';
+
+const neverBlocked = () => false;
+const alwaysBlocked = () => true;
+
+function stubCar(type = 'car') {
+  return { rotation: {}, userData: { type, laneX: 0, z: 0, halfZ: 2 } };
+}
+
+test('pickRandomRoadX biased stays near the player and inside the road', () => {
+  for (let i = 0; i < 200; i++) {
+    const x = pickRandomRoadX(true, 3.0);
+    assert.ok(Math.abs(x - 3.0) <= 0.7 + 1e-9, `biased x=${x}`);
+    assert.ok(x >= -15.5 && x <= 15.5);
+  }
+  // Clamp: a player hugging the edge never yields an off-road spawn.
+  for (let i = 0; i < 100; i++) {
+    const x = pickRandomRoadX(true, 15.4);
+    assert.ok(x <= 15.5 && x >= 14.7 - 1e-9, `clamped x=${x}`);
+  }
+});
+
+test('pickRandomRoadX unbiased lands on a traffic corridor (plus jitter)', () => {
+  for (let i = 0; i < 200; i++) {
+    const x = pickRandomRoadX(false);
+    const nearest = Math.min(...TRAFFIC_CORRIDORS.map((c) => Math.abs(c - x)));
+    assert.ok(nearest <= 0.55 + 1e-9, `x=${x} nearest corridor dist=${nearest}`);
+  }
+});
+
+test('isSafeSpawn honours the ramp block query', () => {
+  assert.equal(isSafeSpawn(0, -300, [], alwaysBlocked), false);
+  assert.equal(isSafeSpawn(0, -300, [], neverBlocked), true);
+});
+
+test('isSafeSpawn rejects a car already in the same slice and lane', () => {
+  const fleet = [stubCar()];
+  fleet[0].userData = { type: 'car', laneX: 1.0, z: -300 };
+  assert.equal(isSafeSpawn(2.0, -310, fleet, neverBlocked), false); // dz=10<28, dx=1<3.5
+  assert.equal(isSafeSpawn(8.0, -310, fleet, neverBlocked), true); // different lane
+  assert.equal(isSafeSpawn(2.0, -200, fleet, neverBlocked), true); // dz=100, far away
+});
+
+test('isSafeSpawn caps density at 5 cars within 45 units', () => {
+  const mk = (z) => {
+    const c = stubCar();
+    c.userData = { type: 'car', laneX: 12, z };
+    return c;
+  };
+  const four = [mk(-290), mk(-300), mk(-310), mk(-320)];
+  assert.equal(isSafeSpawn(-12, -305, four, neverBlocked), true);
+  const five = [...four, mk(-330)];
+  assert.equal(isSafeSpawn(-12, -305, five, neverBlocked), false);
+});
+
+test('resetTrafficPosition places the car ahead, on-road, with fresh state', () => {
+  for (let i = 0; i < 50; i++) {
+    const car = stubCar('car');
+    resetTrafficPosition(car, 200, 400, [], neverBlocked, 0, false);
+    assert.ok(car.userData.laneX >= -15.5 && car.userData.laneX <= 15.5);
+    assert.ok(car.userData.z <= -200 && car.userData.z >= -400);
+    assert.equal(car.userData.targetX, car.userData.laneX);
+    assert.equal(car.userData.passed, false);
+    assert.equal(car.userData.honked, false);
+    assert.ok(car.userData.speed >= 0.28 && car.userData.speed <= 0.52, `car speed ${car.userData.speed}`);
+    assert.equal(car.rotation.order, 'YXZ');
+  }
+  const truck = stubCar('truck');
+  resetTrafficPosition(truck, 200, 400, [], neverBlocked, 0, false);
+  assert.ok(truck.userData.speed >= 0.24 && truck.userData.speed <= 0.34, `truck speed ${truck.userData.speed}`);
+});
+
+test('checkTrafficCollision: airborne player never collides', () => {
+  const traffic = stubCar();
+  traffic.userData = { type: 'car', laneX: 0, z: 0, halfZ: 2 };
+  assert.equal(checkTrafficCollision(0, 2.21, traffic), false);
+  assert.equal(checkTrafficCollision(0, 2.2, traffic), true);
+});
+
+test('checkTrafficCollision: width differs for trucks vs cars', () => {
+  const car = stubCar('car');
+  car.userData = { type: 'car', laneX: 0, z: 0, halfZ: 2 };
+  const truck = stubCar('truck');
+  truck.userData = { type: 'truck', laneX: 0, z: 0, halfZ: 2 };
+  assert.equal(checkTrafficCollision(2.6, 0, car), false); // car half-width 2.52
+  assert.equal(checkTrafficCollision(2.6, 0, truck), true); // truck half-width 2.75
+});
+
+test('checkTrafficCollision: longitudinal window uses halfZ', () => {
+  const traffic = stubCar();
+  traffic.userData = { type: 'car', laneX: 0, z: -4.84, halfZ: 2 };
+  assert.equal(checkTrafficCollision(0, 0, traffic), true); // dz 4.84 < 2.85+2
+  traffic.userData.z = -4.86;
+  assert.equal(checkTrafficCollision(0, 0, traffic), false);
+});
