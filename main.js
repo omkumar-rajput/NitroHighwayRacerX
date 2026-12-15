@@ -6,6 +6,7 @@ import { GRAPHICS_PRESETS, detectRecommendedQuality } from './src/config/graphic
 import { SoundEngine } from './src/core/audio.js';
 import { getRoadFrame, getHighwayBiomeAtDistance, getActiveTrack } from './src/core/roadSpline.js';
 import { MultiplayerClient } from './src/core/multiplayer.js';
+import { sortStandings } from './src/core/standings.js';
 import {
   CAR_ROSTER,
   getCarById,
@@ -1358,19 +1359,7 @@ function buildMultiplayerStandings() {
     });
   }
 
-  list.sort((a, b) => {
-    if (a.finished && b.finished) {
-      const dtFin = (a.finishTime || 0) - (b.finishTime || 0);
-      if (Math.abs(dtFin) > 0.001) return dtFin;
-      return a.id.localeCompare(b.id);
-    }
-    if (a.finished !== b.finished) return a.finished ? -1 : 1;
-    if (a.dnf !== b.dnf) return a.dnf ? 1 : -1;
-    const dd = b.dist - a.dist;
-    if (Math.abs(dd) > 0.01) return dd;
-    return a.id.localeCompare(b.id);
-  });
-  return list;
+  return sortStandings(list);
 }
 
 function updateRematchAvailability() {
