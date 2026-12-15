@@ -1419,7 +1419,37 @@ function handlePlayerCrash(sourceLabel = 'COLLISION') {
 // ======================
 // RACE LIFECYCLE
 // ======================
-function startRace({ multiplayer, seed, sprintKm, settings = null, withCountdown }) {
+// A race must never begin while the player's selected car is still loading —
+// the player would race the placeholder silhouette instead of their car. Hold
+// the start (loading state on the existing countdown overlay) until the model
+// load settles; a generous failsafe guarantees a broken or pathologically slow
+// model file can never soft-lock the lobby. Each racer's client gates only its
+// own car, so multiplayer starts stay per-player correct.
+let pendingRaceStartArgs = null;
+let raceStartGateToken = 0;
+const RACE_MODEL_WAIT_FAILSAFE_MS = 20000;
+
+function startRace(args) {
+  if (playerCar.isActiveModelPending()) {
+    pendingRaceStartArgs = args;
+    const token = ++raceStartGateToken;
+    countdownUI.style.display = 'block';
+    countdownUI.innerText = 'LOADING…';
+    const release = () => {
+      if (token !== raceStartGateToken || !pendingRaceStartArgs) return;
+      const pending = pendingRaceStartArgs;
+      pendingRaceStartArgs = null;
+      countdownUI.style.display = 'none';
+      startRace(pending);
+    };
+    playerCar.whenActiveModelSettled().then(release);
+    setTimeout(release, RACE_MODEL_WAIT_FAILSAFE_MS);
+    return;
+  }
+  startRaceNow(args);
+}
+
+function startRaceNow({ multiplayer, seed, sprintKm, settings = null, withCountdown }) {
   isMultiplayer = !!multiplayer;
   sprintGoalKm = sprintKm || 0;
   trackSeed = seed;
@@ -1571,7 +1601,7 @@ function startRace({ multiplayer, seed, sprintKm, settings = null, withCountdown
       r.state.blinking = false;
       r.state.finished = false;
       r.state.dnf = false;
-      r.carAsset.carGroup.visible = true;
+      r.carAsset.carGroup.visible = r.carAsset.isActiveModelReady();
     }
     versusHudUI.style.display = 'block';
     koBadgeUI.style.display = activeMpSettings.combatMode === 'clean' ? 'none' : 'inline-block';
@@ -2107,7 +2137,7 @@ function animate() {
       const r = remoteList[i];
       const slotX = ((i + 1) - (totalShowroom - 1) * 0.5) * slotSpacing;
       const rCar = r.carAsset.carGroup;
-      rCar.visible = true;
+      rCar.visible = r.carAsset.isActiveModelReady();
       rCar.position.set(f0.x + slotX, f0.y, 0);
       rCar.rotation.set(f0.pitch, f0.yaw, 0);
       r.carAsset.updateNitroFX(false, false, dt, elapsedSec);
@@ -3079,7 +3109,7 @@ function animate() {
       const rCar = r.carAsset.carGroup;
 
       if (inRange) {
-        rCar.visible = !r.state.blinking || Math.floor(now * 0.016) % 2 === 0;
+        rCar.visible = r.carAsset.isActiveModelReady() && (!r.state.blinking || Math.floor(now * 0.016) % 2 === 0);
         r.carAsset.plateGroup.visible = Math.abs(rRelZ) < 95;
         r.carAsset.updateNitroFX(r.state.nitro, false, dt, now * 0.001);
 

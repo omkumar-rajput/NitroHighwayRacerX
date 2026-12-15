@@ -299,12 +299,21 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
   const frontSteerPivots = [];
   const spinWheels = [];
 
-  // Fallback temporary stealth silhouette (rendered cleanly while GLB resolves)
-  const fallbackGeo = new THREE.BoxGeometry(2.5, 0.92, 5.8);
+  // Fallback temporary stealth silhouette (rendered cleanly while GLB resolves):
+  // a car-shaped low-detail proxy — painted body shell + glass cabin — never a
+  // single raw box standing in for the car.
+  const fallbackGroup = new THREE.Group();
+  const fallbackGeo = new THREE.BoxGeometry(2.5, 0.62, 5.8);
   ownedGeometries.push(fallbackGeo);
   const fallbackMesh = new THREE.Mesh(fallbackGeo, paintMat);
-  fallbackMesh.position.set(0, 0.56, 0);
-  bodySuspGroup.add(fallbackMesh);
+  fallbackMesh.position.set(0, 0.42, 0);
+  fallbackGroup.add(fallbackMesh);
+  const fallbackCabinGeo = new THREE.BoxGeometry(2.1, 0.5, 2.7);
+  ownedGeometries.push(fallbackCabinGeo);
+  const fallbackCabin = new THREE.Mesh(fallbackCabinGeo, glassMat);
+  fallbackCabin.position.set(0, 0.94, 0.25);
+  fallbackGroup.add(fallbackCabin);
+  bodySuspGroup.add(fallbackGroup);
 
   // Headlight SpotLight beams (player only)
   const headSpotLights = [];
@@ -392,6 +401,30 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
   let activeSpec = CAR_MODEL_SPECS['nitro-xgt'];
   let activeRequestToken = 0;
   let disposed = false;
+
+  // Active-car model load state: 'pending' while the selected car's GLB is
+  // still loading (only the silhouette proxy is on stage), 'ready' once the
+  // real model is built & activated, 'failed' if that load rejected — callers
+  // gate race starts on this so nobody ever races the placeholder, while a
+  // broken/missing model file can never soft-lock the game.
+  let activeModelState = 'pending';
+  let activeModelWaiters = [];
+  function settleActiveModel(state) {
+    activeModelState = state;
+    const waiters = activeModelWaiters;
+    activeModelWaiters = [];
+    for (const resolve of waiters) resolve(state);
+  }
+  function isActiveModelReady() {
+    return activeModelState === 'ready';
+  }
+  function isActiveModelPending() {
+    return activeModelState === 'pending';
+  }
+  function whenActiveModelSettled() {
+    if (activeModelState !== 'pending') return Promise.resolve(activeModelState);
+    return new Promise((resolve) => activeModelWaiters.push(resolve));
+  }
 
   function buildNormalizedCarModel(carId, proto) {
     const spec = CAR_MODEL_SPECS[carId] || CAR_MODEL_SPECS['nitro-xgt'];
@@ -697,7 +730,7 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     while (modelHolder.children.length > 0) {
       modelHolder.remove(modelHolder.children[0]);
     }
-    if (fallbackMesh.parent) fallbackMesh.parent.remove(fallbackMesh);
+    if (fallbackGroup.parent) fallbackGroup.parent.remove(fallbackGroup);
 
     while (steeringWheelGroup.children.length > 0) {
       steeringWheelGroup.remove(steeringWheelGroup.children[0]);
@@ -779,11 +812,13 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
 
     if (builtModels.has(cfg.id)) {
       activateBuiltModel(cfg.id);
+      settleActiveModel('ready');
       return;
     }
 
     const spec = CAR_MODEL_SPECS[cfg.id] || CAR_MODEL_SPECS['nitro-xgt'];
     if (disposed) return;
+    activeModelState = 'pending';
     const token = ++activeRequestToken;
     loadModelProto(spec.url)
       .then((proto) => {
@@ -793,9 +828,15 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
         }
         if (activeCarId === cfg.id && token === activeRequestToken) {
           activateBuiltModel(cfg.id);
+          settleActiveModel('ready');
         }
       })
-      .catch((err) => console.warn(`Could not load ${spec.url}:`, err));
+      .catch((err) => {
+        console.warn(`Could not load ${spec.url}:`, err);
+        if (!disposed && activeCarId === cfg.id && token === activeRequestToken) {
+          settleActiveModel('failed');
+        }
+      });
   }
 
   // Warm-cache remaining 4 player cars sequentially with idle spacing so race start frames never stutter
@@ -836,6 +877,7 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     if (disposed) return;
     disposed = true;
     activeRequestToken++;
+    settleActiveModel('failed');
     plateTex.dispose();
     for (const g of ownedGeometries) g.dispose();
     ownedGeometries.length = 0;
@@ -861,6 +903,9 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     plateGroup,
     setPlateName,
     applyCarConfig,
+    isActiveModelReady,
+    isActiveModelPending,
+    whenActiveModelSettled,
     updateNitroFX,
     getCameraOffsets,
     getFramingMetrics,
