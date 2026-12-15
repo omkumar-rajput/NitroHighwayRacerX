@@ -125,7 +125,15 @@ export function detectRecommendedQuality(renderer = null) {
   const saved = localStorage.getItem('nitrox_quality');
   if (saved && GRAPHICS_PRESETS[saved]) return saved;
 
-  const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
+  // iPads on iPadOS 13+ request desktop sites and send a Macintosh user
+  // agent, slipping past the mobile UA check — and with deviceMemory
+  // unavailable in Safari they could be handed a desktop-class preset and
+  // overheat. A multi-touch Macintosh UA is an iPad (real Macs report
+  // maxTouchPoints === 0), so treat it as mobile: phones and tablets
+  // always start on the thermally safe LOW preset.
+  const ua = navigator.userAgent;
+  const isIPadDesktopUA = /Macintosh/i.test(ua) && (navigator.maxTouchPoints || 0) > 1;
+  const isMobile = /Mobi|Android|iPhone|iPad/i.test(ua) || isIPadDesktopUA;
   if (isMobile) return 'LOW';
 
   const cores = navigator.hardwareConcurrency || 4;
