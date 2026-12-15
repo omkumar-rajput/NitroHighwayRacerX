@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "optimize:models": "node scripts/optimize-models.mjs",
-    "serve": "python3 -m http.server 8125"
+    "serve": "python3 -m http.server 8125",
+    "test": "node --test \"test/*.test.js\""
   },
   "devDependencies": {
     "@gltf-transform/cli": "^4.0.0"
