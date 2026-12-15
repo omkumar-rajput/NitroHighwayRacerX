@@ -6,6 +6,28 @@
 const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const PEER_PREFIX = 'nitrox-racer-';
 
+/**
+ * Shared race-start synchronisation.
+ *
+ * When the host starts a race it stamps the `start` broadcast with
+ * `startAt`: a wall-clock timestamp (Date.now() epoch milliseconds)
+ * START_SYNC_LEAD_MS in the future. Every client — the host included —
+ * begins its countdown when its own wall clock reaches `startAt`, so
+ * all countdowns (and GO moments) line up regardless of one-way
+ * message latency.
+ *
+ * Backwards compatibility: guests connected to an older host build
+ * receive no `startAt` and fall back to starting on receipt (the
+ * pre-sync behaviour); computeStartDelayMs returns null in that case.
+ */
+export const START_SYNC_LEAD_MS = 2000;
+export const MAX_START_DELAY_MS = 10000;
+
+export function computeStartDelayMs(startAt, nowMs = Date.now()) {
+  if (typeof startAt !== 'number' || !Number.isFinite(startAt)) return null;
+  return Math.max(0, Math.min(MAX_START_DELAY_MS, startAt - nowMs));
+}
+
 function sanitizePlayerName(raw, fallback = 'Friend') {
   const cleaned = String(raw ?? '')
     .replace(/[<>"'&\u0000-\u001f\u007f]/g, '')
@@ -330,8 +352,13 @@ export class MultiplayerClient {
   }
 
   broadcastStart(payload) {
-    if (this.role !== 'host') return;
-    this._broadcastToGuests({ type: 'start', ...payload });
+    if (this.role !== 'host') return null;
+    // Stamp the broadcast with the shared countdown start moment and
+    // return it so the host can schedule its own countdown against
+    // the exact same timestamp it sent to the guests.
+    const startAt = Date.now() + START_SYNC_LEAD_MS;
+    this._broadcastToGuests({ type: 'start', ...payload, startAt });
+    return startAt;
   }
 
   sendCombatHit(payload) {

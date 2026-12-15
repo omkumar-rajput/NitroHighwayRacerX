@@ -5,7 +5,7 @@ import { createLightingSystem, ENVIRONMENT_MODES } from './src/core/lighting.js'
 import { GRAPHICS_PRESETS, detectRecommendedQuality } from './src/config/graphics.js';
 import { SoundEngine } from './src/core/audio.js';
 import { getRoadFrame, getHighwayBiomeAtDistance, getActiveTrack } from './src/core/roadSpline.js';
-import { MultiplayerClient } from './src/core/multiplayer.js';
+import { MultiplayerClient, computeStartDelayMs } from './src/core/multiplayer.js';
 import {
   CAR_ROSTER,
   getCarById,
@@ -989,13 +989,23 @@ const mpClient = new MultiplayerClient({
     }
   },
   onRaceStart(msg) {
-    startRace({
-      multiplayer: true,
-      seed: msg.seed,
-      sprintKm: msg.sprintKm,
-      settings: msg.settings,
-      withCountdown: true,
-    });
+    const beginRace = () =>
+      startRace({
+        multiplayer: true,
+        seed: msg.seed,
+        sprintKm: msg.sprintKm,
+        settings: msg.settings,
+        withCountdown: true,
+      });
+    // Shared startAt sync: wait until the host-stamped wall-clock moment
+    // so every client's countdown begins together. Older hosts send no
+    // startAt — fall back to starting immediately on receipt.
+    const delay = computeStartDelayMs(msg.startAt);
+    if (delay !== null && delay > 0) {
+      setTimeout(beginRace, delay);
+    } else {
+      beginRace();
+    }
   },
   onRemoteFinish(pid, st) {
     const r = remoteRacers.get(pid);
@@ -1114,16 +1124,24 @@ function launchHostedMultiplayerRace() {
   }
   const seed = Math.floor(Math.random() * 900000) + 100000;
   const settings = getConfiguredMpSettings();
-  const halfRttDelay = Math.max(40, Math.min(180, Math.round((mpClient.rttMs || 100) * 0.5)));
-  mpClient.broadcastStart({
+  const beginRace = () =>
+    startRace({ multiplayer: true, seed, sprintKm: settings.sprintKm, settings, withCountdown: true });
+  const startAt = mpClient.broadcastStart({
     seed,
     trackId: 'endless',
     sprintKm: settings.sprintKm,
     settings,
   });
-  setTimeout(() => {
-    startRace({ multiplayer: true, seed, sprintKm: settings.sprintKm, settings, withCountdown: true });
-  }, halfRttDelay);
+  const syncDelay = computeStartDelayMs(startAt);
+  if (syncDelay !== null) {
+    // Host begins its own countdown at the same shared startAt moment
+    // it stamped into the broadcast, so host and guests start together.
+    setTimeout(beginRace, syncDelay);
+  } else {
+    // Fallback (broadcast unavailable): legacy half-RTT self-delay.
+    const halfRttDelay = Math.max(40, Math.min(180, Math.round((mpClient.rttMs || 100) * 0.5)));
+    setTimeout(beginRace, halfRttDelay);
+  }
 }
 
 startMultiBtn.addEventListener('click', () => {
