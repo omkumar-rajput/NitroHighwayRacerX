@@ -2987,10 +2987,13 @@ const frameStartLaneX = playerLaneX; // for swept traffic hits
         }
       }
 
+      let respawnedThisFrame = false;
       if (traffic.userData.z > 90) {
         resetTrafficPosition(traffic, 1900, 2700, playerLaneX);
+        respawnedThisFrame = true;
       } else if (traffic.userData.z < -3150) {
         resetTrafficPosition(traffic, 1400, 2400, playerLaneX);
+        respawnedThisFrame = true;
       }
 
       if (checkTrafficCollision(playerLaneX, playerRelY, traffic)) {
@@ -3352,7 +3355,7 @@ const frameStartLaneX = playerLaneX; // for swept traffic hits
   }
 
   drawMinimap();
-  lighting.updateShadowTarget(carGroup.position.x);
+  lighting.updateShadowTarget(carGroup.position.x); 
   setDynamicEffects({
     speedRatio: Math.min(1, speed / carBoostMaxSpeed),
     nitro: nitroPressed || boostPadActive ? 1 : 0,
