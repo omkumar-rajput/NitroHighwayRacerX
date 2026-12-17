@@ -1,6 +1,9 @@
+
+
 import * as THREE from 'three';
 import { getRoadFrame } from '../core/roadSpline.js';
 import { CHALLENGE_LANES, MEGA_RAMP_LANES } from '../config/cars.js';
+import { closestZOnStep } from '../game/sweep.js';
 
 function createRampChevronTexture(bgColor, primaryColor, secondaryColor, labelText, glowBg = false) {
   const canvas = document.createElement('canvas');
@@ -511,9 +514,11 @@ export function createRampAsset(scene) {
     boostTex.offset.y = -(timeAcc * 3.6) % 1;
 
     for (const c of challenges) {
+      c.prevZ = c.z;
       c.z += worldAdvance;
       if (c.z > 80) {
         c.z -= TOTAL_CYCLE;
+        c.prevZ = c.z; // respawned, don't sweep across the gap
         c.triggered = false;
         c.mesh.visible = true;
         c.laneX = pickLaneForKind(c.kind);
@@ -589,33 +594,35 @@ export function createRampAsset(scene) {
     let smashHit = false;
 
     for (const c of challenges) {
-      if (Math.abs(c.z) > c.halfLen + 4.0) continue;
+      // Use the whole last step so fast cars can't skip small objects.
+      const cz = closestZOnStep(c.prevZ, c.z);
+      if (Math.abs(cz) > c.halfLen + 4.0) continue;
 
       if (c.kind === 'boost') {
-        if (!c.triggered && Math.abs(c.z) < c.halfLen && Math.abs(playerLaneX - c.laneX) < c.halfWidth + 0.9 && playerRelY < 0.75) {
+        if (!c.triggered && Math.abs(cz) < c.halfLen && Math.abs(playerLaneX - c.laneX) < c.halfWidth + 0.9 && playerRelY < 0.75) {
           c.triggered = true;
           boostTriggered = true;
         }
       } else if (c.kind === 'nitro') {
-        if (!c.triggered && Math.abs(c.z) < 3.6 && Math.abs(playerLaneX - c.laneX) < 2.65 && playerRelY < 3.8) {
+        if (!c.triggered && Math.abs(cz) < 3.6 && Math.abs(playerLaneX - c.laneX) < 2.65 && playerRelY < 3.8) {
           c.triggered = true;
           c.mesh.visible = false;
           nitroPickup = true;
         }
       } else if (c.kind === 'barrel') {
-        if (!c.triggered && Math.abs(c.z) < 2.6 && Math.abs(playerLaneX - c.laneX) < 2.55 && playerRelY < 2.8) {
+        if (!c.triggered && Math.abs(cz) < 2.6 && Math.abs(playerLaneX - c.laneX) < 2.55 && playerRelY < 2.8) {
           c.triggered = true;
           c.mesh.visible = false;
           barrelHit = true;
         }
       } else if (c.kind === 'smashBarrier') {
-        if (!c.triggered && Math.abs(c.z) < 2.2 && Math.abs(playerLaneX - c.laneX) < 2.65 && playerRelY < 1.5) {
+        if (!c.triggered && Math.abs(cz) < 2.2 && Math.abs(playerLaneX - c.laneX) < 2.65 && playerRelY < 1.5) {
           c.triggered = true;
           c.mesh.visible = false;
           smashHit = true;
         }
       } else if (c.kind === 'hazard') {
-        if (Math.abs(c.z) < 2.35 && Math.abs(playerLaneX - c.laneX) < 2.65 && playerRelY < 1.65) {
+        if (Math.abs(cz) < 2.35 && Math.abs(playerLaneX - c.laneX) < 2.65 && playerRelY < 1.65) {
           hazardHit = true;
         }
       }
@@ -685,3 +692,4 @@ export function createRampAsset(scene) {
     isBlockedForTrafficSpawn,
   };
 }
+

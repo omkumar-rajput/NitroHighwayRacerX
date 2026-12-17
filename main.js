@@ -2316,6 +2316,7 @@ function animate() {
   // ======================
   // 3. RACING CONTROLS & PHYSICS
   // ======================
+  const frameStartLaneX = playerLaneX; // for swept traffic hits
   if (isMultiplayer && mpBlinkTimer > 0) {
     mpBlinkTimer = Math.max(0, mpBlinkTimer - dt);
     const camMode = CAMERA_VIEWS[camViewIdx].mode;
@@ -2906,6 +2907,8 @@ function animate() {
         continue;
       }
       const trafficAdvance = traffic.userData.speed * TRAFFIC_SPEED_MULT * step;
+      const prevTrafficZ = traffic.userData.z;
+      const prevTrafficLaneX = traffic.userData.laneX;
       traffic.userData.z += worldAdvance - trafficAdvance;
       const isFarLod = traffic.userData.z < -lodCutoff;
       traffic.userData.setLod?.(isFarLod);
@@ -2983,13 +2986,19 @@ function animate() {
         }
       }
 
+      let respawnedThisFrame = false;
       if (traffic.userData.z > 90) {
         resetTrafficPosition(traffic, 1900, 2700, playerLaneX);
+        respawnedThisFrame = true;
       } else if (traffic.userData.z < -3150) {
         resetTrafficPosition(traffic, 1400, 2400, playerLaneX);
+        respawnedThisFrame = true;
       }
 
-      if (checkTrafficCollision(playerLaneX, playerRelY, traffic)) {
+      const sweptFrom = respawnedThisFrame
+        ? undefined
+        : { playerLaneX: frameStartLaneX, trafficLaneX: prevTrafficLaneX, trafficZ: prevTrafficZ };
+      if (checkTrafficCollision(playerLaneX, playerRelY, traffic, sweptFrom)) {
         handlePlayerCrash('TRAFFIC COLLISION');
         if (gamePhase !== 'racing') return;
       }
