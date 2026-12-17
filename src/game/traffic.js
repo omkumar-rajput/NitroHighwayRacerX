@@ -65,10 +65,35 @@ export function resetTrafficPosition(car, minDist, maxDist, trafficCars, isBlock
       : 0.28 + Math.random() * 0.24;
 }
 
-export function checkTrafficCollision(pLaneX, pRelY, traffic) {
+export function checkTrafficCollision(pLaneX, pRelY, traffic, prev, out) {
   if (pRelY > 2.2) return false;
-  const dx = Math.abs(pLaneX - traffic.userData.laneX);
-  const dz = Math.abs(0 - traffic.userData.z);
-  const hitWidth = traffic.userData.type === 'truck' ? 2.75 : 2.52;
-  return dx < hitWidth && dz < 2.85 + traffic.userData.halfZ;
+
+  const halfX = traffic.userData.type === 'truck' ? 2.75 : 2.52;
+  const halfZ = 2.85 + traffic.userData.halfZ;
+
+  // Player relative to the traffic car, end and start of the frame.
+  const x1 = pLaneX - traffic.userData.laneX;
+  const z1 = -traffic.userData.z;
+  const p = prev || {};
+  const x0 = (Number.isFinite(p.playerLaneX) ? p.playerLaneX : pLaneX)
+    - (Number.isFinite(p.trafficLaneX) ? p.trafficLaneX : traffic.userData.laneX);
+  const z0 = -(Number.isFinite(p.trafficZ) ? p.trafficZ : traffic.userData.z);
+
+  // Slab method: intersect the time each axis spends inside the box.
+  let tEnter = 0;
+  let tExit = 1;
+  const clip = (r0, r1, h) => {
+    const d = r1 - r0;
+    if (d === 0) return Math.abs(r0) < h;
+    let tA = (-h - r0) / d;
+    let tB = (h - r0) / d;
+    if (tA > tB) [tA, tB] = [tB, tA];
+    tEnter = Math.max(tEnter, tA);
+    tExit = Math.min(tExit, tB);
+    return tEnter < tExit;
+  };
+
+  if (!clip(x0, x1, halfX) || !clip(z0, z1, halfZ)) return false;
+  if (out) out.timeOfImpact = tEnter;
+  return true;
 }
