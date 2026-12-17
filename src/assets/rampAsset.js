@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { getRoadFrame } from '../core/roadSpline.js';
 import { CHALLENGE_LANES, MEGA_RAMP_LANES } from '../config/cars.js';
+import { closestZOnStep } from '../game/sweep.js';
 
 function createRampChevronTexture(bgColor, primaryColor, secondaryColor, labelText, glowBg = false) {
   const canvas = document.createElement('canvas');
@@ -511,9 +512,11 @@ export function createRampAsset(scene) {
     boostTex.offset.y = -(timeAcc * 3.6) % 1;
 
     for (const c of challenges) {
+      c.prevZ = c.z;
       c.z += worldAdvance;
       if (c.z > 80) {
         c.z -= TOTAL_CYCLE;
+        c.prevZ = c.z; // respawned, don't sweep across the gap
         c.triggered = false;
         c.mesh.visible = true;
         c.laneX = pickLaneForKind(c.kind);
@@ -589,6 +592,8 @@ export function createRampAsset(scene) {
     let smashHit = false;
 
     for (const c of challenges) {
+      
+      const cz = closestZOnStep(c.prevZ, c.z);
       if (Math.abs(c.z) > c.halfLen + 4.0) continue;
 
       if (c.kind === 'boost') {
