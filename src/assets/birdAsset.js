@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { getRoadFrame } from '../core/roadSpline.js';
+import { getRoadFrameInto, createRoadFrame } from '../core/roadSpline.js';
 
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('./assets/draco/');
@@ -13,6 +13,8 @@ birdLoader.setDRACOLoader(dracoLoader);
  * (`Stork.glb` and `Parrot.glb`) with morph-target wing flapping via `THREE.AnimationMixer`.
  */
 export function createBirdAsset(scene) {
+  // Per-frame scratch result for the road helper (zero-alloc hot loop).
+  const _frame = createRoadFrame();
   const flocks = [];
   const FLOCK_COUNT = 9;
   const mixers = [];
@@ -91,7 +93,7 @@ export function createBirdAsset(scene) {
       if (flock.offsetX > 160) flock.offsetX = -160;
       if (flock.offsetX < -160) flock.offsetX = 160;
 
-      const f = getRoadFrame(roadDistance, flock.group.position.z);
+      const f = getRoadFrameInto(_frame, roadDistance, flock.group.position.z);
       flock.group.position.x = f.x + flock.offsetX;
       flock.group.position.y = f.y + flock.baseY;
 

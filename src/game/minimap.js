@@ -6,7 +6,19 @@
  * canvas/context and the per-frame state it reads. main.js keeps a
  * same-named drawMinimap() wrapper that passes the live state in.
  */
-import { getRoadFrame, getHighwayBiomeAtDistance } from '../core/roadSpline.js';
+import {
+  getRoadFrameInto,
+  getHighwayBiomeAtDistanceInto,
+  createRoadFrame,
+  createBiomeResult,
+} from '../core/roadSpline.js';
+
+// Scratch results for the per-frame radar draw: the base frame is held
+// across the whole draw while sample frames/biomes are re-evaluated per
+// sample point, so base and sample need separate scratch objects.
+const _baseFrame = createRoadFrame();
+const _sampleFrame = createRoadFrame();
+const _biome = createBiomeResult();
 
 export function drawMinimap({ canvas, ctx, roadDistance, isMultiplayer, trafficCars, remoteRacers, playerLaneX, headingOffset }) {
   const w = canvas.width;
@@ -22,7 +34,7 @@ export function drawMinimap({ canvas, ctx, roadDistance, isMultiplayer, trafficC
     ctx.stroke();
   }
 
-  const baseF = getRoadFrame(roadDistance, 0);
+  const baseF = getRoadFrameInto(_baseFrame, roadDistance, 0);
   const cosY = Math.cos(-baseF.yaw);
   const sinY = Math.sin(-baseF.yaw);
   const toRadar = (dx, dz) => {
@@ -43,8 +55,8 @@ export function drawMinimap({ canvas, ctx, roadDistance, isMultiplayer, trafficC
   for (let i = 0; i <= 28; i++) {
     const zSample = -i * 42;
     const sSample = roadDistance - zSample;
-    const fs = getRoadFrame(roadDistance, zSample);
-    const bio = getHighwayBiomeAtDistance(sSample);
+    const fs = getRoadFrameInto(_sampleFrame, roadDistance, zSample);
+    const bio = getHighwayBiomeAtDistanceInto(_biome, sSample);
     if (bio.riverPresence > 0.28) {
       const [rx, ry] = toRadar(fs.x - baseF.x + bio.riverCenterOffset * 0.72, zSample);
       if (!riverOpen) {
@@ -69,7 +81,7 @@ export function drawMinimap({ canvas, ctx, roadDistance, isMultiplayer, trafficC
   ctx.beginPath();
   for (let i = 0; i <= 28; i++) {
     const zSample = -i * 42;
-    const fs = getRoadFrame(roadDistance, zSample);
+    const fs = getRoadFrameInto(_sampleFrame, roadDistance, zSample);
     const [px, py] = toRadar(fs.x - baseF.x, zSample);
     if (i === 0) ctx.moveTo(px, py);
     else ctx.lineTo(px, py);
@@ -93,7 +105,7 @@ export function drawMinimap({ canvas, ctx, roadDistance, isMultiplayer, trafficC
       if (!t.visible) continue;
       const rz = t.userData.z;
       if (rz > 40 || rz < -1150) continue;
-      const ft = getRoadFrame(roadDistance, rz);
+      const ft = getRoadFrameInto(_sampleFrame, roadDistance, rz);
       const [tx, ty] = toRadar(ft.x - baseF.x + t.userData.laneX, rz);
       ctx.fillStyle = t.userData.type === 'truck' ? '#f59e0b' : 'rgba(226, 232, 240, 0.72)';
       ctx.fillRect(tx - 1.6, ty - 2.4, 3.2, 4.8);
@@ -103,7 +115,7 @@ export function drawMinimap({ canvas, ctx, roadDistance, isMultiplayer, trafficC
     for (const r of remoteRacers.values()) {
       const relZ = roadDistance - r.state.roadDistance;
       if (relZ <= 90 && relZ >= -1180) {
-        const fr = getRoadFrame(roadDistance, relZ);
+        const fr = getRoadFrameInto(_sampleFrame, roadDistance, relZ);
         const [rx, ry] = toRadar(fr.x - baseF.x + r.state.laneX, relZ);
         ctx.beginPath();
         ctx.arc(Math.max(10, Math.min(w - 10, rx)), Math.max(10, Math.min(h - 10, ry)), 4.4, 0, Math.PI * 2);

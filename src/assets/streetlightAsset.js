@@ -1,10 +1,12 @@
 import * as THREE from 'three';
-import { getRoadFrame } from '../core/roadSpline.js';
+import { getRoadFrameInto, createRoadFrame } from '../core/roadSpline.js';
 
 /**
  * Curve-aligned highway cobra-head LED streetlights with dynamic road light pools.
  */
 export function createStreetlightAsset(scene, concretePBR) {
+  // Per-frame scratch result for the road helper (zero-alloc hot loop).
+  const _frame = createRoadFrame();
   const poleMat = new THREE.MeshStandardMaterial({
     color: 0x334155,
     metalness: 0.78,
@@ -97,7 +99,7 @@ export function createStreetlightAsset(scene, concretePBR) {
         pole.z -= TOTAL_SPAN;
         pole.whooshed = false;
       }
-      const f = getRoadFrame(roadDistance, pole.z);
+      const f = getRoadFrameInto(_frame, roadDistance, pole.z);
       pole.x = f.x + pole.side;
       pole.y = f.y;
 

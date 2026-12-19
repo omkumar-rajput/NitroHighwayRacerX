@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { getRoadFrame, getHighwayBiomeAtDistance } from '../core/roadSpline.js';
+import {
+  getRoadFrameInto,
+  getHighwayBiomeAtDistanceInto,
+  createRoadFrame,
+  createBiomeResult,
+} from '../core/roadSpline.js';
 
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('./assets/draco/');
@@ -47,6 +52,9 @@ function createBillboardTexture(bgColor, accentColor, headline, subline) {
  * - Granite Rock Outcrops
  */
 export function createRoadsidePropsAsset(scene) {
+  // Per-frame scratch results for the road helpers (zero-alloc hot loops).
+  const _frame = createRoadFrame();
+  const _biome = createBiomeResult();
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.84, roughness: 0.28 });
   const rockMat = new THREE.MeshStandardMaterial({ color: 0x5c5852, roughness: 0.92, metalness: 0.04 });
 
@@ -304,11 +312,11 @@ export function createRoadsidePropsAsset(scene) {
 
     restArea.userData.z += worldAdvance;
     if (restArea.userData.z > 260) restArea.userData.z -= 2600;
-    const raBio = getHighwayBiomeAtDistance(roadDistance - restArea.userData.z);
+    const raBio = getHighwayBiomeAtDistanceInto(_biome, roadDistance - restArea.userData.z);
     const hideRa = raBio.viaductWeight > 0.35 || (raBio.riverPresence > 0.25 && raBio.riverCenterOffset > 0);
     restArea.visible = !hideRa && restArea.userData.z > -1600 && restArea.userData.z < 240;
     if (restArea.visible) {
-      const rf = getRoadFrame(roadDistance, restArea.userData.z);
+      const rf = getRoadFrameInto(_frame, roadDistance, restArea.userData.z);
       restArea.position.set(rf.x + restArea.userData.offsetX, rf.y - 0.12, restArea.userData.z);
       restArea.rotation.y = rf.yaw;
     }
@@ -316,7 +324,7 @@ export function createRoadsidePropsAsset(scene) {
     for (const w of wildlifeSigns) {
       w.userData.z += worldAdvance;
       if (w.userData.z > 240) w.userData.z -= 2460;
-      const wf = getRoadFrame(roadDistance, w.userData.z);
+      const wf = getRoadFrameInto(_frame, roadDistance, w.userData.z);
       w.position.set(wf.x + w.userData.offsetX, wf.y - 0.08, w.userData.z);
       w.rotation.y = wf.yaw;
     }
@@ -324,7 +332,7 @@ export function createRoadsidePropsAsset(scene) {
     for (const b of billboards) {
       b.userData.z += worldAdvance;
       if (b.userData.z > 260) b.userData.z -= TOTAL_BILLBOARD_SPAN;
-      const f = getRoadFrame(roadDistance, b.userData.z);
+      const f = getRoadFrameInto(_frame, roadDistance, b.userData.z);
       b.position.set(f.x + b.userData.offsetX, f.y - 0.1, b.userData.z);
       b.rotation.y = f.yaw + b.userData.baseYaw;
     }
@@ -332,7 +340,7 @@ export function createRoadsidePropsAsset(scene) {
     for (const r of radarSigns) {
       r.userData.z += worldAdvance;
       if (r.userData.z > 260) r.userData.z -= RADAR_SPACING * 2;
-      const f = getRoadFrame(roadDistance, r.userData.z);
+      const f = getRoadFrameInto(_frame, roadDistance, r.userData.z);
       r.position.set(f.x + r.userData.offsetX, f.y - 0.05, r.userData.z);
       r.rotation.y = f.yaw - 0.18;
     }
@@ -342,13 +350,13 @@ export function createRoadsidePropsAsset(scene) {
       rock.z += worldAdvance;
       if (rock.z > 260) rock.z -= ROCK_SPAN;
       const s = roadDistance - rock.z;
-      const bio = getHighwayBiomeAtDistance(s);
+      const bio = getHighwayBiomeAtDistanceInto(_biome, s);
       if (bio.viaductWeight > 0.35) continue;
       if (bio.riverPresence > 0.3 && Math.sign(bio.riverCenterOffset) === rock.side) {
         if (Math.abs(rock.offsetX - bio.riverCenterOffset) < bio.riverHalfWidth + 2) continue;
       }
       if (roadsideRockInst) {
-        const f = getRoadFrame(roadDistance, rock.z);
+        const f = getRoadFrameInto(_frame, roadDistance, rock.z);
         dummy.position.set(f.x + rock.offsetX, f.y - 0.18, rock.z);
         dummy.rotation.set(0, rock.rotY, 0);
         dummy.scale.set(rock.sx, rock.sy, rock.sz);

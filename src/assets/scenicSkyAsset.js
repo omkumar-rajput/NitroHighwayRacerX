@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getRoadFrame } from '../core/roadSpline.js';
+import { getRoadFrameInto, createRoadFrame } from '../core/roadSpline.js';
 
 /**
  * Forza-style scenic valley assets:
@@ -7,6 +7,8 @@ import { getRoadFrame } from '../core/roadSpline.js';
  * 2. Giant Modern Wind Turbines with spinning 3-blade rotors
  */
 export function createScenicSkyAsset(scene) {
+  // Per-frame scratch result for the road helper (zero-alloc hot loop).
+  const _frame = createRoadFrame();
   // ======================
   // HOT AIR BALLOONS
   // ======================
@@ -154,7 +156,7 @@ export function createScenicSkyAsset(scene) {
 
     for (const b of balloons) {
       b.group.position.z += worldAdvance * 0.55 + speed * 0.4 * step;
-      const f = getRoadFrame(roadDistance, b.group.position.z);
+      const f = getRoadFrameInto(_frame, roadDistance, b.group.position.z);
       b.group.position.y = f.y + b.baseY + Math.sin(timeAcc * 0.7 + b.phase) * 3.2;
       b.group.rotation.z = Math.sin(timeAcc * 0.5 + b.phase) * 0.04;
       b.group.rotation.y += 0.002 * step;
@@ -176,7 +178,7 @@ export function createScenicSkyAsset(scene) {
       if (t.z > 120) {
         t.z -= TOTAL_TURBINE_SPAN;
       }
-      const f = getRoadFrame(roadDistance, t.z);
+      const f = getRoadFrameInto(_frame, roadDistance, t.z);
       t.group.position.set(f.x + t.offsetX, f.y, t.z);
     }
   }

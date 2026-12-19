@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { getRoadFrame, getHighwayBiomeAtDistance } from '../core/roadSpline.js';
+import {
+  getRoadFrameInto,
+  getHighwayBiomeAtDistanceInto,
+  createRoadFrame,
+  createBiomeResult,
+} from '../core/roadSpline.js';
 
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('./assets/draco/');
@@ -13,6 +18,9 @@ envLoader.setDRACOLoader(dracoLoader);
  * Uses PBR metalness & dynamic environment reflections for crisp metallic highlights.
  */
 export function createGuardrailAsset(scene) {
+  // Per-frame scratch results for the road helpers (zero-alloc hot loops).
+  const _frame = createRoadFrame();
+  const _biome = createBiomeResult();
   const railMat = new THREE.MeshStandardMaterial({
     color: 0xc2cad4,
     metalness: 0.86,
@@ -80,7 +88,7 @@ export function createGuardrailAsset(scene) {
     const sideInward = ribbon.xOffset > 0 ? -1 : 1;
     for (let i = 0; i < SLICE_COUNT; i++) {
       const z = START_Z - i * SLICE_STEP;
-      const f = getRoadFrame(roadDistance, z);
+      const f = getRoadFrameInto(_frame, roadDistance, z);
       const pIdx = i * 6;
       pos[pIdx] = f.x + ribbon.xOffset;
       pos[pIdx + 1] = f.y + 0.42;
@@ -158,7 +166,7 @@ export function createGuardrailAsset(scene) {
       const z = roadDistance - s;
       if (z < -2600 || z > 260) continue;
 
-      const f = getRoadFrame(roadDistance, z);
+      const f = getRoadFrameInto(_frame, roadDistance, z);
       for (const side of [-1, 1]) {
         if (idx >= POST_PAIRS * 2) break;
         dummy.position.set(f.x + side * POST_X, f.y + 0.56, z);
@@ -187,9 +195,9 @@ export function createGuardrailAsset(scene) {
         const s = baseB + i * bSpacing;
         const z = roadDistance - s;
         if (z < -1200 || z > 180) continue;
-        const bio = getHighwayBiomeAtDistance(s);
+        const bio = getHighwayBiomeAtDistanceInto(_biome, s);
         if (bio.viaductWeight < 0.35 && bio.canyonWeight < 0.45) continue;
-        const f = getRoadFrame(roadDistance, z);
+        const f = getRoadFrameInto(_frame, roadDistance, z);
         for (const side of [-1, 1]) {
           dummy.position.set(f.x + side * 19.15, f.y + 0.02, z);
           dummy.rotation.set(0, f.yaw, 0);
