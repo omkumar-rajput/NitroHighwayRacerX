@@ -6,6 +6,15 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { SMAAPass } from 'three/addons/postprocessing/SMAAPass.js';
 import { GRAPHICS_PRESETS, detectRecommendedQuality } from '../config/graphics.js';
+import {
+  createQualityGovernor,
+  buildGovernorLadder,
+  GOVERNOR_MODES,
+} from './qualityGovernor.js';
+
+// Preset tiers ordered best → worst: the governor's shedding direction.
+const GOVERNOR_TIER_ORDER = ['EXTREME', 'ULTRA', 'HIGH', 'MEDIUM', 'LOW'];
+const QUALITY_MODE_KEY = 'nitrox_quality_mode';
 
 /**
  * Custom AAA Post-Processing Shader:
@@ -93,7 +102,7 @@ const CinematicShader = {
   `,
 };
 
-export function createRenderPipeline(scene, camera) {
+export function createRenderPipeline(scene, camera, options = {}) {
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     powerPreference: 'high-performance',
@@ -143,7 +152,28 @@ export function createRenderPipeline(scene, camera) {
   let adaptiveScale = 1.0;
   let lastPr = -1;
   let avgFrameMs = 16.6;
-  let adaptCooldown = 0;
+
+  // Load-shedding governor (src/core/qualityGovernor.js). AUTO is the
+  // default mode; a player who picks a preset themselves switches the
+  // governor to MANUAL, where it may only shed pixel ratio inside their
+  // preset — never the preset itself.
+  let qualityMode =
+    localStorage.getItem(QUALITY_MODE_KEY) === GOVERNOR_MODES.MANUAL
+      ? GOVERNOR_MODES.MANUAL
+      : GOVERNOR_MODES.AUTO;
+  let governor = null;
+
+  function resetGovernor(startPreset, userSelected) {
+    if (userSelected) {
+      qualityMode = GOVERNOR_MODES.MANUAL;
+      localStorage.setItem(QUALITY_MODE_KEY, qualityMode);
+    }
+    governor = createQualityGovernor({
+      ladder: buildGovernorLadder(GOVERNOR_TIER_ORDER, GRAPHICS_PRESETS, startPreset.id, qualityMode),
+      targetFps: startPreset.targetFps || 60,
+      mode: qualityMode,
+    });
+  }
 
   function syncPixelRatio() {
     const targetPr = Math.min(window.devicePixelRatio || 1, activePreset.maxPixelRatio) * adaptiveScale;
@@ -163,12 +193,15 @@ export function createRenderPipeline(scene, camera) {
     }
   }
 
-  function applyQualityPreset(presetId) {
+  function applyQualityPreset(presetId, opts = {}) {
+    const { persist = true, userSelected = false, fromGovernor = false } = opts;
     const preset = GRAPHICS_PRESETS[presetId] || GRAPHICS_PRESETS.HIGH;
     activePreset = preset;
     adaptiveScale = 1.0;
     lastPr = -1;
-    localStorage.setItem('nitrox_quality', preset.id);
+    // Governor-driven tier changes are transient load-shedding, not a
+    // player choice: they must not overwrite the saved preset.
+    if (persist) localStorage.setItem('nitrox_quality', preset.id);
 
     renderTarget.samples = preset.msaaSamples ?? (preset.useSMAA ? 0 : 4);
     renderer.shadowMap.enabled = preset.shadowsEnabled;
@@ -178,6 +211,7 @@ export function createRenderPipeline(scene, camera) {
     smaaPass.enabled = Boolean(preset.useSMAA);
 
     syncPixelRatio();
+    if (!fromGovernor) resetGovernor(preset, userSelected);
     return preset;
   }
 
@@ -216,20 +250,22 @@ export function createRenderPipeline(scene, camera) {
     if (!dtSec || dtSec > 0.25) return;
     const ms = dtSec * 1000;
     avgFrameMs = avgFrameMs * 0.94 + ms * 0.06;
-    if (adaptCooldown > 0) {
-      adaptCooldown -= dtSec;
-      return;
+    if (!governor) return;
+    // The governor replaces the old ad-hoc EMA nudge: sustained overload
+    // sheds ladder rungs (pixel ratio first, preset tiers in AUTO only),
+    // proven headroom restores them — with hysteresis, never flapping.
+    const ev = governor.observe(ms, ms);
+    if (!ev) return;
+    if (ev.presetId !== activePreset.id) {
+      applyQualityPreset(ev.presetId, { persist: false, fromGovernor: true });
+      options.onGovernorPreset?.(activePreset, governor.getState());
     }
-    const targetMs = 1000 / Math.max(30, activePreset.targetFps || 60);
-    if (avgFrameMs > targetMs * 1.12 && adaptiveScale > (activePreset.minAdaptiveRatio || 0.72)) {
-      adaptiveScale = Math.max(activePreset.minAdaptiveRatio || 0.72, adaptiveScale - 0.08);
-      syncPixelRatio();
-      adaptCooldown = 1.6;
-    } else if (avgFrameMs < targetMs * 0.82 && adaptiveScale < 1.0) {
-      adaptiveScale = Math.min(1.0, adaptiveScale + 0.06);
-      syncPixelRatio();
-      adaptCooldown = 2.5;
-    }
+    adaptiveScale = ev.prScale;
+    syncPixelRatio();
+  }
+
+  function getQualityGovernorState() {
+    return governor ? governor.getState() : null;
   }
 
   let lastSceneCalls = 0;
@@ -262,6 +298,7 @@ export function createRenderPipeline(scene, camera) {
       geometries: renderer.info.memory.geometries,
       textures: renderer.info.memory.textures,
       heapMB,
+      governor: getQualityGovernorState(),
     };
   }
 
@@ -302,6 +339,7 @@ export function createRenderPipeline(scene, camera) {
     bloomPass,
     applyQualityPreset,
     getActivePreset,
+    getQualityGovernorState,
     setDynamicEffects,
     reportFrameTime,
     renderFrame,
