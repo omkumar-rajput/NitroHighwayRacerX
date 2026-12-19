@@ -6,6 +6,7 @@ import { GRAPHICS_PRESETS, detectRecommendedQuality } from './src/config/graphic
 import { SoundEngine } from './src/core/audio.js';
 import { getRoadFrame, getHighwayBiomeAtDistance, getActiveTrack } from './src/core/roadSpline.js';
 import { MultiplayerClient, computeStartDelayMs } from './src/core/multiplayer.js';
+import { createFixedStepClock, FIXED_STEP_SEC } from './src/core/fixedStep.js';
 import { sortStandings } from './src/core/standings.js';
 import { createTouchControls } from './src/game/input.js';
 import { drawMinimap as drawMinimapRadar } from './src/game/minimap.js';
@@ -77,7 +78,18 @@ const {
   getRendererStats,
   toggleBloom,
   resize,
-} = createRenderPipeline(scene, camera);
+} = createRenderPipeline(scene, camera, {
+  // Governor-driven tier change (AUTO mode load-shedding only): keep the
+  // lighting/far-plane in sync and mark the badge as auto-adjusted. This
+  // never fires for a manual preset choice, and the governor never
+  // touches a manual player's preset at all.
+  onGovernorPreset: (preset) => {
+    lighting.updateQuality(preset);
+    camera.far = (preset.drawDistance || 2400) + 1200;
+    camera.updateProjectionMatrix();
+    qualityBadgeUI.innerText = `⚙ ${preset.label} · AUTO`;
+  },
+});
 
 const lighting = createLightingSystem(scene, renderer);
 const sound = new SoundEngine(camera);
@@ -515,8 +527,8 @@ function cycleEnvironmentMode() {
 }
 
 const QUALITY_ORDER = ['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'EXTREME'];
-function setQualityPreset(levelKey) {
-  const preset = applyQualityPreset(levelKey);
+function setQualityPreset(levelKey, userSelected = false) {
+  const preset = applyQualityPreset(levelKey, { userSelected });
   lighting.updateQuality(preset);
   camera.far = (preset.drawDistance || 2400) + 1200;
   camera.updateProjectionMatrix();
@@ -604,6 +616,8 @@ let score = 0;
 let nitroFuel = 100;
 let grassTimer = 0;
 let lastTime = performance.now();
+// Fixed-step simulation clock for the racing update (60 Hz accumulator).
+const simClock = createFixedStepClock();
 let fpsSmooth = 60;
 let currentSteerAngle = 0;
 let showcaseAngle = 0.68;
@@ -811,14 +825,14 @@ qualityBtns.forEach((btn) => {
   btn.addEventListener('click', () => {
     handleFirstInteraction();
     sound.playUIClick();
-    setQualityPreset(btn.dataset.quality);
+    setQualityPreset(btn.dataset.quality, true);
   });
 });
 
 function cycleQualityPreset() {
   const curIdx = QUALITY_ORDER.indexOf(getActivePreset().label);
   const nextKey = QUALITY_ORDER[(curIdx + 1) % QUALITY_ORDER.length];
-  const p = setQualityPreset(nextKey);
+  const p = setQualityPreset(nextKey, true);
   showStuntBanner(`⚙ GRAPHICS: ${p.label}`, 1.2);
 }
 
@@ -1637,6 +1651,7 @@ function startRaceNow({ multiplayer, seed, sprintKm, settings = null, withCountd
   camera.position.set(f0.x + playerLaneX, f0.y + 3.9, 10.8);
   camera.lookAt(f0.x + playerLaneX, f0.y + 1.2, -56);
 
+  simClock.reset();
   if (withCountdown) {
     gamePhase = 'countdown';
     countdownEndMs = performance.now() + 3200;
@@ -2101,7 +2116,7 @@ function animate() {
     const triK = Math.round(st.triangles / 1000);
     const heapTxt = st.heapMB !== null ? ` · Heap ${st.heapMB}MB` : '';
     fpsUI.innerText = `FPS : ${fpsInt} · ${st.frameMs}ms | DC ${st.calls} · Tri ${triK}k · Tex ${st.textures}${heapTxt}`;
-    window.__NITRO_STATS__ = { fps: fpsInt, ...st };
+    window.__NITRO_STATS__ = { fps: fpsInt, ...st, sim: simClock.getState() };
   }
 
   const envMode = ENVIRONMENT_MODES[envModeIdx];
@@ -2314,8 +2329,42 @@ function animate() {
   }
 
   // ======================
-  // 3. RACING CONTROLS & PHYSICS
+  // 3. RACING — FIXED-STEP SIMULATION (60 Hz, see src/core/fixedStep.js)
   // ======================
+  // The racing update runs on a fixed-step accumulator: the same
+  // simulated second is integrated in the same number of 1/60 s steps
+  // regardless of display rate, so physics/scoring no longer depend on
+  // the player's monitor. Steps are clamped (max 5/frame); excess time
+  // is dropped, never spiral-of-death chased. Rendering happens once
+  // per rAF after stepping — no interpolation (documented in
+  // fixedStep.js: at a 60 Hz step rate it buys nothing).
+  // Lobby, countdown, pause and game-over stay on the variable-rate
+  // path above: lobby/countdown are cosmetic or wall-clock driven, and
+  // multiplayer timing (startAt countdown, state packets) is untouched
+  // — MP races step locally at 60 Hz and still send state per step via
+  // the existing throttled sendRaceState, protocol unchanged.
+  const steps = simClock.advance(dt);
+  for (let i = 0; i < steps; i++) {
+    stepSimulation(i === steps - 1);
+    if (gamePhase !== 'racing') break;
+  }
+  renderFrame();
+}
+
+// One fixed 1/60 s simulation step of the racing update. Extracted
+// verbatim from the old variable-dt animate() body: every `dt` below is
+// the fixed step and `step` is exactly 1 (dt * 60), which is the rate
+// the game's tuning constants were built for. `isLastStep` marks the
+// final step of a rendered frame for once-per-frame presentation work.
+function stepSimulation(isLastStep) {
+  const dt = FIXED_STEP_SEC;
+  const step = dt * 60;
+  const now = performance.now();
+  const elapsedSec = now * 0.001;
+  const envMode = ENVIRONMENT_MODES[envModeIdx];
+  const carMaxSpeed = selectedCar.topSpeedKMH / BASE_SPEED_KMH_UNIT;
+  const carBoostMaxSpeed = selectedCar.boostMaxKMH / BASE_SPEED_KMH_UNIT;
+
   if (isMultiplayer && mpBlinkTimer > 0) {
     mpBlinkTimer = Math.max(0, mpBlinkTimer - dt);
     const camMode = CAMERA_VIEWS[camViewIdx].mode;
@@ -3339,7 +3388,7 @@ function animate() {
     nitroArcEl.style.strokeDashoffset = (152 * (1 - nitroFuel / 100)).toFixed(1);
   }
 
-  drawMinimap();
+  if (isLastStep) drawMinimap();
   lighting.updateShadowTarget(carGroup.position.x);
   setDynamicEffects({
     speedRatio: Math.min(1, speed / carBoostMaxSpeed),
@@ -3348,7 +3397,6 @@ function animate() {
     ...(envMode.grade || {}),
   });
 
-  renderFrame();
 }
 
 window.addEventListener('resize', resize);
