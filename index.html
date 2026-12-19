@@ -193,12 +193,55 @@
         <span>ENDLESS EXPRESSWAY · 6 DYNAMIC BIOMES</span>
       </div>
 
-      <div class="mode-tabs">
-        <button id="tabSolo" class="mode-tab active" type="button">🏎 SOLO</button>
-        <button id="tabMulti" class="mode-tab" type="button">🌐 MULTIPLAYER</button>
+      <nav id="mainNav" class="main-nav" aria-label="Main menu">
+        <button class="nav-btn active" data-screen="hub" type="button">▶ Play</button>
+        <button class="nav-btn" data-screen="garage" type="button">🔧 Garage</button>
+        <button class="nav-btn" data-screen="trophies" type="button">🏆 Trophies</button>
+        <button class="nav-btn" data-screen="leaderboard" type="button">📊 Leaderboard</button>
+        <button class="nav-btn" data-screen="settings" type="button">⚙ Settings</button>
+      </nav>
+    </div>
+
+    <!-- HOME HUB SCREEN (STEP 5A) -->
+    <div id="screenHub" class="menu-screen">
+      <div id="profileStrip" class="profile-strip">
+        <span class="profile-item">👤 <strong id="profileName">Racer</strong></span>
+        <span class="profile-item" id="profileBest" style="display: none;">🏁 Best Score: <strong id="profileBestVal">0</strong></span>
+        <span class="profile-item">🏆 Trophies: none yet — arriving in Step 5b</span>
+        <span class="profile-item">🚗 <span id="profileCarName">—</span></span>
+      </div>
+
+      <div id="modeCards" class="mode-cards">
+        <button class="mode-card" data-mode="endless" type="button">
+          <span class="mode-card-title">🏎 Endless</span>
+          <span class="mode-card-desc">The full solo highway run. No finish line.</span>
+          <span class="mode-card-cta">▶ Race</span>
+        </button>
+        <button class="mode-card coming-soon" data-mode="sprint" type="button" aria-disabled="true">
+          <span class="mode-card-title">⚡ Sprint</span>
+          <span class="mode-card-desc">Short fixed-distance blast.</span>
+          <span class="mode-card-badge">Coming in Step 5c</span>
+        </button>
+        <button class="mode-card coming-soon" data-mode="challenge" type="button" aria-disabled="true">
+          <span class="mode-card-title">🎯 Challenge</span>
+          <span class="mode-card-desc">Set-piece driving challenges.</span>
+          <span class="mode-card-badge">Coming in Step 5c</span>
+        </button>
+        <button class="mode-card coming-soon" data-mode="quick-race" type="button" aria-disabled="true">
+          <span class="mode-card-title">🌐 Quick Race</span>
+          <span class="mode-card-desc">Matchmaking — get paired with a rival automatically.</span>
+          <span class="mode-card-badge">Coming in Step 5d</span>
+        </button>
+        <button class="mode-card" data-mode="race-a-friend" type="button">
+          <span class="mode-card-title">🤝 Race a Friend</span>
+          <span class="mode-card-desc">Host or join with a room code.</span>
+          <span class="mode-card-cta">Open Multiplayer →</span>
+        </button>
       </div>
     </div>
 
+    <!-- GARAGE SCREEN (STEP 5A): CAR LIST + DRIVER (LEFT) / SPECS + RACE PANELS (RIGHT) -->
+    <div id="screenGarage" class="menu-screen" style="display: none;">
     <div id="leftDock" class="side-dock">
       <div class="section-label">SELECT MACHINE (1–5)</div>
       <div id="carList" class="car-vertical-list"></div>
@@ -209,17 +252,14 @@
         <button class="gender-btn" data-char="elena" type="button">👩 Elena</button>
       </div>
 
-      <div class="section-label" style="margin-top: 10px;">GRAPHICS QUALITY PRESET</div>
-      <div class="quality-toggle">
-        <button class="quality-btn" data-quality="LOW" type="button">LOW</button>
-        <button class="quality-btn" data-quality="MEDIUM" type="button">MED</button>
-        <button class="quality-btn active" data-quality="HIGH" type="button">HIGH</button>
-        <button class="quality-btn" data-quality="ULTRA" type="button">ULTRA</button>
-        <button class="quality-btn" data-quality="EXTREME" type="button">EXT</button>
-      </div>
     </div>
 
     <div id="rightDock" class="side-dock">
+      <div class="mode-tabs" style="margin-bottom: 10px;">
+        <button id="tabSolo" class="mode-tab active" type="button">🏎 SOLO</button>
+        <button id="tabMulti" class="mode-tab" type="button">🌐 MULTIPLAYER</button>
+      </div>
+
       <div id="selectedCarCard" class="specs-card">
         <div class="specs-title-row">
           <div>
@@ -365,6 +405,41 @@
 
         <div id="mpStatus" class="mp-status">No bots in multiplayer · Unlimited players</div>
         <button id="startMultiBtn" class="primary-btn" type="button" disabled>🏁 WAITING FOR FRIENDS...</button>
+      </div>
+    </div>
+    </div><!-- /screenGarage -->
+
+    <!-- TROPHIES SCREEN (STEP 5A SHELL — ACHIEVEMENT SYSTEM IS STEP 5B) -->
+    <div id="screenTrophies" class="menu-screen" style="display: none;">
+      <div class="shell-panel">
+        <h2>🏆 Trophy Case</h2>
+        <p class="shell-empty">No trophies yet — earn them in races.</p>
+        <p class="shell-note">The achievements &amp; trophies system arrives in Step 5b. This case is empty because nothing has been earned yet — no fake trophies.</p>
+      </div>
+    </div>
+
+    <!-- LEADERBOARD SCREEN (STEP 5A SHELL — BACKEND IS A SEPARATE STEP) -->
+    <div id="screenLeaderboard" class="menu-screen" style="display: none;">
+      <div class="shell-panel">
+        <h2>📊 Global Leaderboard</h2>
+        <p class="shell-empty">Leaderboard coming soon.</p>
+        <p class="shell-note">The global leaderboard needs its backend service (a separate step) before any real scores can appear here — so this board is honestly empty for now. Your local best score still shows in the HUD after a race.</p>
+      </div>
+    </div>
+
+    <!-- SETTINGS SCREEN (STEP 5A): GRAPHICS PRESET MOVED HERE FROM THE OLD LOBBY -->
+    <div id="screenSettings" class="menu-screen" style="display: none;">
+      <div class="shell-panel">
+        <h2>⚙ Settings</h2>
+        <div class="section-label" style="margin-top: 10px;">GRAPHICS QUALITY PRESET</div>
+        <div class="quality-toggle">
+          <button class="quality-btn" data-quality="LOW" type="button">LOW</button>
+          <button class="quality-btn" data-quality="MEDIUM" type="button">MED</button>
+          <button class="quality-btn active" data-quality="HIGH" type="button">HIGH</button>
+          <button class="quality-btn" data-quality="ULTRA" type="button">ULTRA</button>
+          <button class="quality-btn" data-quality="EXTREME" type="button">EXT</button>
+        </div>
+        <p class="shell-note">Same presets as before — they just live here now instead of on the home screen. You can also press <b>G</b> in a race to cycle quality.</p>
       </div>
     </div>
   </div>

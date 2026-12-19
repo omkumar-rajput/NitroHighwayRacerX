@@ -209,6 +209,7 @@ export function createLightingSystem(scene, renderer) {
   const hdrCache = new Map();
   let activeMode = ENVIRONMENT_MODES[0];
   let requestSerial = 0;
+  let hdrLoaded = false;
 
   const hemiLight = new THREE.HemisphereLight(0x8db8ee, 0x3b4232, 0.56);
   scene.add(hemiLight);
@@ -259,7 +260,29 @@ export function createLightingSystem(scene, renderer) {
   studioRimRing.rotation.x = -Math.PI / 2;
   studioRimRing.position.set(-0.5, 0.01, 0);
 
-  studioGroup.add(studioKey, studioKey.target, studioRim, studioRim.target, studioPad, studioRimRing);
+  // Step 5a — dark garage enclosure for the menu scene (studioGroup is only
+  // visible in the lobby showcase): a dark reflective floor that covers the
+  // highway under the turntable and a dark backdrop wall that hides the
+  // daytime world behind it. Race world is untouched — this group is hidden
+  // the moment a race starts.
+  const garageFloor = new THREE.Mesh(
+    new THREE.CircleGeometry(34, 48),
+    new THREE.MeshStandardMaterial({
+      color: 0x0a0e15,
+      metalness: 0.35,
+      roughness: 0.5,
+      envMapIntensity: 0.35,
+    })
+  );
+  garageFloor.rotation.x = -Math.PI / 2;
+  garageFloor.position.set(-0.5, 0.085, 0);
+  garageFloor.receiveShadow = true;
+  const garageWall = new THREE.Mesh(
+    new THREE.CylinderGeometry(34, 34, 44, 48, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0x05070c, side: THREE.BackSide })
+  );
+  garageWall.position.set(-0.5, 18, 0);
+  studioGroup.add(studioKey, studioKey.target, studioRim, studioRim.target, studioPad, studioRimRing, garageFloor, garageWall);
   scene.add(studioGroup);
 
   const sunVec = new THREE.Vector3();
@@ -296,6 +319,7 @@ export function createLightingSystem(scene, renderer) {
     loadHdrEntry(mode.hdrUrl)
       .then((entry) => {
         if (token !== requestSerial) return;
+        hdrLoaded = true;
         fallbackSky.visible = false;
         scene.background = entry.bgTex;
         scene.environment = entry.envTex;
@@ -383,6 +407,10 @@ export function createLightingSystem(scene, renderer) {
 
   function setShowcaseMode(enabled, centerX = 0, groundY = 0) {
     studioGroup.visible = Boolean(enabled);
+    // Step 5a: the dark garage replaces the sky in the menu — hide the
+    // fallback sky dome while showcasing; restore it for races only if no
+    // HDR sky has loaded yet (the HDR texture replaces it otherwise).
+    fallbackSky.visible = enabled ? false : !hdrLoaded;
     if (enabled) {
       studioGroup.position.set(centerX, groundY, 0);
     }
