@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { getRoadFrame, getHighwayBiomeAtDistance } from '../core/roadSpline.js';
+import {
+  getRoadFrameInto,
+  getHighwayBiomeAtDistanceInto,
+  createRoadFrame,
+  createBiomeResult,
+} from '../core/roadSpline.js';
 import { ridgedTerrainHeight } from './terrainAsset.js';
 
 const dracoLoader = new DRACOLoader();
@@ -109,6 +114,9 @@ function buildCraggyBoulderGeometry() {
  * - Frothy Cliff Waterfalls, Distant Skyline & Active Mountain Landslides
  */
 export function createMountainDecorAsset(scene, glowTexture) {
+  // Per-frame scratch results for the road helpers (zero-alloc hot loops).
+  const _frame = createRoadFrame();
+  const _biome = createBiomeResult();
   const dummy = new THREE.Object3D();
 
   // 1. Pitched-Roof Mountain Chalets & Glowing Windows
@@ -514,14 +522,14 @@ export function createMountainDecorAsset(scene, glowTexture) {
       if (v.z > 280) v.z -= VILLAGE_SPAN;
 
       const s = roadDistance - v.z;
-      const bio = getHighwayBiomeAtDistance(s);
+      const bio = getHighwayBiomeAtDistanceInto(_biome, s);
       const lx = v.sideSign * (19.4 + v.distFromRoad);
       if (bio.canyonWeight > 0.45) continue;
       if (bio.riverPresence > 0.25 && Math.sign(bio.riverCenterOffset) === v.sideSign) {
         if (Math.abs(lx - bio.riverCenterOffset) < bio.riverHalfWidth + 6.5) continue;
       }
 
-      const f = getRoadFrame(roadDistance, v.z);
+      const f = getRoadFrameInto(_frame, roadDistance, v.z);
       const terrainH = ridgedTerrainHeight(v.distFromRoad, s, v.sideSign);
       if (terrainH < -4.0) continue;
 
@@ -555,7 +563,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
       if (t.userData.z > 280) t.userData.z -= TOWER_SPAN;
       const z = t.userData.z;
       const s = roadDistance - z;
-      const f = getRoadFrame(roadDistance, z);
+      const f = getRoadFrameInto(_frame, roadDistance, z);
       const terrainH = ridgedTerrainHeight(t.userData.distFromRoad, s, t.userData.sideSign);
       t.position.set(f.x + t.userData.sideSign * (19.4 + t.userData.distFromRoad), f.y + terrainH - 1.5, z);
       t.userData.strobe.visible = beaconBlink || nightBoost > 0.5;
@@ -567,7 +575,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
       p.z += worldAdvance;
       if (p.z > 260) p.z -= PYLON_SPAN;
       const s = roadDistance - p.z;
-      const f = getRoadFrame(roadDistance, p.z);
+      const f = getRoadFrameInto(_frame, roadDistance, p.z);
       const th = ridgedTerrainHeight(p.distFromRoad, s, p.sideSign);
       p.wx = f.x + p.sideSign * (19.4 + p.distFromRoad);
       p.wy = f.y + th - 1.2;
@@ -628,14 +636,14 @@ export function createMountainDecorAsset(scene, glowTexture) {
       r.z += worldAdvance;
       if (r.z > 240) r.z -= ROCK_SPAN;
       const s = roadDistance - r.z;
-      const bio = getHighwayBiomeAtDistance(s);
+      const bio = getHighwayBiomeAtDistanceInto(_biome, s);
       const lx = r.sideSign * (19.5 + r.distFromRoad);
       if (bio.riverPresence > 0.25 && Math.sign(bio.riverCenterOffset) === r.sideSign) {
         if (Math.abs(lx - bio.riverCenterOffset) < bio.riverHalfWidth + 4) continue;
       }
       if (bio.viaductWeight > 0.45 && r.distFromRoad < 32) continue;
 
-      const f = getRoadFrame(roadDistance, r.z);
+      const f = getRoadFrameInto(_frame, roadDistance, r.z);
       const th = ridgedTerrainHeight(r.distFromRoad, s, r.sideSign);
       dummy.position.set(f.x + lx, f.y + th - r.sy * 0.45, r.z);
       dummy.rotation.set(r.rx, r.ry, r.sideSign * -0.18);
@@ -653,10 +661,10 @@ export function createMountainDecorAsset(scene, glowTexture) {
       sk.z += worldAdvance * 0.72;
       if (sk.z > 280) sk.z -= SKYLINE_SPAN;
       const s = roadDistance - sk.z;
-      const bio = getHighwayBiomeAtDistance(s);
+      const bio = getHighwayBiomeAtDistanceInto(_biome, s);
       if (bio.valleyWeight + bio.viaductWeight < 0.22) continue;
 
-      const f = getRoadFrame(roadDistance, sk.z);
+      const f = getRoadFrameInto(_frame, roadDistance, sk.z);
       const th = ridgedTerrainHeight(sk.distFromRoad, s, sk.sideSign) * 0.32;
       dummy.position.set(f.x + sk.sideSign * (24 + sk.distFromRoad), f.y + th + sk.height * 0.35, sk.z);
       dummy.rotation.set(0, f.yaw, 0);
@@ -675,13 +683,13 @@ export function createMountainDecorAsset(scene, glowTexture) {
       if (wf.userData.z > 280) wf.userData.z -= FALL_SPAN;
       const z = wf.userData.z;
       const s = roadDistance - z;
-      const bio = getHighwayBiomeAtDistance(s);
+      const bio = getHighwayBiomeAtDistanceInto(_biome, s);
       if (bio.valleyWeight > 0.65) {
         wf.visible = false;
         continue;
       }
       wf.visible = true;
-      const f = getRoadFrame(roadDistance, z);
+      const f = getRoadFrameInto(_frame, roadDistance, z);
       const terrainH = ridgedTerrainHeight(wf.userData.distFromRoad * 0.55, s, wf.userData.sideSign);
       wf.position.set(
         f.x + wf.userData.sideSign * (19.4 + wf.userData.distFromRoad),
@@ -711,7 +719,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
       }
 
       const s = roadDistance - b.z;
-      const f = getRoadFrame(roadDistance, b.z);
+      const f = getRoadFrameInto(_frame, roadDistance, b.z);
 
       if (b.distFromRoad > 2.2) {
         b.distFromRoad = Math.max(2.2, b.distFromRoad - b.velIn * dt);

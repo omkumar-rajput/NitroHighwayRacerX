@@ -1,5 +1,15 @@
 import * as THREE from 'three';
-import { getRoadFrame, getHighwayBiomeAtDistance } from '../core/roadSpline.js';
+import {
+  getRoadFrameInto,
+  getHighwayBiomeAtDistanceInto,
+  createRoadFrame,
+  createBiomeResult,
+} from '../core/roadSpline.js';
+
+// Dedicated biome scratch for ridgedTerrainHeight: callers (terrain ribbons,
+// trees, mountain decor) hold their own biome/frame results across calls to
+// this helper, so it must never write into a caller-visible scratch.
+const _heightBiome = createBiomeResult();
 
 /**
  * Multi-octave ridged geological elevation function with continuous 6-biome modulation
@@ -9,7 +19,7 @@ import { getRoadFrame, getHighwayBiomeAtDistance } from '../core/roadSpline.js';
 export function ridgedTerrainHeight(distFromRoad, s, sideSign = 1) {
   if (distFromRoad <= 2.2) return -0.18;
 
-  const b = getHighwayBiomeAtDistance(s);
+  const b = getHighwayBiomeAtDistanceInto(_heightBiome, s);
   const viaductDrop = b.viaductWeight;
   const valleyOpen = b.valleyWeight;
   const canyonSteep = b.canyonWeight;
@@ -88,6 +98,12 @@ export function ridgedTerrainHeight(distFromRoad, s, sideSign = 1) {
  * and multi-texture Poly Haven PBR shader splatting (Grass / Cliff Rock / Pebbles / Sand / Snow).
  */
 export function createTerrainAsset(scene, terrainPBR) {
+  // Per-frame scratch results for the road helpers (zero-alloc hot loops).
+  // Kept separate from ridgedTerrainHeight's own biome scratch: updateRibbon
+  // holds its biome across per-vertex ridgedTerrainHeight calls.
+  const _frame = createRoadFrame();
+  const _biome = createBiomeResult();
+
   const terrainMat = new THREE.MeshStandardMaterial({
     map: terrainPBR.map,
     normalMap: terrainPBR.normalMap,
@@ -268,9 +284,9 @@ export function createTerrainAsset(scene, terrainPBR) {
 
     for (let i = 0; i < SLICE_COUNT; i++) {
       const z = START_Z - i * SLICE_STEP;
-      const f = getRoadFrame(roadDistance, z);
+      const f = getRoadFrameInto(_frame, roadDistance, z);
       const s = roadDistance - z;
-      const b = getHighwayBiomeAtDistance(s);
+      const b = getHighwayBiomeAtDistanceInto(_biome, s);
       const riverOnThisSide = b.riverPresence > 0.05 && Math.sign(b.riverCenterOffset) === sideSign;
 
       let prevH = -0.18;

@@ -1,11 +1,13 @@
 import * as THREE from 'three';
-import { getRoadFrame } from '../core/roadSpline.js';
+import { getRoadFrameInto, createRoadFrame } from '../core/roadSpline.js';
 
 /**
  * Low-flying Police / News Helicopter patrolling the highway valley
  * with spinning main & tail rotors, blinking nav beacons, and night searchlight.
  */
 export function createHelicopterAsset(scene, envMap) {
+  // Per-frame scratch result for the road helper (zero-alloc hot loop).
+  const _frame = createRoadFrame();
   const heli = new THREE.Group();
 
   const bodyMat = new THREE.MeshPhysicalMaterial({
@@ -116,7 +118,7 @@ export function createHelicopterAsset(scene, envMap) {
     strobe.visible = Math.sin(timeAcc * 9.0) > 0.2;
 
     heli.position.z += worldAdvance - 0.65 * step;
-    const f = getRoadFrame(roadDistance, heli.position.z);
+    const f = getRoadFrameInto(_frame, roadDistance, heli.position.z);
     const localX = Math.sin(timeAcc * 0.45) * 26;
 
     heli.position.x = f.x + localX;

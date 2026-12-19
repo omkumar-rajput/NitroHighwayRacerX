@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { getRoadFrame } from '../core/roadSpline.js';
+import { getRoadFrameInto, createRoadFrame } from '../core/roadSpline.js';
 import { CHALLENGE_LANES, MEGA_RAMP_LANES } from '../config/cars.js';
 
 function createRampChevronTexture(bgColor, primaryColor, secondaryColor, labelText, glowBg = false) {
@@ -142,6 +142,8 @@ function mulberry32(seed) {
  * - Animated Rotating & Floating N2O Nitro Cylinders (refills nitro!)
  */
 export function createRampAsset(scene) {
+  // Per-frame scratch result for the road helper (zero-alloc hot loop).
+  const _frame = createRoadFrame();
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8, roughness: 0.35 });
   const coneMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.42 });
   const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 });
@@ -519,7 +521,7 @@ export function createRampAsset(scene) {
         c.laneX = pickLaneForKind(c.kind);
       }
 
-      const f = getRoadFrame(roadDistance, c.z);
+      const f = getRoadFrameInto(_frame, roadDistance, c.z);
       c.mesh.position.set(f.x + c.laneX, f.y, c.z);
       c.mesh.rotation.set(f.pitch, f.yaw, 0);
 

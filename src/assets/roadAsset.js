@@ -1,5 +1,10 @@
 import * as THREE from 'three';
-import { getRoadFrame, getHighwayBiomeAtDistance } from '../core/roadSpline.js';
+import {
+  getRoadFrameInto,
+  getHighwayBiomeAtDistanceInto,
+  createRoadFrame,
+  createBiomeResult,
+} from '../core/roadSpline.js';
 
 /**
  * Generates a crisp Start/Finish Checkered banner canvas texture
@@ -108,6 +113,9 @@ function createTunnelPortalGeometry() {
  * - Checkered Start/Finish Gantry for closed-circuit laps
  */
 export function createRoadAsset(scene, asphaltPBR, concretePBR) {
+  // Per-frame scratch results for the road helpers (zero-alloc hot loops).
+  const _frame = createRoadFrame();
+  const _biome = createBiomeResult();
   const puddleUniform = { value: 0.08 };
   const snowRoadUniform = { value: 0.0 };
   const roadMat = new THREE.MeshStandardMaterial({
@@ -249,7 +257,7 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
     const uv = ribbon.uvAttr.array;
     for (let i = 0; i < SLICE_COUNT; i++) {
       const z = START_Z - i * SLICE_STEP;
-      const f = getRoadFrame(roadDistance, z);
+      const f = getRoadFrameInto(_frame, roadDistance, z);
       const s = roadDistance - z;
       const pIdx = i * 6;
       const uIdx = i * 4;
@@ -458,7 +466,7 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
       const s = baseMarkerS + row * MARKER_SPACING;
       const z = roadDistance - s;
       if (z < -2650 || z > 260) continue;
-      const f = getRoadFrame(roadDistance, z);
+      const f = getRoadFrameInto(_frame, roadDistance, z);
 
       for (let laneIdx = 0; laneIdx < markerXOffsets.length; laneIdx++) {
         const isEdge = laneIdx >= 3;
@@ -479,7 +487,7 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
       const s = baseStudS + row * studSpacing;
       const z = roadDistance - s;
       if (z < -2500 || z > 250) continue;
-      const f = getRoadFrame(roadDistance, z);
+      const f = getRoadFrameInto(_frame, roadDistance, z);
       for (const lx of [-9.5, 0, 9.5]) {
         dummy.position.set(f.x + lx, f.y + 0.05, z);
         dummy.rotation.set(0, f.yaw, 0);
@@ -501,7 +509,7 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
         g.userData.whooshed = true;
         sound.playGantryWhoosh(speedRatio);
       }
-      const f = getRoadFrame(roadDistance, g.userData.z);
+      const f = getRoadFrameInto(_frame, roadDistance, g.userData.z);
       g.position.set(f.x, f.y, g.userData.z);
       g.rotation.y = f.yaw;
     }
@@ -511,7 +519,7 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
     if (tunnelAnchorZ > 320) tunnelAnchorZ -= TUNNEL_CYCLE;
     for (let i = 0; i < TUNNEL_RING_COUNT; i++) {
       const rz = tunnelAnchorZ - i * TUNNEL_RING_STEP;
-      const f = getRoadFrame(roadDistance, rz);
+      const f = getRoadFrameInto(_frame, roadDistance, rz);
       dummy.position.set(f.x, f.y, rz);
       dummy.rotation.set(0, f.yaw, 0);
       dummy.scale.set(1, 1, 1);
@@ -541,7 +549,7 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
         br.userData.whooshed = true;
         sound.playGantryWhoosh(Math.min(1, speedRatio * 1.1));
       }
-      const f = getRoadFrame(roadDistance, br.userData.z);
+      const f = getRoadFrameInto(_frame, roadDistance, br.userData.z);
       br.position.set(f.x, f.y, br.userData.z);
       br.rotation.y = f.yaw;
     }
@@ -555,9 +563,9 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
       const s = baseViaductS + row * viaductStep;
       const z = roadDistance - s;
       if (z < -2600 || z > 220) continue;
-      const b = getHighwayBiomeAtDistance(s);
+      const b = getHighwayBiomeAtDistanceInto(_biome, s);
       if (b.viaductWeight < 0.26) continue;
-      const f = getRoadFrame(roadDistance, z);
+      const f = getRoadFrameInto(_frame, roadDistance, z);
 
       dummy.position.set(f.x, f.y - 1.32, z);
       dummy.rotation.set(0, f.yaw, 0);
