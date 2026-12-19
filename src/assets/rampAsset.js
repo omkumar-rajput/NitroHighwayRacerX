@@ -624,6 +624,11 @@ export function createRampAsset(scene) {
     return {
       groundHeight,
       rampSlope,
+      // True geometric slope of the ramp under the car (rise / run of the
+      // wedge itself). rampSlope above is an axle-chord angle used for
+      // body pitch while climbing; at the lip it no longer equals the
+      // wedge angle, so launch physics reads this instead.
+      rampAngle: onRamp ? Math.atan2(onRamp.height, onRamp.halfLen * 2) : 0,
       onRamp,
       frontOnRamp: !!front.ramp,
       rearOnRamp: !!rear.ramp,
