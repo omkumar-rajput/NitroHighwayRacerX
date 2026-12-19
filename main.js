@@ -8,6 +8,7 @@ import { getRoadFrame, getHighwayBiomeAtDistance, getActiveTrack } from './src/c
 import { MultiplayerClient, computeStartDelayMs } from './src/core/multiplayer.js';
 import { sortStandings } from './src/core/standings.js';
 import { createTouchControls } from './src/game/input.js';
+import { resolveMenuScreen, modeCardAction } from './src/game/menuNav.js';
 import { drawMinimap as drawMinimapRadar } from './src/game/minimap.js';
 import {
   pickRandomRoadX,
@@ -57,6 +58,8 @@ import { createTrafficVehicle } from './src/assets/trafficAssets.js';
 // ======================
 const scene = new THREE.Scene();
 scene.fog = new THREE.FogExp2(0x6fa8dc, 0.00056);
+// Step 5a: dark-garage menu background (applied per-frame while in the lobby).
+const GARAGE_BG_COLOR = new THREE.Color(0x04060a);
 
 const camera = new THREE.PerspectiveCamera(
   72,
@@ -178,6 +181,67 @@ if (dialTicksEl) {
 
 // Garage & Side Docks
 const lobbyOverlayUI = document.getElementById('lobbyOverlay');
+// Step 5a — menu screens (hub / garage / trophies / leaderboard / settings)
+const menuScreenEls = {
+  hub: document.getElementById('screenHub'),
+  garage: document.getElementById('screenGarage'),
+  trophies: document.getElementById('screenTrophies'),
+  leaderboard: document.getElementById('screenLeaderboard'),
+  settings: document.getElementById('screenSettings'),
+};
+const navBtns = document.querySelectorAll('#mainNav .nav-btn');
+const modeCardBtns = document.querySelectorAll('#modeCards .mode-card');
+const profileNameUI = document.getElementById('profileName');
+const profileBestUI = document.getElementById('profileBest');
+const profileBestValUI = document.getElementById('profileBestVal');
+const profileCarNameUI = document.getElementById('profileCarName');
+let currentMenuScreen = 'hub';
+
+function showMenuScreen(target) {
+  currentMenuScreen = resolveMenuScreen(currentMenuScreen, target);
+  for (const [id, el] of Object.entries(menuScreenEls)) {
+    if (el) el.style.display = id === currentMenuScreen ? 'block' : 'none';
+  }
+  navBtns.forEach((b) => b.classList.toggle('active', b.dataset.screen === currentMenuScreen));
+  refreshProfileStrip();
+}
+
+function refreshProfileStrip() {
+  if (profileNameUI) profileNameUI.innerText = getLocalName();
+  // Best score is shown only when a real stored value exists — never invented.
+  const stored = Number(localStorage.getItem('highScore')) || 0;
+  if (profileBestUI && profileBestValUI) {
+    profileBestUI.style.display = stored > 0 ? 'inline-flex' : 'none';
+    profileBestValUI.innerText = stored;
+  }
+  if (profileCarNameUI) profileCarNameUI.innerText = selectedCar.name;
+}
+
+navBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    handleFirstInteraction();
+    sound.playUIClick();
+    showMenuScreen(btn.dataset.screen);
+  });
+});
+
+modeCardBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    handleFirstInteraction();
+    const action = modeCardAction(btn.dataset.mode);
+    if (action.type === 'start-solo') {
+      // Endless = the existing solo race, via the exact existing start flow.
+      startSoloBtn.click();
+    } else if (action.type === 'open-multiplayer') {
+      sound.playUIClick();
+      setLobbyTab('multi');
+      showMenuScreen('garage');
+    } else if (action.type === 'coming-soon') {
+      sound.playUIClick();
+      showStuntBanner(`🚧 ${btn.querySelector('.mode-card-title')?.innerText || 'Mode'} — COMING IN STEP ${action.step.toUpperCase()}`, 1.6);
+    }
+  });
+});
 const tabSoloBtn = document.getElementById('tabSolo');
 const tabMultiBtn = document.getElementById('tabMulti');
 const soloPanelUI = document.getElementById('soloPanel');
@@ -733,6 +797,7 @@ function selectCar(carId, notifyPeer = true) {
   playerCar.setPlateName(getLocalName(), '#38bdf8');
   sound.setCarProfile(selectedCar);
   carMiniLabelUI.innerText = selectedCar.name;
+  if (profileCarNameUI) profileCarNameUI.innerText = selectedCar.name;
 
   specCarNameUI.innerText = selectedCar.name;
   specCarClassUI.innerText = selectedCar.className;
@@ -1151,6 +1216,9 @@ if (urlRoom) {
 renderCarRoster();
 selectCar(selectedCar.id, false);
 selectRiderCharacter('marco');
+// Step 5a: land on the Home Hub (or the Garage's multiplayer panel when an
+// invite-room link brought the player here).
+showMenuScreen(urlRoom ? 'garage' : 'hub');
 
 // ======================
 // TOP-RIGHT NAVIGATION RADAR MINIMAP RENDERER
@@ -1450,6 +1518,9 @@ function startRace(args) {
 }
 
 function startRaceNow({ multiplayer, seed, sprintKm, settings = null, withCountdown }) {
+  // Step 5a: leaving the dark-garage menu — restore the race environment
+  // (sky/fog/lighting) that the lobby overrides every frame.
+  setEnvironmentMode(envModeIdx);
   isMultiplayer = !!multiplayer;
   sprintGoalKm = sprintKm || 0;
   trackSeed = seed;
@@ -1712,6 +1783,7 @@ function returnToGarage() {
   roofGroup.visible = true;
   seatedDriverGroup.visible = false;
   lobbyOverlayUI.style.display = 'block';
+  showMenuScreen('hub');
   syncMobileControlsVisibility();
 }
 
@@ -1758,6 +1830,7 @@ backToGarageBtn.addEventListener('click', () => {
   handleFirstInteraction();
   sound.playUIClick();
   returnToGarage();
+  showMenuScreen('garage');
 });
 
 pauseGarageBtn.addEventListener('click', () => {
@@ -2115,6 +2188,14 @@ function animate() {
     showcaseAngle += dt * 0.34;
     const f0 = getRoadFrame(0, 0);
     lighting.setShowcaseMode(true, f0.x, f0.y);
+    // Step 5a dark-garage menu scene: dark backdrop + fog while in the lobby.
+    // The lighting system's garage enclosure (floor/wall) renders the room;
+    // startRaceNow() restores the race sky/fog via setEnvironmentMode().
+    scene.background = GARAGE_BG_COLOR;
+    if (scene.fog) {
+      scene.fog.color.setHex(0x05070c);
+      scene.fog.density = 0.0038;
+    }
 
     const remoteList = Array.from(remoteRacers.values());
     const totalShowroom = 1 + remoteList.length;
