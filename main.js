@@ -10,6 +10,16 @@ import { sortStandings } from './src/core/standings.js';
 import { createTouchControls } from './src/game/input.js';
 import { drawMinimap as drawMinimapRadar } from './src/game/minimap.js';
 import {
+  launchVelocity,
+  gravityScale,
+  flightForwardRef,
+  flightPitchTarget,
+  rampLoadProgress,
+  suspensionRebound,
+  landingDustCount,
+  TAKEOFF_DUST_COUNT,
+} from './src/game/rampFeel.js';
+import {
   pickRandomRoadX,
   isSafeSpawn as isSafeSpawnInFleet,
   resetTrafficPosition as resetTrafficPositionInFleet,
@@ -455,6 +465,38 @@ function updateParticles(dt, step) {
   }
 }
 
+// Soft dust billows (ramp takeoff puffs + landing bursts) drawn from the
+// same zero-GC particle pool: tan, non-additive sprites that expand as
+// they fade via updateParticles' per-frame scale growth.
+const DUST_COLORS = [0xd6c29a, 0xc2ab84, 0xbfae94];
+function spawnDustBurst(x, y, z, count, strength) {
+  for (let k = 0; k < count; k++) {
+    spawnParticle(
+      x + (Math.random() - 0.5) * (1.6 + strength * 0.1),
+      y + Math.random() * 0.35,
+      z + (Math.random() - 0.5) * 0.8,
+      DUST_COLORS[k % DUST_COLORS.length],
+      (Math.random() - 0.5) * (0.1 + strength * 0.004),
+      0.03 + Math.random() * (0.05 + strength * 0.002),
+      0.04 + Math.random() * 0.06,
+      0.55 + Math.random() * 0.5,
+      1.3 + Math.random() * 1.4 + strength * 0.04,
+      false,
+      0.45
+    );
+  }
+}
+
+// Preallocated scratch for ramp-launch results (launches are rare, but
+// the frame loop stays allocation-free on principle).
+const launchScratch = { velY: 0, forwardRef: 0, rebound: 0 };
+function computeRampLaunch(ramp, slopeAngle, exitSpeed, exitHeight) {
+  launchScratch.velY = launchVelocity(ramp.kind, slopeAngle, exitSpeed);
+  launchScratch.forwardRef = flightForwardRef(launchScratch.velY, slopeAngle);
+  launchScratch.rebound = suspensionRebound(rampLoadProgress(exitHeight, ramp.height));
+  return launchScratch;
+}
+
 const SKID_POOL_SIZE = 180;
 const skidGeo = new THREE.PlaneGeometry(0.38, 2.8);
 skidGeo.rotateX(-Math.PI / 2);
@@ -556,6 +598,8 @@ let playerRelY = 0;
 let playerVelY = 0;
 let airTime = 0;
 let lastRamp = null;
+let lastRampAngle = 0;
+let airForwardRef = 0;
 let airPitch = 0;
 let boostPadTimer = 0;
 let localTakedowns = 0;
@@ -1520,6 +1564,8 @@ function startRaceNow({ multiplayer, seed, sprintKm, settings = null, withCountd
   playerVelY = 0;
   airTime = 0;
   lastRamp = null;
+  lastRampAngle = 0;
+  airForwardRef = 0;
   airPitch = 0;
   boostPadTimer = 0;
   localTakedowns = 0;
@@ -2450,7 +2496,7 @@ function animate() {
   }
 
   if (airborne) {
-    playerVelY -= GRAVITY * dt;
+    playerVelY -= GRAVITY * gravityScale(playerVelY) * dt;
     playerRelY += playerVelY * dt;
     airTime += dt;
 
@@ -2464,21 +2510,13 @@ function animate() {
         suspVelY = -Math.min(1.6, impact * 0.11);
         sound.playLandingThud(Math.min(1.2, impact / 15));
         const fLand = getRoadFrame(roadDistance, 0);
-        for (let k = 0; k < 10; k++) {
-          spawnParticle(
-            fLand.x + playerLaneX + (Math.random() - 0.5) * 2.2,
-            fLand.y + playerRelY + 0.2,
-            1.5,
-            0xfbbf24,
-            (Math.random() - 0.5) * 0.12,
-            0.05 + Math.random() * 0.08,
-            0.08,
-            0.25,
-            0.65,
-            true,
-            0.9
-          );
-        }
+        spawnDustBurst(
+          fLand.x + playerLaneX,
+          fLand.y + playerRelY + 0.15,
+          1.5,
+          landingDustCount(impact),
+          impact
+        );
       }
       if (airTime > 0.35) {
         const airBonus = Math.floor(airTime * 1400);
@@ -2490,29 +2528,41 @@ function animate() {
       }
       airTime = 0;
       lastRamp = null;
+      airForwardRef = 0;
     }
   } else {
     if (rampEval.onRamp) {
       playerRelY = rampEval.groundHeight;
       lastRamp = rampEval.onRamp;
+      lastRampAngle = rampEval.rampAngle;
 
       if (!rampEval.frontOnRamp && rampEval.rearOnRamp && playerRelY > 0.55) {
         const isMega = lastRamp.kind === 'mega';
-        playerVelY = (isMega ? 20.5 : 12.2) * Math.max(0.48, Math.min(1.15, speed));
+        const launch = computeRampLaunch(lastRamp, lastRampAngle, speed, playerRelY);
+        playerVelY = launch.velY;
+        airForwardRef = launch.forwardRef;
+        suspVelY += launch.rebound;
         airborne = true;
         airTime = 0.02;
         sound.playRampLaunch(isMega);
         showStuntBanner(isMega ? '🔥 MEGA RAMP LAUNCH!' : '⚡ LAUNCH JUMP!', 1.5);
+        const fLip = getRoadFrame(roadDistance, 0);
+        spawnDustBurst(fLip.x + playerLaneX, fLip.y + playerRelY, 1.5, TAKEOFF_DUST_COUNT, 6);
         lastRamp = null;
       }
     } else {
       if (lastRamp && playerRelY > 0.55) {
         const isMega = lastRamp.kind === 'mega';
-        playerVelY = (isMega ? 20.5 : 12.2) * Math.max(0.48, Math.min(1.15, speed));
+        const launch = computeRampLaunch(lastRamp, lastRampAngle, speed, playerRelY);
+        playerVelY = launch.velY;
+        airForwardRef = launch.forwardRef;
+        suspVelY += launch.rebound;
         airborne = true;
         airTime = 0.02;
         sound.playRampLaunch(isMega);
         showStuntBanner(isMega ? '🔥 MEGA RAMP LAUNCH!' : '⚡ LAUNCH JUMP!', 1.5);
+        const fLip = getRoadFrame(roadDistance, 0);
+        spawnDustBurst(fLip.x + playerLaneX, fLip.y + playerRelY, 1.5, TAKEOFF_DUST_COUNT, 6);
       } else {
         playerRelY = 0;
       }
@@ -2532,11 +2582,17 @@ function animate() {
 
   const onGrass = !airborne && Math.abs(playerLaneX) > GRASS_WARN_X;
 
-  // Suspension spring-damper + subtle high-speed surface roughness feedback
+  // Suspension spring-damper + subtle high-speed surface roughness feedback.
+  // Climbing a ramp progressively loads the spring (rest offset sinks with
+  // climb progress); the stored load is released as rebound at the lip.
   const roadRoughness = !airborne && speed > 0.1
     ? Math.sin(roadDistance * 0.42) * (onGrass ? 0.42 : 0.045) * (speed / carMaxSpeed)
     : 0;
-  suspVelY += (-suspOffsetY * 95 - suspVelY * 14 + roadRoughness * 18) * dt;
+  const suspRestOffset =
+    !airborne && rampEval.onRamp
+      ? -0.16 * rampLoadProgress(roadGroundY, rampEval.onRamp.height)
+      : 0;
+  suspVelY += (-(suspOffsetY - suspRestOffset) * 95 - suspVelY * 14 + roadRoughness * 18) * dt;
   suspOffsetY += suspVelY * dt;
 
   // Authentic Bicycle Slip-Angle, Speed-Sensitive Steering, Yaw & Weight-Transfer Dynamics
@@ -2657,7 +2713,7 @@ function animate() {
   );
 
   const targetPitch = airborne
-    ? Math.max(-0.35, Math.min(0.45, playerVelY * 0.025))
+    ? flightPitchTarget(playerVelY, airForwardRef)
     : rampEval.onRamp
       ? f0.pitch + rampEval.rampSlope
       : f0.pitch;
