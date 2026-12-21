@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { getRoadFrame, getHighwayBiomeAtDistance } from '../core/roadSpline.js';
+import {
+  getRoadFrameInto,
+  getHighwayBiomeAtDistanceInto,
+  createRoadFrame,
+  createBiomeResult,
+} from '../core/roadSpline.js';
 
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('./assets/draco/');
@@ -16,6 +21,9 @@ envLoader.setDRACOLoader(dracoLoader);
  * - Photogrammetry Poly Haven river rocks & crossing bridges with concrete abutments
  */
 export function createRiverAsset(scene, concretePBR) {
+  // Per-frame scratch results for the road helpers (zero-alloc hot loops).
+  const _frame = createRoadFrame();
+  const _biome = createBiomeResult();
   const SLICE_COUNT = 112;
   const SLICE_STEP = 34;
   const START_Z = 280;
@@ -303,8 +311,8 @@ export function createRiverAsset(scene, concretePBR) {
     for (let i = 0; i < SLICE_COUNT; i++) {
       const z = START_Z - i * SLICE_STEP;
       const s = roadDistance - z;
-      const f = getRoadFrame(roadDistance, z);
-      const b = getHighwayBiomeAtDistance(s);
+      const f = getRoadFrameInto(_frame, roadDistance, z);
+      const b = getHighwayBiomeAtDistanceInto(_biome, s);
 
       const pres = b.riverPresence;
       const halfW = b.riverHalfWidth * 1.12;
@@ -343,9 +351,9 @@ export function createRiverAsset(scene, concretePBR) {
       }
       const bz = roadDistance - br.sPos;
       if (bz > -3200 && bz < 200) {
-        const b = getHighwayBiomeAtDistance(br.sPos);
+        const b = getHighwayBiomeAtDistanceInto(_biome, br.sPos);
         if (b.riverPresence > 0.45) {
-          const f = getRoadFrame(roadDistance, bz);
+          const f = getRoadFrameInto(_frame, roadDistance, bz);
           br.group.visible = true;
           br.group.position.set(f.x + b.riverCenterOffset, f.y + WATER_DEPTH + 1.2, bz);
           br.group.rotation.y = f.yaw * 0.45;
@@ -366,10 +374,10 @@ export function createRiverAsset(scene, concretePBR) {
         const rs = baseS + row * step;
         const z = roadDistance - rs;
         if (z < -2600 || z > 220) continue;
-        const b = getHighwayBiomeAtDistance(rs);
+        const b = getHighwayBiomeAtDistanceInto(_biome, rs);
         if (b.riverPresence < 0.2) continue;
 
-        const f = getRoadFrame(roadDistance, z);
+        const f = getRoadFrameInto(_frame, roadDistance, z);
         const side = (Math.floor(rs / step) & 1) === 0 ? -1 : 1;
         const jitter = Math.sin(rs * 0.13) * 2.2;
         const rx = f.x + b.riverCenterOffset + side * (b.riverHalfWidth * 0.96 + jitter);

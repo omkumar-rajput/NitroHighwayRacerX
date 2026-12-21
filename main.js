@@ -4,7 +4,15 @@ import { createRenderPipeline } from './src/core/renderer.js';
 import { createLightingSystem, ENVIRONMENT_MODES } from './src/core/lighting.js';
 import { GRAPHICS_PRESETS, detectRecommendedQuality } from './src/config/graphics.js';
 import { SoundEngine } from './src/core/audio.js';
-import { getRoadFrame, getHighwayBiomeAtDistance, getActiveTrack } from './src/core/roadSpline.js';
+import {
+  getRoadFrame,
+  getRoadFrameInto,
+  getHighwayBiomeAtDistance,
+  getHighwayBiomeAtDistanceInto,
+  createRoadFrame,
+  createBiomeResult,
+  getActiveTrack,
+} from './src/core/roadSpline.js';
 import { MultiplayerClient, computeStartDelayMs } from './src/core/multiplayer.js';
 import { sortStandings } from './src/core/standings.js';
 import { createTouchControls } from './src/game/input.js';
@@ -363,6 +371,10 @@ function clearRemoteRacerTagsAndHide() {
 // DENSE RANDOMIZED 3D TRAFFIC FLEET (44 VEHICLES IN SOLO, ZERO IN MULTIPLAYER)
 // ======================
 const TRAFFIC_COUNT = 44;
+// Solo traffic beyond this distance (metres ahead) runs its lane-decision AI
+// (ramp-dodge query + weaving) on a staggered 1-in-4 frame cadence instead of
+// every frame — see the traffic loop. Cars closer than this are untouched.
+const FAR_AI_DIST = 450;
 const trafficCars = [];
 
 // Spawn placement + collision logic lives in src/game/traffic.js
@@ -581,6 +593,18 @@ let camViewIdx = 0;
 const _cockpitCamPos = new THREE.Vector3();
 const _cockpitCamLook = new THREE.Vector3();
 const _projVec = new THREE.Vector3();
+
+// Scratch road-helper results (zero-alloc hot paths, same discipline as the
+// scratch vectors above). _frame0 is the player frame: it is read across the
+// whole racing update (car placement, skid spawn, camera), so per-entity
+// temp evaluations (traffic, skids, remote racers, look-ahead) use _frameTmp
+// and can never clobber it. _biome is re-evaluated and read immediately.
+const _frame0 = createRoadFrame();
+const _frameTmp = createRoadFrame();
+const _biome = createBiomeResult();
+
+// Frame counter for the solo traffic far-AI cadence gate (see traffic loop).
+let _frameIdx = 0;
 
 // ======================
 // GAME & MULTIPLAYER STATE
@@ -2129,6 +2153,7 @@ document.addEventListener('visibilitychange', () => {
 function animate() {
   requestAnimationFrame(animate);
   if (isTabHidden) return;
+  _frameIdx++;
 
   const now = performance.now();
   const dt = Math.min((now - lastTime) / 1000, 0.05);
@@ -2159,7 +2184,7 @@ function animate() {
   // ======================
   if (gamePhase === 'lobby') {
     showcaseAngle += dt * 0.34;
-    const f0 = getRoadFrame(0, 0);
+    const f0 = getRoadFrameInto(_frame0, 0, 0);
     lighting.setShowcaseMode(true, f0.x, f0.y);
 
     const remoteList = Array.from(remoteRacers.values());
@@ -2264,12 +2289,12 @@ function animate() {
       showStuntBanner(`🏁 GO! ${selectedCar.name.toUpperCase()}`, 1.4);
     }
 
-    const f0 = getRoadFrame(roadDistance, 0);
+    const f0 = getRoadFrameInto(_frame0, roadDistance, 0);
     carGroup.position.set(f0.x + playerLaneX, f0.y, 0);
     carGroup.rotation.set(f0.pitch, f0.yaw, 0);
 
     for (const r of remoteRacers.values()) {
-      const fr = getRoadFrame(roadDistance, 0);
+      const fr = getRoadFrameInto(_frameTmp, roadDistance, 0);
       r.carAsset.carGroup.position.set(fr.x + r.state.laneX, fr.y, 0);
       r.carAsset.carGroup.rotation.set(fr.pitch, fr.yaw, 0);
     }
@@ -2450,7 +2475,7 @@ function animate() {
     score += 350;
     sound.playNitroPickup();
     showStuntBanner('🔋 N₂O CYLINDER! +50% NITRO', 1.4);
-    const fn = getRoadFrame(roadDistance, 0);
+    const fn = getRoadFrameInto(_frameTmp, roadDistance, 0);
     for (let k = 0; k < 14; k++) {
       spawnParticle(
         fn.x + playerLaneX + (Math.random() - 0.5) * 2.0,
@@ -2474,7 +2499,7 @@ function animate() {
     score += 300;
     sound.playCrash();
     showStuntBanner('💥 EXPLOSIVE BARREL SMASH! +300', 1.2);
-    const fb = getRoadFrame(roadDistance, 0);
+    const fb = getRoadFrameInto(_frameTmp, roadDistance, 0);
     spawnCrashExplosion(fb.x + playerLaneX, fb.y + playerRelY, -1.5);
   }
 
@@ -2484,7 +2509,7 @@ function animate() {
     score += 200;
     sound.playLandingThud(0.95);
     showStuntBanner('🚧 BARRIER SHATTERED! +200', 1.1);
-    const fs = getRoadFrame(roadDistance, 0);
+    const fs = getRoadFrameInto(_frameTmp, roadDistance, 0);
     for (let k = 0; k < 18; k++) {
       spawnParticle(fs.x + playerLaneX + (Math.random() - 0.5) * 2.5, fs.y + 0.7, -1.2, k % 2 === 0 ? 0xf97316 : 0xf8fafc, (Math.random() - 0.5) * 0.35, 0.1 + Math.random() * 0.2, 0.12, 0.45, 0.9, false, 0.9);
     }
@@ -2509,7 +2534,7 @@ function animate() {
       if (impact > 2.5) {
         suspVelY = -Math.min(1.6, impact * 0.11);
         sound.playLandingThud(Math.min(1.2, impact / 15));
-        const fLand = getRoadFrame(roadDistance, 0);
+        const fLand = getRoadFrameInto(_frameTmp, roadDistance, 0);
         spawnDustBurst(
           fLand.x + playerLaneX,
           fLand.y + playerRelY + 0.15,
@@ -2684,7 +2709,7 @@ function animate() {
     highSpeedHoldTimer = 0;
     if (speed > 0.25) {
       speed *= Math.pow(0.985, step);
-      const fw = getRoadFrame(roadDistance, 0);
+      const fw = getRoadFrameInto(_frameTmp, roadDistance, 0);
       spawnParticle(fw.x + playerLaneX + wallSign * 1.1, fw.y + 0.55, 0.2, 0xfbbf24, -wallSign * 0.14, 0.08, 0.12, 0.22, 0.9, true, 0.95);
     }
   }
@@ -2704,7 +2729,7 @@ function animate() {
 
   const worldAdvance = speed * WORLD_SPEED_MULT * step;
   roadDistance += worldAdvance;
-  const f0 = getRoadFrame(roadDistance, 0);
+  const f0 = getRoadFrameInto(_frame0, roadDistance, 0);
 
   carGroup.position.set(
     f0.x + playerLaneX,
@@ -2760,7 +2785,7 @@ function animate() {
       s.mesh.visible = false;
       continue;
     }
-    const fs = getRoadFrame(roadDistance, s.z);
+    const fs = getRoadFrameInto(_frameTmp, roadDistance, s.z);
     s.mesh.position.set(fs.x + s.laneX, fs.y + 0.03, s.z);
     s.mesh.rotation.set(fs.pitch, s.yaw, 0);
   }
@@ -2866,7 +2891,7 @@ function animate() {
     camera.position.y += (desiredCamY - camera.position.y) * Math.min(1, 0.22 * step) + shakeY;
     camera.position.z = desiredCamZ;
 
-    const fLook = getRoadFrame(roadDistance, -camCfg.lookAhead);
+    const fLook = getRoadFrameInto(_frameTmp, roadDistance, -camCfg.lookAhead);
     camera.lookAt(
       fLook.x + playerLaneX * 0.55 - headingOffset * 4.5,
       fLook.y + 1.05 + playerRelY * 0.14,
@@ -2886,7 +2911,7 @@ function animate() {
   // Update 3D World Assets
   const speedRatio = speed / carMaxSpeed;
   const speedKMH = Math.floor(speed * BASE_SPEED_KMH_UNIT);
-  const curBiome = getHighwayBiomeAtDistance(roadDistance);
+  const curBiome = getHighwayBiomeAtDistanceInto(_biome, roadDistance);
   if (curBiome.dominantLabel !== lastBiomeVal) {
     lastBiomeVal = curBiome.dominantLabel;
     lapBadgeUI.innerText = lastBiomeVal;
@@ -2973,7 +2998,20 @@ function animate() {
       }
 
       let shiftingDir = 0;
-      const avoid = rampAsset.getClearLaneForTraffic(traffic.userData.laneX, traffic.userData.z);
+      // Far-AI cadence gate (solo only): beyond FAR_AI_DIST a car's lane
+      // decisions (ramp-dodge query + weaving) are imperceptible through fog
+      // and distance, so they run every 4th frame, staggered per car.
+      // Position integration, LOD, road-frame placement, recycling and the
+      // near-player checks below still run every frame, and multiplayer
+      // traffic is never gated. A gated car resumes full AI the frame it
+      // re-enters FAR_AI_DIST — its z/lane state stayed coherent throughout,
+      // and the dodge approach zone starts ~150 m before each ramp, so a
+      // resuming car still has hundreds of metres to complete a dodge.
+      const runLaneAi =
+        isMultiplayer || traffic.userData.z >= -FAR_AI_DIST || ((_frameIdx + tIdx) & 3) === 0;
+      const avoid = runLaneAi
+        ? rampAsset.getClearLaneForTraffic(traffic.userData.laneX, traffic.userData.z)
+        : null;
       if (avoid) {
         traffic.userData.targetX = avoid.escapeX;
         const xDiff = avoid.escapeX - traffic.userData.laneX;
@@ -2982,7 +3020,7 @@ function animate() {
           const dodgeSpeed = avoid.inOverlapZone ? 0.68 * step : 0.26 * step;
           traffic.userData.laneX += shiftingDir * Math.min(Math.abs(xDiff), dodgeSpeed);
         }
-      } else if (traffic.userData.canWeave && traffic.userData.z < -95 && traffic.userData.z > -1650) {
+      } else if (runLaneAi && traffic.userData.canWeave && traffic.userData.z < -95 && traffic.userData.z > -1650) {
         traffic.userData.laneTimer -= dt;
         if (traffic.userData.laneTimer <= 0) {
           traffic.userData.laneTimer = 1.8 + Math.random() * 2.8;
@@ -3003,7 +3041,7 @@ function animate() {
         traffic.userData.rightSignal.visible = shiftingDir > 0 && blinkPhase;
       }
 
-      const ft = getRoadFrame(roadDistance, traffic.userData.z);
+      const ft = getRoadFrameInto(_frameTmp, roadDistance, traffic.userData.z);
       traffic.position.set(
         ft.x + traffic.userData.laneX,
         ft.y,
@@ -3169,7 +3207,7 @@ function animate() {
         r.carAsset.plateGroup.visible = Math.abs(rRelZ) < 95;
         r.carAsset.updateNitroFX(r.state.nitro, false, dt, now * 0.001);
 
-        const fr = getRoadFrame(roadDistance, rRelZ);
+        const fr = getRoadFrameInto(_frameTmp, roadDistance, rRelZ);
         rCar.position.set(fr.x + r.state.laneX, fr.y + r.state.relY, rRelZ);
         rCar.rotation.y = fr.yaw + r.state.driftAngle;
         rCar.rotation.x = fr.pitch + r.state.airPitch;

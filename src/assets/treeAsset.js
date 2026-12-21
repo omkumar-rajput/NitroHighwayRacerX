@@ -2,7 +2,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { getRoadFrame, getHighwayBiomeAtDistance } from '../core/roadSpline.js';
+import {
+  getRoadFrameInto,
+  getHighwayBiomeAtDistanceInto,
+  createRoadFrame,
+  createBiomeResult,
+} from '../core/roadSpline.js';
 import { ridgedTerrainHeight } from './terrainAsset.js';
 
 const dracoLoader = new DRACOLoader();
@@ -96,6 +101,9 @@ function tuneFoliageMat(mat, isPine = true, isBroadleaf = false) {
  * - Biome-aware forest density & submerged riverbed avoidance
  */
 export function createTreeAsset(scene, barkPBR) {
+  // Per-frame scratch results for the road helpers (zero-alloc hot loops).
+  const _frame = createRoadFrame();
+  const _biome = createBiomeResult();
   const dummy = new THREE.Object3D();
   const PINE_MAX = 230;
   const OAK_MAX = 135;
@@ -330,7 +338,7 @@ export function createTreeAsset(scene, barkPBR) {
       if (!active) continue;
 
       const s = roadDistance - t.z;
-      const b = getHighwayBiomeAtDistance(s);
+      const b = getHighwayBiomeAtDistanceInto(_biome, s);
       // Skip close trees inside viaduct drop-off directly or submerged inside river water!
       const lxRel = t.sideSign * (19.4 + t.distFromRoad);
       if (b.viaductWeight > 0.42 && t.distFromRoad < 32) continue;
@@ -340,7 +348,7 @@ export function createTreeAsset(scene, barkPBR) {
       // Canyon sparse zones keep hardy pines out of bare cliff faces
       if (b.canyonWeight > 0.55 && t.densitySeed > 0.36) continue;
 
-      const f = getRoadFrame(roadDistance, t.z);
+      const f = getRoadFrameInto(_frame, roadDistance, t.z);
       const terrainH = ridgedTerrainHeight(t.distFromRoad, s, t.sideSign);
       const wy = f.y + terrainH - 0.15;
       const sway = Math.sin(windTime * 1.4 + t.windPhase) * 0.015;
@@ -439,14 +447,14 @@ export function createTreeAsset(scene, barkPBR) {
       if (!sh.isGrass && !sh.isFern && shIdx >= activeShrubs) continue;
 
       const s = roadDistance - sh.z;
-      const b = getHighwayBiomeAtDistance(s);
+      const b = getHighwayBiomeAtDistanceInto(_biome, s);
       if (b.viaductWeight > 0.35 && sh.distFromRoad < 24) continue;
       const lxRel = sh.sideSign * (19.4 + sh.distFromRoad);
       if (b.riverPresence > 0.25 && Math.sign(b.riverCenterOffset) === sh.sideSign) {
         if (Math.abs(lxRel - b.riverCenterOffset) < b.riverHalfWidth + 1.5) continue;
       }
 
-      const f = getRoadFrame(roadDistance, sh.z);
+      const f = getRoadFrameInto(_frame, roadDistance, sh.z);
       const terrainH = ridgedTerrainHeight(sh.distFromRoad, s, sh.sideSign);
       const sway = Math.sin(windTime * 2.3 + sh.windPhase) * 0.04;
 
