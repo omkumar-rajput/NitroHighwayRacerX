@@ -1,31 +1,30 @@
-# Manual Assets & Optional Free CDN Deploy Steps
+# Manual CDN Deploy & Optional Browser-Login Assets
 
-This file honestly tracks items that require browser login or human OAuth and cannot be automated without credentials or paid accounts.
+Everything that can be automated is already downloaded, chunked, hashed, and staged **outside** the git repo (keeping Core at `40.7 MB`):
+- `/Users/omkumar/Desktop/GameCRE/cdn-stage/nitro-assets-core` (`41 MB`, `75` files, `0` chunked, `_headers` + `manifest.json`)
+- `/Users/omkumar/Desktop/GameCRE/cdn-stage/nitro-assets-hd` (`248 MB`, `22` files, `4` files auto-chunked at `16 MiB`, `_headers` + `manifest.json`, `0` files over `25 MiB`)
 
-## 1. Optional Remote 4K/8K Asset Packs (Free Cloudflare Pages Direct Upload)
-Core assets (`41.0 MB`, CC0 Poly Haven 2K asphalt/grass/rock PBR + Pure Sky HDRIs) ship directly inside the repo (`< 50 MB`).
-If you later want to stream optional multi-GB **STD / HD / ULTRA** packs from Cloudflare Pages:
+## 1. Deploy to FREE Cloudflare Pages Direct Upload (One Command)
+Because the MCP session does not have `Pages Write` scope, run this in your Mac Terminal (no credit card, no R2, no tokens stored in git):
 
-1. **Verified free-tier limits**: max `25 MiB` per file, `20,000` files per project, `500` deploys/month, unlimited bandwidth (no payment method needed).
-2. **One-time OAuth login** (never paste tokens into git):
-   ```bash
-   npx wrangler login
-   ```
-3. **Stage and chunk assets (`> 16 MiB` auto-split with SHA-256 checksums + `_headers`)**:
-   ```bash
-   node scripts/upload_assets.mjs --tier=hd --src=../nitro-hd-source --out-stage=../cdn-stage
-   ```
-4. **Upload per-tier project**:
-   ```bash
-   npx wrangler pages deploy ../cdn-stage/nitro-assets-hd --project-name=nitro-assets-hd
-   ```
-5. **Log out cleanly**:
-   ```bash
-   npx wrangler logout
-   ```
+```bash
+cd /Users/omkumar/Desktop/GameCRE/NitroHighwayRacerX && ./scripts/deploy_cdn.sh
+```
 
-## 2. Optional Photoscanned Packs Requiring Browser Login (No CLI Access)
-- **Quixel Megascans via Fab (free tier)**: alpine cliff walls, pine bark/needles, mossy forest ground, autumn broadleaf scatter — export 2K/4K GLB/WebP, check license terms, log in `ASSETS_CREDITS.md`, and stage via `scripts/upload_assets.mjs --tier=hd`.
-  - Portal: https://www.fab.com/sellers/Quixel
-- **Sketchfab CC0/CC-BY higher-poly hero cars** (optional replacement if you ever want higher interior/engine-bay detail; existing 5 licensed GLBs are retained untouched):
-  - Portal: https://sketchfab.com/3d-models?features=downloadable&licenses=7c23a1ba438d4306920229c12afcb5f9
+What the script does:
+1. Opens your browser for `npx wrangler login` (click **Allow**).
+2. Creates free Pages projects `nitro-assets-core` and `nitro-assets-hd` (safe if they already exist).
+3. Uploads both pre-staged folders with CORS locked to `https://omkumar-rajput.github.io` and immutable `1-year` caching.
+4. Verifies `HTTP 200` + CORS headers on both `manifest.json` URLs.
+5. Automatically runs `npx wrangler logout` when finished.
+
+*(Note: After deploying, tell me the live URLs printed — e.g. `https://nitro-assets-hd.pages.dev` — and I'll wire the Downloads panel to stream and report them live!)*
+
+## 2. Verified Cloudflare Pages Free Plan Limits
+- Max file size: `25 MiB` per file (we chunk anything `> 16 MiB`)
+- Max files per project: `20,000` (Direct Upload via Wrangler)
+- Free builds/deploys: `500 / month`
+
+## 3. Optional Assets Requiring Browser Login (No CLI Access)
+- **Quixel Megascans via Fab (free tier)**: https://www.fab.com/sellers/Quixel
+- **Sketchfab CC0/CC-BY higher-poly hero cars**: https://sketchfab.com/3d-models?features=downloadable&licenses=7c23a1ba438d4306920229c12afcb5f9

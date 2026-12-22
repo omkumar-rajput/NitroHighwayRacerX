@@ -35,3 +35,15 @@ All third-party 3D models, PBR textures, and HDRIs used in this repository are p
 - **`aerial_grass_rock` (2K WebP: Diffuse, nor_gl)** — Author: Rob Tuytel — License: CC0 1.0 Universal — Source: https://polyhaven.com/a/aerial_grass_rock
 - **`rock_face_03` (1K WebP: Diffuse, nor_gl)** — Authors: Dario Barresi (Photography), Rico Cilliers (Processing) — License: CC0 1.0 Universal — Source: https://polyhaven.com/a/rock_face_03
 - **`kloofendal_28d_misty_puresky` (1K HDR -> `assets/hdr/snow.hdr`)** — Authors: Greg Zaal (Processing), Jenelle van Heerden (Photography) — License: CC0 1.0 Universal — Source: https://polyhaven.com/a/kloofendal_28d_misty_puresky
+
+## Optional Staged HD 4K CDN Pack (Outside Repo: `../cdn-stage/nitro-assets-hd/`)
+All Poly Haven CC0 1.0 Universal:
+- **`asphalt_04` (4K: Diffuse, nor_gl, Rough)** — Jenelle van Heerden, Sergej Majboroda — https://polyhaven.com/a/asphalt_04
+- **`aerial_grass_rock` (4K: Diffuse, nor_gl, Rough)** — Rob Tuytel — https://polyhaven.com/a/aerial_grass_rock
+- **`rock_face_03` (4K: Diffuse, nor_gl, Rough)** — Dario Barresi, Rico Cilliers — https://polyhaven.com/a/rock_face_03
+- **`forrest_ground_01` (4K: Diffuse, nor_gl, Rough)** — Rob Tuytel — https://polyhaven.com/a/forrest_ground_01
+- **`bark_brown_02` (4K: Diffuse, nor_gl, Rough)** — Rob Tuytel — https://polyhaven.com/a/bark_brown_02
+- **`concrete_layers` (4K: Diffuse, nor_gl, Rough)** — Amal Kumar — https://polyhaven.com/a/concrete_layers
+- **`kloofendal_48d_partly_cloudy_puresky` (4K HDR)** — Greg Zaal, Jarod Guest — https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+- **`kloofendal_28d_misty_puresky` (4K HDR)** — Greg Zaal, Jenelle van Heerden — https://polyhaven.com/a/kloofendal_28d_misty_puresky
+- **`industrial_sunset_puresky` (4K HDR)** — Jarod Guest, Sergej Majboroda — https://polyhaven.com/a/industrial_sunset_puresky

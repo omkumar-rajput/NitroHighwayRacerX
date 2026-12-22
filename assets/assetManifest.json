@@ -1,6 +1,7 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-22T14:36:43.748Z",
+  "tier": "core",
+  "generatedAt": "2026-12-22T15:01:08.925Z",
   "hosting": {
     "provider": "Cloudflare Pages Direct Upload",
     "maxFileBytes": 26214400,

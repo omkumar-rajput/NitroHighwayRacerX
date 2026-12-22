@@ -3,15 +3,14 @@
  * Stage 2 — Cloudflare Pages Direct Upload Asset Manifest & Chunking Pipeline.
  *
  * Verified Cloudflare Pages Free Plan limits (docs.cloudflare.com):
- * - Max file size: 25 MiB per file (we split any file > 16 MiB into numbered chunks!)
+ * - Max file size: 25 MiB per file (any file > 16 MiB auto-splits into numbered chunks!)
  * - Max files per project: 20,000 files (Direct Upload via Wrangler)
- * - Monthly deploys: 500 builds/month (batch uploads only changed files)
+ * - Monthly deploys: 500 builds/month
  * - Zero credentials stored in repo: authenticate via `npx wrangler login`,
- *   deploy each tier project (`nitro-assets-core`, `nitro-assets-std`,
- *   `nitro-assets-hd`, `nitro-assets-ultra`), then run `npx wrangler logout`.
+ *   deploy each tier project, then run `npx wrangler logout`.
  *
  * Usage:
- *   node scripts/upload_assets.mjs [--tier=core] [--src=assets] [--out-stage=cdn_stage]
+ *   node scripts/upload_assets.mjs [--tier=core] [--src=assets] [--out-stage=../cdn-stage]
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,8 +25,14 @@ const args = Object.fromEntries(
 
 const TIER = args.tier || 'core';
 const ASSETS_DIR = path.resolve(args.src || 'assets');
-const OUT_FILE = path.join(ASSETS_DIR, 'assetManifest.json');
 const STAGE_DIR = args['out-stage'] ? path.resolve(args['out-stage'], `nitro-assets-${TIER}`) : null;
+const OUT_FILE = args['manifest-out']
+  ? path.resolve(args['manifest-out'])
+  : TIER === 'core'
+    ? path.join(ASSETS_DIR, 'assetManifest.json')
+    : STAGE_DIR
+      ? path.join(STAGE_DIR, 'manifest.json')
+      : path.resolve(`manifest.${TIER}.json`);
 const HEADERS_TEMPLATE = path.resolve('scripts/pages_headers.template');
 
 const MAX_FILE_BYTES = 25 * 1024 * 1024; // 25 MiB Cloudflare Pages Direct Upload limit
@@ -41,7 +46,9 @@ function walk(dir, list = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) walk(full, list);
-    else if (entry.name !== 'assetManifest.json' && !entry.name.startsWith('.')) list.push(full);
+    else if (entry.name !== 'assetManifest.json' && entry.name !== 'manifest.json' && !entry.name.startsWith('.')) {
+      list.push(full);
+    }
   }
   return list;
 }
@@ -63,7 +70,7 @@ for (const file of files) {
   totalBytes += size;
   const fullHash = sha256(buf);
   const shortHash = fullHash.slice(0, 12);
-  const rel = path.relative(path.resolve('.'), file).replace(/\\/g, '/');
+  const rel = path.relative(ASSETS_DIR, file).replace(/\\/g, '/');
   const ext = path.extname(file);
   const baseName = path.basename(file, ext);
 
@@ -86,21 +93,22 @@ for (const file of files) {
   }
 
   entries.push({
-    path: rel,
+    path: TIER === 'core' ? `assets/${rel}` : rel,
     tier: TIER,
     size,
     sha256: fullHash,
     overPagesLimit: size > MAX_FILE_BYTES,
     chunked: chunks.length > 0,
     chunks,
-    primaryUrl: `./${rel}`,
+    primaryUrl: TIER === 'core' ? `./assets/${rel}` : `https://nitro-assets-${TIER}.pages.dev/${baseName}.${shortHash}${ext}`,
     cdnProject: `https://nitro-assets-${TIER}.pages.dev/${baseName}.${shortHash}${ext}`,
-    mirrorUrl: `https://omkumar-rajput.github.io/NitroHighwayRacerX/${rel}`,
+    mirrorUrl: TIER === 'core' ? `https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/${rel}` : null,
   });
 }
 
 const manifest = {
   schemaVersion: 2,
+  tier: TIER,
   generatedAt: new Date().toISOString(),
   hosting: {
     provider: 'Cloudflare Pages Direct Upload',
@@ -119,5 +127,6 @@ const manifest = {
   assets: entries,
 };
 
+fs.mkdirSync(path.dirname(OUT_FILE), { recursive: true });
 fs.writeFileSync(OUT_FILE, JSON.stringify(manifest, null, 2));
 console.log(`Wrote ${OUT_FILE}: ${entries.length} files, ${manifest.totals.mb} MB (${manifest.totals.chunkedFiles} chunked)${STAGE_DIR ? `, staged to ${STAGE_DIR}` : ''}`);
