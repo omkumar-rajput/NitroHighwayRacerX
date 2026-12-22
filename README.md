@@ -65,3 +65,10 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md), [`ROADMAP.md`](ROADMAP.md), and [`ASSE
 - **Off-Platform Driver Spotlit Pad**: fixed world-space pad (`-5.25, 1.35`) completely clear of the spinning turntable with soft overhead spot cone.
 - **Manhattan Night-City Skyline** (`src/assets/lobbyNycSkylineAsset.js`): replaced the front rolling shutter and `EXIT // EXPRESSWAY` sign with floor-to-ceiling black-steel panoramic glass overlooking 165+ instanced glowing skyscrapers, spires with blinking beacons, suspension bridge with moving traffic streaks, 2 gliding helicopters, fictional rooftop billboards (`GARAGE 57`, `VOLTIX`, `AFTER HOURS`, `APEXLAB`), and 3 themes (`Night City`, `Golden Hour`, `Rainy Night` with rain-on-glass shader and distant lightning).
 - Before/after screenshots saved under `docs/progress/nyc_garage/`.
+
+## 4K Graphics, Thermal & Clean HUD Overhaul (`feature/4k-overhaul`)
+- **Thermal & Efficiency (Stage 1)**: removed expensive `HalfFloatType` MSAA (`samples: 0`), added default `60 fps` frame pacing cap (stops 120/144 Hz MacBook overheating), pauses rendering completely when paused or tab hidden, and hides the debug profiler behind **`F3`**.
+- **CDN Asset Pipeline (Stage 2)**: added `scripts/upload_assets.mjs` + `assets/assetManifest.json` (`68` Core assets, `35.82 MB`, SHA-256 hashed, respecting Cloudflare Pages Direct Upload's `25 MiB` per-file / `20,000` files / `500` deploys/month free limits).
+- **Atmosphere & Grading (Stages 3–5)**: lifted sky-blue aerial perspective haze, warm golden sunlit highlights, and cool shadow split-toning in `src/core/lighting.js`.
+- **Forza-Style Minimal HUD (Stages 6–9)**: slim translucent top-left strip, bottom-left circular minimap, bottom-right translucent italic speedometer arc, glowing combo/event banner, and controls strip hidden until **`?`**.
+- Before/after screenshots saved under `docs/progress/4k/`.

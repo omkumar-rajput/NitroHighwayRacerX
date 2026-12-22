@@ -2597,7 +2597,7 @@ const FRAME_CAP_MS = 1000 / 62; // default 60 fps thermal cap (prevents 120/144H
 function animate() {
   requestAnimationFrame(animate);
   if (isTabHidden) return;
-  if (isPaused && gamePhase === 'racing') return;
+  if (gamePhase === 'paused') return;
 
   const now = performance.now();
   const elapsedMs = now - lastTime;

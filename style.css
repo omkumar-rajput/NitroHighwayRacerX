@@ -2652,16 +2652,14 @@ body.hide-ui #lobbyOverlay > * {
 /* Hide verbose debug stats by default; press F3 to toggle */
 #fps {
   display: none;
-  position: fixed !important;
-  top: 12px !important;
-  right: 14px !important;
+  position: static !important;
+  margin: 4px 0 !important;
   background: rgba(6, 10, 18, 0.72);
-  padding: 4px 10px;
+  padding: 3px 8px;
   border-radius: 6px;
-  font-size: 11px !important;
+  font-size: 10px !important;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   color: #38bdf8;
-  z-index: 50;
 }
 
 /* Hide bottom controls strip by default; press ? to toggle */
@@ -2709,15 +2707,17 @@ body.hide-ui #lobbyOverlay > * {
 #minimapCard {
   top: auto !important;
   right: auto !important;
-  bottom: 18px !important;
-  left: 18px !important;
-  width: 158px !important;
-  height: 158px !important;
+  bottom: 24px !important;
+  left: 22px !important;
+  width: 148px !important;
+  height: 148px !important;
   padding: 0 !important;
+  margin: 0 !important;
+  transform: none !important;
   border-radius: 50% !important;
   overflow: hidden !important;
-  background: rgba(12, 18, 28, 0.38) !important;
-  border: 2px solid rgba(255, 255, 255, 0.36) !important;
+  background: rgba(12, 18, 28, 0.42) !important;
+  border: 2px solid rgba(255, 255, 255, 0.4) !important;
   backdrop-filter: blur(6px) !important;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
 }
@@ -2733,9 +2733,13 @@ body.hide-ui #lobbyOverlay > * {
 
 /* Clean minimalist translucent arc speedometer bottom-right */
 #speedometer {
-  right: 18px !important;
-  bottom: 16px !important;
-  background: radial-gradient(circle at center, rgba(12, 18, 28, 0.28) 0%, rgba(12, 18, 28, 0.08) 70%, transparent 100%) !important;
+  top: auto !important;
+  left: auto !important;
+  right: 24px !important;
+  bottom: 24px !important;
+  margin: 0 !important;
+  transform: none !important;
+  background: radial-gradient(circle at center, rgba(12, 18, 28, 0.32) 0%, rgba(12, 18, 28, 0.08) 70%, transparent 100%) !important;
   border: none !important;
   box-shadow: none !important;
 }
