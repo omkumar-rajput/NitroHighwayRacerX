@@ -2645,3 +2645,113 @@ body.hide-ui #lobbyOverlay > * {
     right: 10px !important;
   }
 }
+
+/* ===================================================
+   4K OVERHAUL — FORZA-STYLE MINIMAL CLEAN IN-RACE HUD
+=================================================== */
+/* Hide verbose debug stats by default; press F3 to toggle */
+#fps {
+  display: none;
+  position: fixed !important;
+  top: 12px !important;
+  right: 14px !important;
+  background: rgba(6, 10, 18, 0.72);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 11px !important;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #38bdf8;
+  z-index: 50;
+}
+
+/* Hide bottom controls strip by default; press ? to toggle */
+#controlsHint {
+  display: none !important;
+}
+#controlsHint.show-controls {
+  display: block !important;
+}
+
+/* Slim translucent top-left HUD strip (no bulky opaque box blocking scenery!) */
+#hud {
+  top: 14px !important;
+  left: 14px !important;
+  padding: 8px 12px !important;
+  min-width: 0 !important;
+  max-width: 310px !important;
+  background: rgba(10, 14, 24, 0.34) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 12px !important;
+  backdrop-filter: blur(8px) !important;
+  box-shadow: none !important;
+}
+
+#hud .hud-row,
+#hud .stat-line {
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+}
+
+#hud .hud-actions {
+  gap: 4px !important;
+  margin-top: 5px !important;
+}
+
+#hud .hud-btn,
+#hud .badge {
+  padding: 3px 7px !important;
+  font-size: 10px !important;
+  background: rgba(255, 255, 255, 0.12) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+}
+
+/* Forza-style circular minimap docked bottom-left */
+#minimapCard {
+  top: auto !important;
+  right: auto !important;
+  bottom: 18px !important;
+  left: 18px !important;
+  width: 158px !important;
+  height: 158px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  overflow: hidden !important;
+  background: rgba(12, 18, 28, 0.38) !important;
+  border: 2px solid rgba(255, 255, 255, 0.36) !important;
+  backdrop-filter: blur(6px) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35) !important;
+}
+
+#minimapCard .minimap-header {
+  display: none !important;
+}
+
+#minimapCanvas {
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* Clean minimalist translucent arc speedometer bottom-right */
+#speedometer {
+  right: 18px !important;
+  bottom: 16px !important;
+  background: radial-gradient(circle at center, rgba(12, 18, 28, 0.28) 0%, rgba(12, 18, 28, 0.08) 70%, transparent 100%) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+#speedValue {
+  font-style: italic !important;
+  font-weight: 900 !important;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+
+#stuntBanner {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: #fde047 !important;
+  font-weight: 900 !important;
+  font-style: italic !important;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65) !important;
+}
