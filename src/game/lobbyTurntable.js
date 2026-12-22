@@ -146,3 +146,47 @@ export function createLobbyTurntable() {
     } else {
       blendFactor = Math.max(0, blendFactor - dt * 3.0);
     }
+
+    if (blendFactor > 0.001 && targetDeg > 0) {
+      angle += targetDeg * DEG2RAD * direction * blendFactor * dt;
+    }
+
+    // 4. Optional Auto Showcase camera angle cycling after 20 s idle in Garage
+    if (
+      screen === 'garage' &&
+      !reduceMotion &&
+      (autoShowcaseEnabled || showcaseIdleSec >= AUTO_SHOWCASE_IDLE_SEC) &&
+      typeof onAutoShowcaseAngle === 'function'
+    ) {
+      showcaseCycleTimer += dt;
+      if (showcaseCycleTimer >= 6.5) {
+        showcaseCycleTimer = 0;
+        showcaseAngleIdx = (showcaseAngleIdx + 1) % AUTO_SHOWCASE_ANGLES.length;
+        onAutoShowcaseAngle(AUTO_SHOWCASE_ANGLES[showcaseAngleIdx]);
+      }
+    }
+
+    return angle;
+  }
+
+  return {
+    startDrag,
+    dragByDeltaX,
+    endDrag,
+    nudge,
+    setPaused,
+    togglePaused,
+    isPaused: () => paused,
+    setSpeedDeg,
+    getSpeedDeg: () => garageSpeedDeg,
+    toggleDirection,
+    getDirection: () => direction,
+    trigger360Spin,
+    setAutoShowcase,
+    isAutoShowcase: () => autoShowcaseEnabled,
+    isUserRotating: () => dragging || Math.abs(velocity) > 0.06,
+    getAngle: () => angle,
+    markInteraction,
+    update,
+  };
+}
