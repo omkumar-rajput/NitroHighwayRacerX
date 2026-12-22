@@ -99,18 +99,16 @@ export function createSymmetricTurntable({ floorY = -0.18, initialRadius = 4.0 }
     metalness: 0.88,
   });
 
-  // Single mathematically symmetric LatheGeometry cross-section (plinth + chamfer + recessed LED trough + bevel lip)
+  // Single mathematically symmetric LatheGeometry cross-section (flat top well below rotating topDisc)
   const pts = [
     new THREE.Vector2(0.0, floorY),
     new THREE.Vector2(baseRadius + 0.36, floorY),
-    new THREE.Vector2(baseRadius + 0.32, floorY + 0.055),
-    new THREE.Vector2(baseRadius + 0.24, floorY + 0.08),
-    new THREE.Vector2(baseRadius + 0.14, floorY + 0.08),
-    new THREE.Vector2(baseRadius + 0.12, floorY + 0.155),
-    new THREE.Vector2(baseRadius + 0.03, floorY + 0.178),
-    new THREE.Vector2(baseRadius - 0.06, floorY + 0.178),
-    new THREE.Vector2(baseRadius - 0.08, floorY + 0.148),
-    new THREE.Vector2(0.0, floorY + 0.148),
+    new THREE.Vector2(baseRadius + 0.32, floorY + 0.065),
+    new THREE.Vector2(baseRadius + 0.22, floorY + 0.095),
+    new THREE.Vector2(baseRadius + 0.12, floorY + 0.095),
+    new THREE.Vector2(baseRadius + 0.1, floorY + 0.142),
+    new THREE.Vector2(baseRadius - 0.04, floorY + 0.142),
+    new THREE.Vector2(0.0, floorY + 0.142),
   ];
   const latheGeo = new THREE.LatheGeometry(pts, 96);
   const latheMesh = new THREE.Mesh(latheGeo, plinthMat);

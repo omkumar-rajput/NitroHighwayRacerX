@@ -25,3 +25,7 @@ All third-party 3D models, PBR textures, and HDRIs used in this repository are p
 - **Animated 3D brand wall & LED video wall** (`src/assets/lobbyBrandWallAsset.js`): 100% original procedural `THREE.Shape` / `ExtrudeGeometry` angular display typography, GLSL holographic chevron shader, and canvas highlight/leaderboard display.
 - **Reused existing local CC0 assets**: `assets/hdr/{sunny,sunset,night}.hdr` and `assets/pbr/concrete_panels_{Diffuse,Rough,nor_gl}.webp` (Poly Haven, CC0), plus existing read-only car GLBs for background showroom display.
 - **Lobby audio & ambient soundscape** (`src/game/lobbyAudio.js`): 100% procedural Web Audio API synthesis (zero external audio files).
+
+## NYC Penthouse Garage & Turntable Assets (`feature/pro-lobby`)
+- **Symmetric Turntable (`src/assets/lobbyTurntableAsset.js`)**: 100% original procedural `THREE.LatheGeometry`, instanced hex bolts, LED ring blocks, and CNC `"NX"` canvas texture.
+- **Manhattan Night Skyline (`src/assets/lobbyNycSkylineAsset.js`)**: 100% original procedural `THREE.InstancedMesh` city towers, suspension bridge, helicopters, sky dome & rain-on-glass GLSL shaders, and fictional rooftop billboards (zero real brands or copyrighted logos).

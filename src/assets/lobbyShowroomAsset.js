@@ -233,40 +233,11 @@ function createFloorTextures() {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Blue & orange painted perimeter rings around the turntable recess
+    // Subtle clean epoxy floor center without legacy painted circles (3D Lathe turntable provides its own LED rim!)
+
+    // Diagonal floor edge accents near panoramic glass
     const cy = h * 0.5;
-    ctx.strokeStyle = 'rgba(42, 168, 255, 0.46)';
-    ctx.lineWidth = 7;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 178, 0, Math.PI * 2);
-    ctx.stroke();
-
-    ctx.strokeStyle = 'rgba(255, 106, 42, 0.58)';
-    ctx.lineWidth = 4;
-    ctx.setLineDash([36, 18]);
-    ctx.beginPath();
-    ctx.arc(cx, cy, 198, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Diagonal hazard safety stripes near the garage door
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(cx - 125, h * 0.92, 250, 26);
-    ctx.clip();
-    ctx.fillStyle = 'rgba(255, 160, 36, 0.62)';
-    ctx.fillRect(cx - 125, h * 0.92, 250, 26);
-    ctx.fillStyle = 'rgba(18, 20, 26, 0.85)';
-    for (let sx = -150; sx < 280; sx += 30) {
-      ctx.beginPath();
-      ctx.moveTo(cx + sx, h * 0.92 + 26);
-      ctx.lineTo(cx + sx + 15, h * 0.92 + 26);
-      ctx.lineTo(cx + sx + 35, h * 0.92);
-      ctx.lineTo(cx + sx + 20, h * 0.92);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
+    void cy;
   }, [1, 1], true);
   colorTex.wrapS = THREE.ClampToEdgeWrapping;
   colorTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -745,11 +716,8 @@ function createPlanarFloorMaterial(colorTex, roughTex) {
         float pool = exp(-distCenter * distCenter * 10.5) * 0.24;
         base += vec3(pool * 0.92, pool * 0.95, pool * 1.04);
 
-        // Subtle orange/blue bounce glow from the turntable LEDs onto the epoxy floor
-        float ringGlow = exp(-pow(abs(distCenter - 0.145) * 24.0, 2.0));
-        float angle = atan(vUv.y - 0.5, vUv.x - 0.484);
-        float sweep = 0.5 + 0.5 * sin(angle * 2.0 - uTime * 1.15);
-        base += mix(uAccentA, uAccentB, sweep) * ringGlow * 0.28;
+        // Legacy flat shader ring removed — 3D symmetric Lathe turntable renders its own glowing LED ring & bounce!
+        base += vec3(0.0);
 
         vec3 col = base;
         if (uHasReflect > 0.5) {
@@ -966,6 +934,7 @@ export function createLobbyShowroomAsset(scene, renderer) {
   // ======================
   const { colorTex: floorColorTex, roughTex: floorRoughTex } = createFloorTextures();
   const floorMat = createPlanarFloorMaterial(floorColorTex, floorRoughTex);
+  floorMat.uniforms.uReflectStrength.value = 0.52;
   const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(HALL_W, HALL_D), floorMat);
   floorMesh.rotation.x = -Math.PI / 2;
   floorMesh.position.set(0, FLOOR_Y, 0);

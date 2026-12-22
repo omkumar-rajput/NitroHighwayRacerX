@@ -59,3 +59,9 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md), [`ROADMAP.md`](ROADMAP.md), and [`ASSE
 - **Floating Space-Efficient UI**: slim 48px top bar, compact right-edge mode tiles, bottom-left icon dock, floating bottom-center 5-car carousel, floating rotation/camera pill toolbar, Photo Mode (`H` / `👁`), and auto-fade while dragging.
 - **Measured UI Coverage**: `8.51%` Play (`1920×1080`), `11.84%` Play (`1440×900`), `15.81%` Play (`1280×720`), `12.61%` Garage (`1440×900`).
 - Before/after screenshots saved under `docs/progress/reframe/`.
+
+## NYC Penthouse Garage & Symmetric 3D Turntable (`feature/pro-lobby`)
+- **Symmetric LatheGeometry Turntable** (`src/assets/lobbyTurntableAsset.js`): rebuilt with a mathematically symmetric cross-section, 24 equal counter-rotating LED blocks, 24 hex bolts, satin graphite CNC top with center `"NX"` emblem, snug per-car diameter scaling, and 4-point symmetric overhead fill lighting (`2.08%` left/right luminance difference, target `≤ 8%`).
+- **Off-Platform Driver Spotlit Pad**: fixed world-space pad (`-5.25, 1.35`) completely clear of the spinning turntable with soft overhead spot cone.
+- **Manhattan Night-City Skyline** (`src/assets/lobbyNycSkylineAsset.js`): replaced the front rolling shutter and `EXIT // EXPRESSWAY` sign with floor-to-ceiling black-steel panoramic glass overlooking 165+ instanced glowing skyscrapers, spires with blinking beacons, suspension bridge with moving traffic streaks, 2 gliding helicopters, fictional rooftop billboards (`GARAGE 57`, `VOLTIX`, `AFTER HOURS`, `APEXLAB`), and 3 themes (`Night City`, `Golden Hour`, `Rainy Night` with rain-on-glass shader and distant lightning).
+- Before/after screenshots saved under `docs/progress/nyc_garage/`.
