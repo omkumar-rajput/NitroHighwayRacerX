@@ -115,6 +115,45 @@ export function createLobbyCameraRig(camera) {
     garagePreset = presetId || 'hero';
   }
 
+  function setCarFitRadius(radius) {
+    carFitRadius = Math.max(7.2, Math.min(12.2, Number(radius) || 9.0));
+  }
+
+  function projectBoxToScreen(box) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const pts = [
+      new THREE.Vector3(box.min.x, box.min.y, box.min.z),
+      new THREE.Vector3(box.max.x, box.min.y, box.min.z),
+      new THREE.Vector3(box.min.x, box.max.y, box.min.z),
+      new THREE.Vector3(box.max.x, box.max.y, box.min.z),
+      new THREE.Vector3(box.min.x, box.min.y, box.max.z),
+      new THREE.Vector3(box.max.x, box.min.y, box.max.z),
+      new THREE.Vector3(box.min.x, box.max.y, box.max.z),
+      new THREE.Vector3(box.max.x, box.max.y, box.max.z),
+    ];
+    let minX = w, minY = h, maxX = 0, maxY = 0;
+    let visible = false;
+    pts.forEach((p) => {
+      p.project(camera);
+      if (p.z >= -1 && p.z <= 1) visible = true;
+      const sx = (p.x * 0.5 + 0.5) * w;
+      const sy = (-p.y * 0.5 + 0.5) * h;
+      if (sx < minX) minX = sx;
+      if (sy < minY) minY = sy;
+      if (sx > maxX) maxX = sx;
+      if (sy > maxY) maxY = sy;
+    });
+    return visible ? { left: minX, top: minY, right: maxX, bottom: maxY, width: Math.max(0, maxX - minX), height: Math.max(0, maxY - minY) } : null;
+  }
+
+  function clearViewOffset() {
+    if (camera.view && camera.view.enabled) {
+      camera.clearViewOffset();
+      camera.updateProjectionMatrix();
+    }
+  }
+
   function setReduceMotion(flag) {
     reduceMotion = Boolean(flag);
     if (reduceMotion) {
@@ -206,19 +245,24 @@ export function createLobbyCameraRig(camera) {
 
     if (activeScreen === 'garage') {
       if (garagePreset === 'wheel') {
-        targetPos.set(centerX + 3.4, groundY + 0.72, 2.2);
-        targetLook.set(centerX + 0.7, groundY + 0.48, 0.9);
+        targetPos.set(centerX + 3.55, groundY + 0.72, 2.35);
+        targetLook.set(centerX + 0.65, groundY + 0.48, 0.7);
         targetFov = 38;
-        targetRoll = reduceMotion ? 0 : 0.04;
+        targetRoll = 0;
       } else if (garagePreset === 'front') {
-        targetPos.set(centerX + 0.4, groundY + 1.25, -6.2);
-        targetLook.set(centerX + 0.35, groundY + 0.75, 0);
+        targetPos.set(centerX + 0.35, groundY + 1.32, -carFitRadius * 0.88);
+        targetLook.set(centerX + 0.35, groundY + 0.82, 0);
         targetFov = 42;
         targetRoll = 0;
       } else if (garagePreset === 'rear') {
-        targetPos.set(centerX + 0.55, groundY + 1.38, 6.4);
-        targetLook.set(centerX + 0.35, groundY + 0.78, 0);
+        targetPos.set(centerX + 0.35, groundY + 1.48, carFitRadius * 0.92);
+        targetLook.set(centerX + 0.35, groundY + 0.82, 0);
         targetFov = 44;
+        targetRoll = 0;
+      } else if (garagePreset === 'high') {
+        targetPos.set(centerX + 2.6, groundY + 4.85, carFitRadius * 0.84);
+        targetLook.set(centerX + 0.25, groundY + 0.65, 0);
+        targetFov = 46;
         targetRoll = 0;
       } else if (garagePreset === 'interior') {
         targetPos.set(centerX - 0.1, groundY + 1.28, 0.25);
@@ -226,15 +270,16 @@ export function createLobbyCameraRig(camera) {
         targetFov = 58;
         targetRoll = 0;
       } else {
-        const dist = orbitDist + switchKick;
+        // Auto-fit entire car cleanly inside free viewport at ALL rotation angles
+        const dist = Math.max(carFitRadius, orbitDist) + switchKick;
         targetPos.set(
-          centerX + 0.2 + Math.sin(orbitYaw) * Math.cos(orbitPitch) * dist,
-          groundY + 0.95 + Math.sin(orbitPitch) * dist,
-          Math.cos(orbitYaw) * Math.cos(orbitPitch) * dist
+          centerX + 0.2 + Math.sin(0.28) * dist,
+          groundY + 1.75 + Math.sin(Math.max(0.08, Math.min(0.45, orbitPitch))) * (dist * 0.42),
+          Math.cos(0.28) * dist
         );
-        targetLook.set(centerX + 0.25, groundY + 0.85, 0);
-        targetFov = 44;
-        targetRoll = reduceMotion ? 0 : -0.045;
+        targetLook.set(centerX + 0.25, groundY + 0.95, -0.5);
+        targetFov = 46;
+        targetRoll = 0;
       }
     } else if (activeScreen === 'trophies') {
       targetPos.set(centerX - 11.4 + parX * 0.4, groundY + 2.35 + parY * 0.4, -4.2 + breath);
@@ -252,18 +297,18 @@ export function createLobbyCameraRig(camera) {
       targetFov = 44;
       targetRoll = 0;
     } else {
-      // PLAY / HUB hero 3/4 shot framing car, driver, turntable & glowing brand wall!
-      const extraDist = Math.min(3.8, remoteCount * 1.6);
-      const driftAngle = reduceMotion ? 0 : Math.sin(elapsedSec * 0.22) * 0.16;
-      const baseAngle = 0.56 + driftAngle;
-      const rad = 8.9 + extraDist + switchKick;
+      // PLAY / HUB hero shot: frames BOTH full spinning car AND full glowing brand sign unobstructed!
+      const extraDist = Math.min(3.5, remoteCount * 1.5);
+      const driftAngle = reduceMotion ? 0 : Math.sin(elapsedSec * 0.18) * 0.08;
+      const baseAngle = 0.26 + driftAngle;
+      const rad = Math.max(9.8, carFitRadius + 1.1) + extraDist + switchKick;
       targetPos.set(
-        centerX + 0.2 + Math.sin(baseAngle) * rad + parX,
-        groundY + 2.38 + parY + Math.min(0.8, remoteCount * 0.2),
+        centerX + 0.35 + Math.sin(baseAngle) * rad + parX * 0.7,
+        groundY + 2.45 + parY * 0.6 + Math.min(0.6, remoteCount * 0.2),
         Math.cos(baseAngle) * rad
       );
-      targetLook.set(centerX - 0.55, groundY + 1.38, -2.4);
-      targetFov = 48;
+      targetLook.set(centerX - 0.25, groundY + 2.05, -2.8);
+      targetFov = 49;
       targetRoll = 0;
     }
 
@@ -287,6 +332,9 @@ export function createLobbyCameraRig(camera) {
     skipIntro,
     setScreen,
     setGaragePreset,
+    setCarFitRadius,
+    clearViewOffset,
+    projectBoxToScreen,
     setReduceMotion,
     triggerCarSwitch,
     triggerLaunch,
