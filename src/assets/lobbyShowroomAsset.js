@@ -666,3 +666,167 @@ function createGodRayMaterial(colorHex, opacity) {
       uPulse: { value: 1.0 },
     },
     vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      uniform float uOpacity;
+      uniform float uPulse;
+      varying vec2 vUv;
+      void main() {
+        float verticalFade = smoothstep(0.0, 0.35, vUv.y) * smoothstep(1.0, 0.08, vUv.y);
+        float edgeFade = sin(vUv.x * 3.14159265);
+        edgeFade = pow(max(0.0, edgeFade), 1.85);
+        float alpha = verticalFade * edgeFade * uOpacity * uPulse;
+        gl_FragColor = vec4(uColor, alpha);
+      }
+    `,
+  });
+}
+
+function createPlanarFloorMaterial(colorTex, roughTex) {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uBaseMap: { value: colorTex },
+      uRoughMap: { value: roughTex },
+      uReflectMap: { value: null },
+      uTexMatrix: { value: new THREE.Matrix4() },
+      uFloorTint: { value: new THREE.Color(0x4f5360) },
+      uReflectStrength: { value: 0.48 },
+      uHasReflect: { value: 0.0 },
+      uAccentA: { value: new THREE.Color(0xff6a2a) },
+      uAccentB: { value: new THREE.Color(0x2aa8ff) },
+      uTime: { value: 0.0 },
+    },
+    vertexShader: /* glsl */ `
+      uniform mat4 uTexMatrix;
+      varying vec2 vUv;
+      varying vec4 vReflectUv;
+      varying vec3 vWorldPos;
+      void main() {
+        vUv = uv;
+        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vWorldPos = worldPos.xyz;
+        vReflectUv = uTexMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uBaseMap;
+      uniform sampler2D uRoughMap;
+      uniform sampler2D uReflectMap;
+      uniform vec3 uFloorTint;
+      uniform float uReflectStrength;
+      uniform float uHasReflect;
+      uniform vec3 uAccentA;
+      uniform vec3 uAccentB;
+      uniform float uTime;
+      varying vec2 vUv;
+      varying vec4 vReflectUv;
+      varying vec3 vWorldPos;
+
+      void main() {
+        vec3 base = texture2D(uBaseMap, vUv).rgb * uFloorTint * 1.65;
+        float rough = texture2D(uRoughMap, vUv).r;
+        float gloss = 1.0 - smoothstep(0.03, 0.72, rough);
+
+        vec3 viewDir = normalize(cameraPosition - vWorldPos);
+        float ndotv = clamp(viewDir.y, 0.0, 1.0);
+        float fresnel = 0.22 + 0.78 * pow(1.0 - ndotv, 3.0);
+
+        // Subtle overhead lighting hotspot pool around the turntable
+        float distCenter = length(vUv - vec2(0.484, 0.5));
+        float pool = exp(-distCenter * distCenter * 10.5) * 0.24;
+        base += vec3(pool * 0.92, pool * 0.95, pool * 1.04);
+
+        // Subtle orange/blue bounce glow from the turntable LEDs onto the epoxy floor
+        float ringGlow = exp(-pow(abs(distCenter - 0.145) * 24.0, 2.0));
+        float angle = atan(vUv.y - 0.5, vUv.x - 0.484);
+        float sweep = 0.5 + 0.5 * sin(angle * 2.0 - uTime * 1.15);
+        base += mix(uAccentA, uAccentB, sweep) * ringGlow * 0.28;
+
+        vec3 col = base;
+        if (uHasReflect > 0.5) {
+          vec2 projUv = vReflectUv.xy / max(0.0001, vReflectUv.w);
+          vec3 refl = vec3(0.0);
+          // 5-tap micro-blur proportional to roughness so puddles look razor-sharp and matte epoxy looks satin
+          float blur = (1.0 - gloss) * 0.0042 + 0.0006;
+          refl += texture2D(uReflectMap, projUv).rgb * 0.40;
+          refl += texture2D(uReflectMap, projUv + vec2(blur, 0.0)).rgb * 0.15;
+          refl += texture2D(uReflectMap, projUv - vec2(blur, 0.0)).rgb * 0.15;
+          refl += texture2D(uReflectMap, projUv + vec2(0.0, blur)).rgb * 0.15;
+          refl += texture2D(uReflectMap, projUv - vec2(0.0, blur)).rgb * 0.15;
+          float reflAmt = clamp(uReflectStrength * (0.36 + 0.64 * gloss) * (0.58 + 0.65 * fresnel), 0.0, 0.78);
+          col = mix(col, refl, reflAmt);
+        }
+
+        // Soft corner darkening so the room feels grounded
+        float edge = max(abs(vUv.x - 0.5), abs(vUv.y - 0.5)) * 2.0;
+        col *= 1.0 - smoothstep(0.76, 1.04, edge) * 0.22;
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+}
+
+function buildEngineOnStand() {
+  const g = new THREE.Group();
+  const standMat = new THREE.MeshStandardMaterial({ color: 0x262b33, roughness: 0.42, metalness: 0.85 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: 0xff6a2a, roughness: 0.32, metalness: 0.65 });
+  const blockMat = new THREE.MeshStandardMaterial({ color: 0x565d68, roughness: 0.38, metalness: 0.9 });
+  const coverMat = new THREE.MeshStandardMaterial({ color: 0xd94826, roughness: 0.26, metalness: 0.72 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xdce4ee, roughness: 0.14, metalness: 0.96 });
+
+  // Base H-frame stand
+  const baseSpine = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.1, 1.15), standMat);
+  baseSpine.position.y = 0.16;
+  const frontBar = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.1, 0.12), standMat);
+  frontBar.position.set(0, 0.16, 0.52);
+  const rearBar = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.1, 0.12), standMat);
+  rearBar.position.set(0, 0.16, -0.52);
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.13, 1.05, 0.13), accentMat);
+  post.position.set(0, 0.68, -0.45);
+  post.rotation.x = 0.12;
+  g.add(baseSpine, frontBar, rearBar, post);
+
+  // Casters
+  for (const [cx, cz] of [[-0.44, 0.52], [0.44, 0.52], [-0.44, -0.52], [0.44, -0.52]]) {
+    const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.05, 12), standMat);
+    wheel.rotation.z = Math.PI / 2;
+    wheel.position.set(cx, 0.06, cz);
+    g.add(wheel);
+  }
+
+  // V10 Engine Block
+  const eng = new THREE.Group();
+  eng.position.set(0, 1.08, 0.04);
+  const core = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.78), blockMat);
+  eng.add(core);
+  for (const side of [-1, 1]) {
+    const bank = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.34, 0.76), blockMat);
+    bank.position.set(side * 0.24, 0.22, 0);
+    bank.rotation.z = side * -0.58;
+    const valveCover = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.1, 0.72), coverMat);
+    valveCover.position.set(side * 0.34, 0.38, 0);
+    valveCover.rotation.z = side * -0.58;
+    eng.add(bank, valveCover);
+    // 5 intake velocity stacks / header pipes per bank
+    for (let i = 0; i < 5; i++) {
+      const zOff = -0.26 + i * 0.13;
+      const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.28, 10), chromeMat);
+      pipe.position.set(side * 0.13, 0.48, zOff);
+      pipe.rotation.z = side * 0.45;
+      eng.add(pipe);
+    }
+  }
+  const plenum = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.14, 0.7), chromeMat);
+  plenum.position.set(0, 0.58, 0);
+  const oilPan = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.14, 0.7), standMat);
+  oilPan.position.set(0, -0.28, 0);
+  eng.add(plenum, oilPan);
+  g.add(eng);
