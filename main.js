@@ -71,6 +71,9 @@ import { createRampAsset } from './src/assets/rampAsset.js';
 import { createRiderAsset } from './src/assets/riderAsset.js';
 import { createPlayerSupercarAsset } from './src/assets/playerSupercarAsset.js';
 import { createTrafficVehicle } from './src/assets/trafficAssets.js';
+import { createLobbyShowroomAsset, LOBBY_THEMES, getSavedLobbyTheme } from './src/assets/lobbyShowroomAsset.js';
+import { createLobbyCameraRig } from './src/game/lobbyCameraRig.js';
+import { createLobbyAudio } from './src/game/lobbyAudio.js';
 
 // ======================
 // SCENE, CAMERA & RENDER PIPELINE
@@ -106,6 +109,7 @@ const {
   // touches a manual player's preset at all.
   onGovernorPreset: (preset) => {
     lighting.updateQuality(preset);
+    lobbyShowroom.updateQuality(preset);
     camera.far = (preset.drawDistance || 2400) + 1200;
     camera.updateProjectionMatrix();
     qualityBadgeUI.innerText = `⚙ ${preset.label} · AUTO`;
@@ -113,7 +117,19 @@ const {
 });
 
 const lighting = createLightingSystem(scene, renderer);
+const lobbyShowroom = createLobbyShowroomAsset(scene, renderer);
+const lobbyCameraRig = createLobbyCameraRig(camera);
+lobbyCameraRig.attachInput(window);
+const lobbyAudio = createLobbyAudio();
 const sound = new SoundEngine(camera);
+
+function applyLobbyTheme(themeId) {
+  const t = lobbyShowroom.applyTheme(themeId);
+  lighting.applyLobbyHdr(t.hdrUrl, themeId === 'day' ? 1.15 : themeId === 'night' ? 1.25 : 1.18);
+  document.querySelectorAll('#lobbyThemeSwitch .lobby-theme-btn').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.lobbyTheme === t.id);
+  });
+}
 
 // ======================
 // DOM ELEMENTS
@@ -233,6 +249,18 @@ function showMenuScreen(target) {
     if (el) el.style.display = id === currentMenuScreen ? 'block' : 'none';
   }
   navBtns.forEach((b) => b.classList.toggle('active', b.dataset.screen === currentMenuScreen));
+  if (typeof lobbyShowroom !== 'undefined' && lobbyShowroom) {
+    lobbyShowroom.setLedWallMode(currentMenuScreen === 'leaderboard' ? 'leaderboard' : 'reel');
+  }
+  if (typeof lobbyCameraRig !== 'undefined' && lobbyCameraRig) {
+    lobbyCameraRig.setScreen(currentMenuScreen);
+  }
+  if (typeof lobbyAudio !== 'undefined' && lobbyAudio) {
+    lobbyAudio.playSwipe();
+  }
+  if (currentMenuScreen === 'leaderboard') {
+    refreshLiveLeaderboardPanel();
+  }
   refreshProfileStrip();
 }
 
@@ -245,6 +273,51 @@ function refreshProfileStrip() {
     profileBestValUI.innerText = stored;
   }
   if (profileCarNameUI) profileCarNameUI.innerText = selectedCar.name;
+  const heroSub = document.getElementById('heroStartSub');
+  if (heroSub) heroSub.innerText = `${selectedCar.name} · Endless`;
+  const trophyEl = document.getElementById('profileTrophyCount');
+  if (trophyEl) {
+    const unlocked = Math.min(12, Math.floor(stored / 10000));
+    trophyEl.innerText = `${unlocked} / 12`;
+  }
+  const rankEl = document.getElementById('profileRank');
+  const xpFillEl = document.getElementById('profileXpFill');
+  if (rankEl && xpFillEl) {
+    const lvl = Math.max(1, 1 + Math.floor(stored / 15000));
+    const title = lvl >= 10 ? 'LEGEND' : lvl >= 6 ? 'PRO' : lvl >= 3 ? 'STREET' : 'ROOKIE';
+    rankEl.innerText = `LVL ${lvl} · ${title}`;
+    xpFillEl.style.width = `${Math.max(14, Math.min(100, ((stored % 15000) / 15000) * 100))}%`;
+  }
+}
+
+let lbPanelFetched = false;
+function refreshLiveLeaderboardPanel() {
+  const container = document.getElementById('liveLeaderboardBody');
+  if (!container || lbPanelFetched) return;
+  lbPanelFetched = true;
+  fetch('https://nitro-highway-leaderboard.omkumarr85.workers.dev/api/scores?limit=8&carId=all')
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      const entries = (data && Array.isArray(data.entries)) ? data.entries : [];
+      if (entries.length === 0) {
+        const localBest = Number(localStorage.getItem('highScore')) || 0;
+        container.innerHTML = localBest > 0
+          ? `<div class="aaa-lb-row"><strong>#1</strong><span>${getLocalName()} (Local Best)</span><strong>${localBest.toLocaleString()}</strong></div><p class="shell-note">Global board is live and ready — finish a run to post the first world record!</p>`
+          : '<p class="shell-note">Global board is live and ready — finish a run to claim #1!</p>';
+        return;
+      }
+      container.innerHTML = entries.map((e, i) => `
+        <div class="aaa-lb-row">
+          <strong>#${i + 1}</strong>
+          <span>${String(e.name || e.playerName || 'RACER').replace(/[<>&]/g, '')}</span>
+          <strong>${Number(e.score || 0).toLocaleString()}</strong>
+        </div>
+      `).join('');
+    })
+    .catch(() => {
+      lbPanelFetched = false;
+      container.innerHTML = '<p class="shell-note">Offline — showing local best only.</p>';
+    });
 }
 
 navBtns.forEach((btn) => {
@@ -344,6 +417,7 @@ const barkPBR = createBarkPBR(maxAniso);
 const cloudTexture = createCloudTexture();
 const glowTexture = createGlowTexture();
 
+const outdoorStartIdx = scene.children.length;
 const terrainAsset = createTerrainAsset(scene, terrainPBR);
 const roadAsset = createRoadAsset(scene, asphaltPBR, concretePBR);
 const riverAsset = createRiverAsset(scene, concretePBR);
@@ -358,7 +432,43 @@ const helicopterAsset = createHelicopterAsset(scene, null);
 const roadsidePropsAsset = createRoadsidePropsAsset(scene);
 const mountainDecorAsset = createMountainDecorAsset(scene, glowTexture);
 const rampAsset = createRampAsset(scene);
+const riderStartIdx = scene.children.length;
 const riderAsset = createRiderAsset(scene);
+const riderSceneObjects = new Set(scene.children.slice(riderStartIdx));
+const hiddenByLobby = new Set();
+
+function setOutdoorWorldVisible(vis) {
+  if (!vis) {
+    // Hide every outdoor world child added synchronously or asynchronously
+    // (e.g. instanced trees/rocks loaded via GLTFLoader after init).
+    for (let i = outdoorStartIdx; i < scene.children.length; i++) {
+      const obj = scene.children[i];
+      if (obj === lobbyShowroom.root || obj === carGroup || riderSceneObjects.has(obj)) continue;
+      let isRemote = false;
+      for (const r of remoteRacers.values()) {
+        if (r.carAsset.carGroup === obj) {
+          isRemote = true;
+          break;
+        }
+      }
+      if (isRemote) continue;
+      if (obj.visible) {
+        obj.visible = false;
+        hiddenByLobby.add(obj);
+      }
+    }
+    for (let i = 0; i < skidPool.length; i++) {
+      if (skidPool[i].mesh.visible) {
+        skidPool[i].mesh.visible = false;
+      }
+    }
+  } else if (hiddenByLobby.size > 0) {
+    for (const obj of hiddenByLobby) {
+      obj.visible = true;
+    }
+    hiddenByLobby.clear();
+  }
+}
 
 let selectedCar = CAR_ROSTER[3];
 let selectedTrack = ENDLESS_HIGHWAY;
@@ -648,6 +758,7 @@ const QUALITY_ORDER = ['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'EXTREME'];
 function setQualityPreset(levelKey, userSelected = false) {
   const preset = applyQualityPreset(levelKey, { userSelected });
   lighting.updateQuality(preset);
+  lobbyShowroom.updateQuality(preset);
   camera.far = (preset.drawDistance || 2400) + 1200;
   camera.updateProjectionMatrix();
   qualityBadgeUI.innerText = `⚙ ${preset.label}`;
@@ -657,6 +768,130 @@ function setQualityPreset(levelKey, userSelected = false) {
 }
 
 setQualityPreset(detectRecommendedQuality(renderer));
+applyLobbyTheme(getSavedLobbyTheme());
+
+document.querySelectorAll('#lobbyThemeSwitch .lobby-theme-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    handleFirstInteraction();
+    lobbyAudio.startAmbientLoop();
+    sound.playUIClick();
+    applyLobbyTheme(btn.dataset.lobbyTheme);
+  });
+});
+
+// Stage 4 & 5: AAA Lobby UI, Store/Missions Preview, Garage Camera Pills, Audio & Reduce Motion
+const aaaModalBackdrop = document.getElementById('aaaModalBackdrop');
+const aaaModalTitle = document.getElementById('aaaModalTitle');
+const aaaModalBody = document.getElementById('aaaModalBody');
+const aaaModalClose = document.getElementById('aaaModalClose');
+function openAaaModal(title, html) {
+  if (!aaaModalBackdrop) return;
+  aaaModalTitle.innerText = title;
+  aaaModalBody.innerHTML = html;
+  aaaModalBackdrop.style.display = 'grid';
+}
+if (aaaModalClose) aaaModalClose.addEventListener('click', () => { aaaModalBackdrop.style.display = 'none'; });
+if (aaaModalBackdrop) aaaModalBackdrop.addEventListener('click', (e) => {
+  if (e.target === aaaModalBackdrop) aaaModalBackdrop.style.display = 'none';
+});
+
+const openShopModal = () => openAaaModal('Garage Store (Preview)', `
+  <div class="aaa-store-item"><span>🎨 Chrome Wrap Pack</span><strong>12,000 Credits</strong></div>
+  <div class="aaa-store-item"><span>🔥 Orange Nitro Flames</span><strong>8,500 Credits</strong></div>
+  <div class="aaa-store-item"><span>⚡ 500 Nitro Tokens</span><strong>Earn via Races</strong></div>
+  <p class="shell-note">Fictional in-game currency only — no real payments.</p>
+`);
+const openMissionsModal = () => openAaaModal('Daily Missions', `
+  <div class="aaa-store-item"><span>🏁 Drive 5 km in Endless</span><strong>+1,500 Credits</strong></div>
+  <div class="aaa-store-item"><span>🛫 Hit 3 Highway Ramps</span><strong>+25 Tokens</strong></div>
+  <div class="aaa-store-item"><span>🔥 Use Full Nitro Boost</span><strong>+1,000 Credits</strong></div>
+`);
+const btnCashChip = document.getElementById('btnCashChip');
+const btnNitroChip = document.getElementById('btnNitroChip');
+if (btnCashChip) btnCashChip.addEventListener('click', openShopModal);
+if (btnNitroChip) btnNitroChip.addEventListener('click', openShopModal);
+
+document.querySelectorAll('#lobbyIconDock .dock-icon-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    handleFirstInteraction();
+    lobbyAudio.startAmbientLoop();
+    const dock = btn.dataset.dock;
+    if (dock === 'shop') openShopModal();
+    else if (dock === 'missions') openMissionsModal();
+    else showMenuScreen(dock);
+  });
+});
+
+document.querySelectorAll('#garageCamRow .cam-pill-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    handleFirstInteraction();
+    lobbyAudio.startAmbientLoop();
+    lobbyAudio.playSwipe();
+    document.querySelectorAll('#garageCamRow .cam-pill-btn').forEach((b) => b.classList.remove('active'));
+    btn.classList.add('active');
+    lobbyCameraRig.setGaragePreset(btn.dataset.camPreset);
+  });
+});
+
+const heroStartRaceBtn = document.getElementById('heroStartRaceBtn');
+if (heroStartRaceBtn) {
+  heroStartRaceBtn.addEventListener('click', () => {
+    handleFirstInteraction();
+    lobbyAudio.startAmbientLoop();
+    lobbyAudio.playEngineRev();
+    lobbyCameraRig.triggerLaunch(() => {
+      startRaceNow({ multiplayer: false, seed: Date.now() & 0x7fffffff, sprintKm: 0, withCountdown: false });
+    });
+  });
+}
+
+// Stage 5: Audio & Reduce Motion toggles
+const lobbyAudioToggle = document.getElementById('lobbyAudioToggle');
+const lobbyMusicVol = document.getElementById('lobbyMusicVol');
+const reduceMotionToggle = document.getElementById('reduceMotionToggle');
+let reduceMotionEnabled = localStorage.getItem('nitro_reduce_motion') === '1';
+function applyReduceMotion(flag) {
+  reduceMotionEnabled = Boolean(flag);
+  localStorage.setItem('nitro_reduce_motion', reduceMotionEnabled ? '1' : '0');
+  document.body.classList.toggle('reduce-motion', reduceMotionEnabled);
+  lobbyShowroom.setReduceMotion(reduceMotionEnabled);
+  lobbyCameraRig.setReduceMotion(reduceMotionEnabled);
+  if (reduceMotionToggle) reduceMotionToggle.innerText = reduceMotionEnabled ? 'On' : 'Off';
+}
+applyReduceMotion(reduceMotionEnabled);
+if (reduceMotionToggle) {
+  reduceMotionToggle.addEventListener('click', () => applyReduceMotion(!reduceMotionEnabled));
+}
+if (lobbyAudioToggle) {
+  lobbyAudioToggle.addEventListener('click', () => {
+    lobbyAudio.startAmbientLoop();
+    const next = !lobbyAudio.isMuted();
+    lobbyAudio.setMuted(next);
+    lobbyAudioToggle.innerText = next ? '🔇 Off' : '🔊 On';
+  });
+}
+if (lobbyMusicVol) {
+  lobbyMusicVol.addEventListener('input', () => {
+    lobbyAudio.startAmbientLoop();
+    lobbyAudio.setMusicVolume(Number(lobbyMusicVol.value) / 100);
+  });
+}
+
+// Lobby keyboard navigation: Q / E switch tabs, any key skips intro cinematic
+const LOBBY_TAB_ORDER = ['hub', 'garage', 'trophies', 'leaderboard', 'settings'];
+window.addEventListener('keydown', (e) => {
+  if (gamePhase !== 'lobby') return;
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+  lobbyCameraRig.skipIntro();
+  lobbyAudio.startAmbientLoop();
+  if (e.key === 'q' || e.key === 'Q') {
+    const idx = LOBBY_TAB_ORDER.indexOf(currentMenuScreen);
+    showMenuScreen(LOBBY_TAB_ORDER[(idx - 1 + LOBBY_TAB_ORDER.length) % LOBBY_TAB_ORDER.length]);
+  } else if (e.key === 'e' || e.key === 'E') {
+    const idx = LOBBY_TAB_ORDER.indexOf(currentMenuScreen);
+    showMenuScreen(LOBBY_TAB_ORDER[(idx + 1) % LOBBY_TAB_ORDER.length]);
+  }
+});
 
 const CAMERA_VIEWS = [
   { name: '📷 CHASE', mode: 'chase', height: 3.9, dist: 10.8, lookAhead: 56, baseFov: 72 },
@@ -883,6 +1118,10 @@ function selectCar(carId, notifyPeer = true) {
 
   specCarNameUI.innerText = selectedCar.name;
   specCarClassUI.innerText = selectedCar.className;
+  if (typeof lobbyCameraRig !== 'undefined' && lobbyCameraRig && gamePhase === 'lobby') {
+    lobbyCameraRig.triggerCarSwitch();
+    if (typeof lobbyAudio !== 'undefined' && lobbyAudio) lobbyAudio.playEngineRev();
+  }
   specBoostMaxUI.innerText = selectedCar.boostMaxKMH;
   specEngineSoundUI.innerText = `🔊 ${selectedCar.engineBadge}`;
   specTaglineUI.innerText = selectedCar.tagline;
@@ -1600,8 +1839,12 @@ function startRace(args) {
 }
 
 function startRaceNow({ multiplayer, seed, sprintKm, settings = null, withCountdown }) {
-  // Step 5a: leaving the dark-garage menu — restore the race environment
-  // (sky/fog/lighting) that the lobby overrides every frame.
+  // Leaving the enclosed showroom hall — restore outdoor race world & sky/fog.
+  lobbyShowroom.hide();
+  lobbyCameraRig.resetLaunch();
+  lobbyAudio.stopForRace();
+  setOutdoorWorldVisible(true);
+  lighting.setShowcaseMode(false);
   setEnvironmentMode(envModeIdx);
   isMultiplayer = !!multiplayer;
   sprintGoalKm = sprintKm || 0;
@@ -1868,6 +2111,7 @@ function returnToGarage() {
   roofGroup.visible = true;
   seatedDriverGroup.visible = false;
   lobbyOverlayUI.style.display = 'block';
+  lobbyAudio.resumeForLobby();
   showMenuScreen('hub');
   syncMobileControlsVisibility();
 }
@@ -2271,16 +2515,16 @@ function animate() {
   // 1. SIDE-DOCKED AUTOMOTIVE SHOWROOM + 3D RIDER + 360° MOUNTAIN VALLEY
   // ======================
   if (gamePhase === 'lobby') {
-    showcaseAngle += dt * 0.34;
+    showcaseAngle += dt * 0.24;
     const f0 = getRoadFrameInto(_frame0, 0, 0);
-    lighting.setShowcaseMode(true, f0.x, f0.y);
-    // Step 5a dark-garage menu scene: dark backdrop + fog while in the lobby.
-    // The lighting system's garage enclosure (floor/wall) renders the room;
-    // startRaceNow() restores the race sky/fog via setEnvironmentMode().
+    setOutdoorWorldVisible(false);
+    lighting.setShowcaseMode(true, f0.x, f0.y, true);
+    const activeTheme = lobbyShowroom.getTheme();
+    GARAGE_BG_COLOR.setHex(activeTheme.bgHex);
     scene.background = GARAGE_BG_COLOR;
     if (scene.fog) {
-      scene.fog.color.setHex(0x05070c);
-      scene.fog.density = 0.0038;
+      scene.fog.color.setHex(activeTheme.fogHex);
+      scene.fog.density = activeTheme.fogDensity;
     }
 
     const remoteList = Array.from(remoteRacers.values());
@@ -2296,7 +2540,7 @@ function animate() {
     carGroup.visible = true;
 
     for (const w of spinWheels) {
-      w.rotation.x -= dt * 2.2;
+      w.rotation.x -= dt * 0.45;
     }
 
     const remoteSlots = [];
@@ -2309,7 +2553,7 @@ function animate() {
       rCar.rotation.set(f0.pitch, f0.yaw, 0);
       r.carAsset.updateNitroFX(false, false, dt, elapsedSec);
       for (const w of r.carAsset.spinWheels) {
-        w.rotation.x -= dt * 2.2;
+        w.rotation.x -= dt * 0.45;
       }
       remoteSlots.push({
         id: r.id,
@@ -2321,33 +2565,17 @@ function animate() {
 
     riderAsset.updateShowcase(f0, dt, localRiderX, remoteSlots);
 
-    const framing = playerCar.getFramingMetrics ? playerCar.getFramingMetrics() : { camRadius: 8.4, height: 1.5 };
-    const camR = framing.camRadius + Math.min(9.5, remoteList.length * 2.5);
-    const lookX = totalShowroom > 1 ? f0.x : f0.x - 0.55;
-    camera.fov += (50 - camera.fov) * 0.1 * step;
-    camera.updateProjectionMatrix();
-    camera.position.set(
-      (totalShowroom > 1 ? f0.x : f0.x - 0.5) + Math.sin(showcaseAngle) * camR,
-      f0.y + 1.45 + framing.height * 0.62 + Math.min(1.2, remoteList.length * 0.3),
-      Math.cos(showcaseAngle) * camR
-    );
-    camera.lookAt(lookX, f0.y + framing.height * 0.48, 0);
+    // Stage 3: cinematic camera rig (intro fly-through, hero drift, Garage orbit, Trophies/Leaderboard/Settings angles)
+    lobbyCameraRig.update(dt, elapsedSec, {
+      centerX: f0.x,
+      groundY: f0.y,
+      remoteCount: remoteList.length,
+    });
+    lobbyShowroom.setGarageDoorOpen(lobbyCameraRig.getLaunchProgress());
 
-    terrainAsset.update(0, envMode.isSnow);
-    roadAsset.update(0, 0, 0, sound, envMode.isSnow);
-    riverAsset.update(0, elapsedSec, envMode);
-    guardrailAsset.update(0, 0);
-    streetlightAsset.update(0, 0, 0, sound, envMode.isNightLight);
-    treeAsset.update(0, 0, 0, 0, sound, getActivePreset().foliageRatio, envMode.isSnow);
-    skyCloudAsset.update(0.04, step);
-    weatherAsset.update(envMode.isRain, envMode.isSnow, carGroup.position.x, 0.05, step, isMobileControls);
+    // Update the Stage 1/2 enclosed showroom-garage hall & animate brand wall/skyline/LEDs/dust
+    lobbyShowroom.update(elapsedSec, dt, f0.x, f0.y, camera.position.x * 0.08);
     playerCar.updateNitroFX(false, false, dt, elapsedSec);
-    birdAsset.update(0, 0, dt, step, envMode.isNightLight, 0, sound);
-    scenicSkyAsset.update(0, 0, dt, 0.08, step);
-    helicopterAsset.update(0, 0, dt, step, envMode.isNightLight, 0, sound);
-    roadsidePropsAsset.update(0, 0, selectedCar.boostMaxKMH);
-    mountainDecorAsset.update(0, 0, dt, envMode.isNightLight, envMode.isSnow);
-    rampAsset.update(0, 0, dt);
 
     for (const t of trafficCars) t.visible = false;
     sound.update({
@@ -2363,12 +2591,14 @@ function animate() {
       paused: true,
       gameOver: false,
     });
-    lighting.updateShadowTarget(carGroup.position.x);
     setDynamicEffects({ speedRatio: 0, nitro: 0, warmth: envMode.warmth ?? 0 });
+    lobbyShowroom.renderPlanarReflection(camera);
     renderFrame();
     return;
   }
 
+  lobbyShowroom.hide();
+  setOutdoorWorldVisible(true);
   lighting.setShowcaseMode(false);
 
   // ======================
