@@ -3338,13 +3338,17 @@ function stepSimulation(isLastStep) {
 
   updateParticles(dt, step);
 
-  // Camera follow (with Airborne Jump Landing Vision & Trauma Shake)
+  // Camera follow (Forza-style FOV kick, speed-linked road micro-shake & trauma shake — respects Reduce Motion)
   const camCfg = CAMERA_VIEWS[camViewIdx];
-  const targetFov = camCfg.baseFov + (speed / carBoostMaxSpeed) * 16 + (nitroPressed || boostPadActive ? 4 : 0) + (airborne ? 5 : 0);
+  const speedRatioCam = Math.min(1, speed / Math.max(0.01, carBoostMaxSpeed));
+  const fovKick = reduceMotionEnabled ? 0 : speedRatioCam * 20 + (nitroPressed || boostPadActive ? 7.5 : 0) + (airborne ? 5 : 0);
+  const targetFov = camCfg.baseFov + fovKick;
   camera.fov += (targetFov - camera.fov) * 0.08 * step;
   camera.updateProjectionMatrix();
 
-  const shake = (nitroPressed || boostPadActive ? 0.035 : 0) + (onGrass ? 0.08 : 0) + (isDrifting ? 0.018 : 0) + crashTrauma * 0.42;
+  const microRoadShake = speedRatioCam > 0.35 ? Math.pow((speedRatioCam - 0.35) / 0.65, 1.5) * 0.022 : 0;
+  const rawShake = microRoadShake + (nitroPressed || boostPadActive ? 0.042 : 0) + (onGrass ? 0.085 : 0) + (isDrifting ? 0.022 : 0) + crashTrauma * 0.42;
+  const shake = reduceMotionEnabled ? 0 : rawShake;
   const shakeX = shake ? (Math.random() - 0.5) * shake : 0;
   const shakeY = shake ? (Math.random() - 0.5) * shake : 0;
 
