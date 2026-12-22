@@ -1211,6 +1211,8 @@ function selectCar(carId, notifyPeer = true) {
     lobbyCameraRig.triggerCarSwitch();
     const lenEstimate = selectedCar.id === 'viper-gtr' ? 10.6 : selectedCar.id === 'nitro-xgt' ? 10.2 : 9.6;
     lobbyCameraRig.setCarFitRadius(lenEstimate);
+    const snugRadius = selectedCar.id === 'viper-gtr' ? 4.25 : selectedCar.id === 'apex-rs' ? 3.85 : 4.05;
+    if (typeof lobbyShowroom !== 'undefined' && lobbyShowroom) lobbyShowroom.setTurntableTargetRadius(snugRadius);
     if (typeof lobbyAudio !== 'undefined' && lobbyAudio) lobbyAudio.playEngineRev();
   }
   specBoostMaxUI.innerText = selectedCar.boostMaxKMH;
@@ -2621,8 +2623,8 @@ function animate() {
     const totalShowroom = 1 + remoteList.length;
     const slotSpacing = totalShowroom > 1 ? Math.min(6.4, 24 / totalShowroom) : 0;
     const localSlotX = totalShowroom > 1 ? -(totalShowroom - 1) * 0.5 * slotSpacing : 0.35;
-    // Keep rider fixed safely beside the spinning platform (never parented to turntable!)
-    const localRiderX = totalShowroom > 1 ? localSlotX - 3.6 : -4.45;
+    // Keep rider fixed safely on the spotlit display pad OFF the spinning turntable!
+    const localRiderX = totalShowroom > 1 ? localSlotX - 4.4 : -5.25;
 
     // Stage 1: rotating turntable driven by lobbyTurntable controller
     const ttAngle = lobbyTurntable.update(dt, currentMenuScreen, reduceMotionEnabled);

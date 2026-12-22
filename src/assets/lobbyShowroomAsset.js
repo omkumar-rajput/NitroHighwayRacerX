@@ -2,24 +2,26 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { createLobbyBrandWallAsset } from './lobbyBrandWallAsset.js';
+import { createSymmetricTurntable } from './lobbyTurntableAsset.js';
+import { createNycSkylineBackdrop } from './lobbyNycSkylineAsset.js';
 
 export const LOBBY_THEME_STORAGE_KEY = 'nitro_lobby_theme';
 
 export const LOBBY_THEMES = {
   day: {
     id: 'day',
-    label: 'Day Studio',
-    icon: '☀',
-    hdrUrl: './assets/hdr/sunny.hdr',
-    bgHex: 0xcbd8e6,
-    fogHex: 0xcbd8e6,
-    fogDensity: 0.0022,
-    exposure: 0.96,
-    wallColor: 0x3b424d,
-    wallSecondary: 0x1e242e,
-    archColor: 0xcfd6de,
-    floorTint: 0x9aa4b0,
-    reflectionStrength: 0.38,
+    label: 'Rainy Night',
+    icon: '🌧',
+    hdrUrl: './assets/hdr/rain.hdr',
+    bgHex: 0x050a16,
+    fogHex: 0x081020,
+    fogDensity: 0.0028,
+    exposure: 1.04,
+    wallColor: 0x161b26,
+    wallSecondary: 0x0d111a,
+    archColor: 0x1f2738,
+    floorTint: 0x263144,
+    reflectionStrength: 0.68,
     softboxColor: 0xf8fbff,
     softboxIntensity: 2.3,
     ledPrimary: 0x2aa8ff,
@@ -136,7 +138,7 @@ export function getSavedLobbyTheme() {
     const saved = localStorage.getItem(LOBBY_THEME_STORAGE_KEY);
     if (saved && LOBBY_THEMES[saved]) return saved;
   } catch (_) {}
-  return 'sunset';
+  return 'night';
 }
 
 export function saveLobbyTheme(themeId) {
@@ -1011,73 +1013,37 @@ export function createLobbyShowroomAsset(scene, renderer) {
   ensureReflectRT(reflectSize);
 
   // ======================
-  // 2. MODELED THICK CIRCULAR TURNTABLE (TOP FLUSH AT Y = 0.00)
+  // 2. STAGE 1 — SYMMETRIC, SMALLER, HEAVY 3D LATHE TURNTABLE (EXACT CAR PIVOT X = +0.35!)
   // ======================
-  const turntableGroup = new THREE.Group();
-  turntableGroup.position.set(TURN_X, -0.025, TURN_Z);
-  root.add(turntableGroup);
+  const symTurntable = createSymmetricTurntable({ floorY: FLOOR_Y, initialRadius: 4.0 });
+  symTurntable.group.position.set(0.35, 0, 0);
+  root.add(symTurntable.group);
 
-  const ttDeckTex = createTurntableDeckTexture();
-  const ttDeckMat = new THREE.MeshStandardMaterial({
-    map: ttDeckTex,
-    roughness: 0.18,
-    metalness: 0.72,
-    envMapIntensity: 1.45,
-  });
-  const ttDeck = new THREE.Mesh(new THREE.CylinderGeometry(TURN_RADIUS - 0.12, TURN_RADIUS - 0.08, 0.16, 72), ttDeckMat);
-  ttDeck.position.y = -0.08;
-  ttDeck.receiveShadow = true;
-  turntableGroup.add(ttDeck);
-
-  // Outer chamfered brushed-metal rim
-  const ttRim = new THREE.Mesh(new THREE.CylinderGeometry(TURN_RADIUS + 0.18, TURN_RADIUS + 0.42, 0.155, 72), brushedMat);
-  ttRim.position.y = -0.083;
-  ttRim.receiveShadow = true;
-  turntableGroup.add(ttRim);
-
-  // Animated LED ring segments around turntable perimeter (counter-rotate for motion effect!)
-  const ttLedGroup = new THREE.Group();
-  turntableGroup.add(ttLedGroup);
-  const ttLedSegments = [];
-  const SEG_COUNT = 24;
-  for (let i = 0; i < SEG_COUNT; i++) {
-    const a0 = (i / SEG_COUNT) * Math.PI * 2;
-    const arcLen = (Math.PI * 2) / SEG_COUNT - 0.04;
-    const segGeo = new THREE.RingGeometry(TURN_RADIUS - 0.04, TURN_RADIUS + 0.09, 8, 1, a0, arcLen);
-    const segMat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff6a2a : 0x2aa8ff, side: THREE.DoubleSide });
-    const seg = new THREE.Mesh(segGeo, segMat);
-    seg.rotation.x = -Math.PI / 2;
-    seg.position.y = 0.006;
-    ttLedGroup.add(seg);
-    ttLedSegments.push({ mat: segMat, idx: i });
-  }
-  let turntableAngle = 0;
-
-  // Secondary lower LED halo strip wrapping the outer bevel
-  const ttOuterHalo = new THREE.Mesh(
-    new THREE.TorusGeometry(TURN_RADIUS + 0.34, 0.028, 8, 72),
-    ledMatSecondary
+  // Stage 2 — Fixed driver spotlit display pad completely OFF the spinning turntable!
+  const driverPadGroup = new THREE.Group();
+  driverPadGroup.name = 'DriverSpotlitPad';
+  driverPadGroup.position.set(-5.25, FLOOR_Y, 1.35);
+  const padMatMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.68, 0.76, 0.036, 48),
+    new THREE.MeshStandardMaterial({ color: 0x161b24, roughness: 0.55, metalness: 0.45 })
   );
-  ttOuterHalo.rotation.x = Math.PI / 2;
-  ttOuterHalo.position.y = -0.11;
-  turntableGroup.add(ttOuterHalo);
-
-  // Soft contact shadow decal under hero car position
-  const contactShadowTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
-    const g = ctx.createRadialGradient(w / 2, h / 2, 18, w / 2, h / 2, w / 2);
-    g.addColorStop(0, 'rgba(0,0,0,0.72)');
-    g.addColorStop(0.55, 'rgba(0,0,0,0.28)');
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-  }, [1, 1], false);
-  const carContactShadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(5.6, 8.2),
-    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.72, depthWrite: false })
+  padMatMesh.position.y = 0.018;
+  padMatMesh.receiveShadow = true;
+  const padRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.65, 0.71, 48),
+    new THREE.MeshBasicMaterial({ color: 0x2aa8ff, side: THREE.DoubleSide, transparent: true, opacity: 0.75 })
   );
-  carContactShadow.rotation.x = -Math.PI / 2;
-  carContactShadow.position.set(1.0, 0.008, 0);
-  turntableGroup.add(carContactShadow);
+  padRing.rotation.x = -Math.PI / 2;
+  padRing.position.y = 0.04;
+  const driverSpotCone = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.28, 1.35, 6.2, 24, 1, true),
+    createGodRayMaterial(0xdbeafe, 0.07)
+  );
+  driverSpotCone.position.y = 3.1;
+  const driverSpotLight = new THREE.PointLight(0xeef6ff, 1.8, 9, 1.2);
+  driverSpotLight.position.set(0, 3.8, 0.6);
+  driverPadGroup.add(padMatMesh, padRing, driverSpotCone, driverSpotLight);
+  root.add(driverPadGroup);
 
   // ======================
   // 3. BACK HERO WALL (Z = -15) — RESERVED FOR STAGE 2 BRAND SIGN + LED WALL
@@ -1139,49 +1105,37 @@ export function createLobbyShowroomAsset(scene, renderer) {
   }
 
   // ======================
-  // 4. FRONT / EXIT WALL (Z = +15) WITH ROLLING GARAGE DOOR
+  // 4. FRONT (+Z) PANORAMIC NYC NIGHT SKYLINE WALL (NO SHUTTER / NO EXIT // EXPRESSWAY!)
   // ======================
-  const frontWall = new THREE.Mesh(new THREE.BoxGeometry(HALL_W, HALL_H, 0.5), mainWallMat);
-  frontWall.position.set(0, FLOOR_Y + HALL_H / 2, HALL_D / 2 + 0.25);
-  root.add(frontWall);
+  const nycSkyline = createNycSkylineBackdrop(root, { hallW: HALL_W, hallD: HALL_D, floorY: FLOOR_Y });
 
-  // Rolling steel garage door (recessed cleanly at center)
-  const garageDoorMat = new THREE.MeshStandardMaterial({
-    map: createGarageDoorTexture(),
-    roughness: 0.42,
-    metalness: 0.68,
-  });
-  const garageDoor = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 5.4), garageDoorMat);
-  garageDoor.position.set(0, FLOOR_Y + 2.7, HALL_D / 2 - 0.08);
-  garageDoor.rotation.y = Math.PI;
-  root.add(garageDoor);
-
-  // Guide tracks + overhead drum housing
-  for (const sx of [-4.9, 4.9]) {
-    const track = new THREE.Mesh(new THREE.BoxGeometry(0.28, 5.6, 0.34), steelMat);
-    track.position.set(sx, FLOOR_Y + 2.8, HALL_D / 2 - 0.18);
-    root.add(track);
+  // Low dark steel dado rail + sleek panoramic black-steel window mullions across +Z
+  const frontDado = new THREE.Mesh(new THREE.BoxGeometry(HALL_W, 0.85, 0.36), secWallMat);
+  frontDado.position.set(0, FLOOR_Y + 0.42, HALL_D / 2 - 0.12);
+  root.add(frontDado);
+  for (let mx = -16; mx <= 16; mx += 8) {
+    const mull = new THREE.Mesh(new THREE.BoxGeometry(0.28, HALL_H, 0.34), steelMat);
+    mull.position.set(mx, FLOOR_Y + HALL_H / 2, HALL_D / 2 - 0.12);
+    root.add(mull);
   }
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 10.2, 18), brushedMat);
-  drum.rotation.z = Math.PI / 2;
-  drum.position.set(0, FLOOR_Y + 5.75, HALL_D / 2 - 0.36);
-  root.add(drum);
+  const frontHorizMull = new THREE.Mesh(new THREE.BoxGeometry(HALL_W, 0.2, 0.28), steelMat);
+  frontHorizMull.position.set(0, FLOOR_Y + 5.8, HALL_D / 2 - 0.12);
+  root.add(frontHorizMull);
 
-  // Illuminated EXIT EXPRESSWAY header sign above garage door
-  const exitSign = new THREE.Mesh(
-    new THREE.PlaneGeometry(4.6, 1.0),
-    new THREE.MeshBasicMaterial({ map: createNeonSignTexture('EXIT // EXPRESSWAY', '#ff6a2a'), transparent: true })
+  // Subtle NYC loft fictional hanging neon signs ("GARAGE 57" & "NITRO CLUB")
+  const garage57Sign = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.8, 0.92),
+    new THREE.MeshBasicMaterial({ map: createNeonSignTexture('GARAGE 57', '#ff5ea8'), transparent: true, side: THREE.DoubleSide })
   );
-  exitSign.position.set(0, FLOOR_Y + 6.9, HALL_D / 2 - 0.08);
-  exitSign.rotation.y = Math.PI;
-  root.add(exitSign);
-
-  // Front wall LED accent strips
-  for (const sx of [-12, 12]) {
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.08, 0.08), sx < 0 ? ledMatSecondary : ledMatPrimary);
-    bar.position.set(sx, FLOOR_Y + 7.2, HALL_D / 2 - 0.08);
-    root.add(bar);
-  }
+  garage57Sign.position.set(-10.2, FLOOR_Y + 8.4, HALL_D / 2 - 0.35);
+  garage57Sign.rotation.y = Math.PI;
+  const nitroClubSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.8, 0.92),
+    new THREE.MeshBasicMaterial({ map: createNeonSignTexture('NITRO CLUB', '#2aa8ff'), transparent: true, side: THREE.DoubleSide })
+  );
+  nitroClubSign.position.set(10.2, FLOOR_Y + 8.4, HALL_D / 2 - 0.35);
+  nitroClubSign.rotation.y = Math.PI;
+  root.add(garage57Sign, nitroClubSign);
 
   // ======================
   // 5. ARCHED SIDE WALLS (X = ±20) + FLOOR-TO-CEILING ANIMATED SKYLINE WINDOWS
@@ -1692,6 +1646,7 @@ export function createLobbyShowroomAsset(scene, renderer) {
 
     if (renderer) renderer.toneMappingExposure = t.exposure;
     if (brandWall) brandWall.applyTheme(t);
+    if (nycSkyline) nycSkyline.applyTheme(t.id === 'day' ? 'rain' : t.id);
     return t;
   }
 
@@ -1728,15 +1683,9 @@ export function createLobbyShowroomAsset(scene, renderer) {
     // Gentle floor shader pulse
     floorMat.uniforms.uTime.value = elapsedSec;
 
-    // Animate turntable LED segments with sweeping orange/blue wave
-    colA.setHex(activeTheme.ledPrimary);
-    colB.setHex(activeTheme.ledSecondary);
-    for (let i = 0; i < ttLedSegments.length; i++) {
-      const seg = ttLedSegments[i];
-      const wave = 0.5 + 0.5 * Math.sin(elapsedSec * 2.1 - (i / SEG_COUNT) * Math.PI * 2);
-      const pulse = 0.65 + 0.35 * wave;
-      seg.mat.color.copy(colA).lerp(colB, wave).multiplyScalar(pulse * Math.min(1.4, activeTheme.neonBoost));
-    }
+    // Update Stage 1 symmetric turntable & Stage 3 NYC night skyline
+    symTurntable.update(elapsedSec, dt, activeTheme.ledPrimary, activeTheme.ledSecondary);
+    nycSkyline.update(elapsedSec, dt);
 
     // Slow breathing light animation on ceiling LED bars
     for (const bar of ceilingLedBars) {
@@ -1746,10 +1695,6 @@ export function createLobbyShowroomAsset(scene, renderer) {
 
     // Animate Stage 2 brand wall & LED video wall
     if (brandWall) brandWall.update(elapsedSec, dt, reduceMotion);
-
-    // Animate garage door roll-up during Stage 3 START RACE launch transition
-    garageDoor.position.y = FLOOR_Y + 2.7 + garageDoorOpen * 5.2;
-    garageDoor.scale.y = Math.max(0.05, 1 - garageDoorOpen * 0.92);
 
     // Subtle god-ray breathing
     const rayPulse = 0.88 + 0.12 * Math.sin(elapsedSec * 0.65);
@@ -1874,10 +1819,11 @@ export function createLobbyShowroomAsset(scene, renderer) {
   }
 
   function setTurntableAngle(rad) {
-    turntableAngle = rad;
-    ttDeck.rotation.y = rad;
-    ttLedGroup.rotation.y = -rad * 1.4; // counter-rotate LED ring for crisp motion effect
-    carContactShadow.rotation.z = rad;
+    symTurntable.setAngle(rad);
+  }
+
+  function setTurntableTargetRadius(r) {
+    symTurntable.setTargetRadius(r);
   }
 
   function setLedWallMode(mode) {
@@ -1903,6 +1849,7 @@ export function createLobbyShowroomAsset(scene, renderer) {
     setReduceMotion,
     setGarageDoorOpen,
     setTurntableAngle,
+    setTurntableTargetRadius,
     getTheme,
     getThemeId,
   };
