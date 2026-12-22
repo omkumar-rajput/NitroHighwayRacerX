@@ -1022,3 +1022,167 @@ export function createLobbyShowroomAsset(scene, renderer) {
     map: ttDeckTex,
     roughness: 0.18,
     metalness: 0.72,
+    envMapIntensity: 1.45,
+  });
+  const ttDeck = new THREE.Mesh(new THREE.CylinderGeometry(TURN_RADIUS - 0.12, TURN_RADIUS - 0.08, 0.16, 72), ttDeckMat);
+  ttDeck.position.y = -0.08;
+  ttDeck.receiveShadow = true;
+  turntableGroup.add(ttDeck);
+
+  // Outer chamfered brushed-metal rim
+  const ttRim = new THREE.Mesh(new THREE.CylinderGeometry(TURN_RADIUS + 0.18, TURN_RADIUS + 0.42, 0.155, 72), brushedMat);
+  ttRim.position.y = -0.083;
+  ttRim.receiveShadow = true;
+  turntableGroup.add(ttRim);
+
+  // Animated LED ring segments around turntable perimeter (orange & blue sweep)
+  const ttLedSegments = [];
+  const SEG_COUNT = 24;
+  for (let i = 0; i < SEG_COUNT; i++) {
+    const a0 = (i / SEG_COUNT) * Math.PI * 2;
+    const arcLen = (Math.PI * 2) / SEG_COUNT - 0.04;
+    const segGeo = new THREE.RingGeometry(TURN_RADIUS - 0.04, TURN_RADIUS + 0.09, 8, 1, a0, arcLen);
+    const segMat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff6a2a : 0x2aa8ff, side: THREE.DoubleSide });
+    const seg = new THREE.Mesh(segGeo, segMat);
+    seg.rotation.x = -Math.PI / 2;
+    seg.position.y = 0.006;
+    turntableGroup.add(seg);
+    ttLedSegments.push({ mat: segMat, idx: i });
+  }
+
+  // Secondary lower LED halo strip wrapping the outer bevel
+  const ttOuterHalo = new THREE.Mesh(
+    new THREE.TorusGeometry(TURN_RADIUS + 0.34, 0.028, 8, 72),
+    ledMatSecondary
+  );
+  ttOuterHalo.rotation.x = Math.PI / 2;
+  ttOuterHalo.position.y = -0.11;
+  turntableGroup.add(ttOuterHalo);
+
+  // Soft contact shadow decal under hero car position
+  const contactShadowTex = makeCanvasTexture(256, 256, (ctx, w, h) => {
+    const g = ctx.createRadialGradient(w / 2, h / 2, 18, w / 2, h / 2, w / 2);
+    g.addColorStop(0, 'rgba(0,0,0,0.72)');
+    g.addColorStop(0.55, 'rgba(0,0,0,0.28)');
+    g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }, [1, 1], false);
+  const carContactShadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.6, 8.2),
+    new THREE.MeshBasicMaterial({ map: contactShadowTex, transparent: true, opacity: 0.72, depthWrite: false })
+  );
+  carContactShadow.rotation.x = -Math.PI / 2;
+  carContactShadow.position.set(1.0, 0.008, 0);
+  turntableGroup.add(carContactShadow);
+
+  // ======================
+  // 3. BACK HERO WALL (Z = -15) — RESERVED FOR STAGE 2 BRAND SIGN + LED WALL
+  // ======================
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(HALL_W, HALL_H, 0.5), mainWallMat);
+  backWall.position.set(0, FLOOR_Y + HALL_H / 2, -HALL_D / 2 - 0.25);
+  backWall.receiveShadow = true;
+  root.add(backWall);
+
+  // Recessed dark hero center panel where Stage 2's 10m 3D sign will mount
+  const heroBackplate = new THREE.Mesh(new THREE.BoxGeometry(16.8, 6.4, 0.28), secWallMat);
+  heroBackplate.position.set(0, 5.8, -HALL_D / 2 + 0.14);
+  root.add(heroBackplate);
+
+  // Architectural horizontal brushed-metal louvers across the hero backing
+  for (let ly = 3.2; ly <= 8.4; ly += 0.65) {
+    const louver = new THREE.Mesh(new THREE.BoxGeometry(16.2, 0.06, 0.08), steelMat);
+    louver.position.set(0, ly, -HALL_D / 2 + 0.31);
+    root.add(louver);
+  }
+
+  // Top & bottom glowing trim bars framing the hero wall bay
+  const heroTrimTop = new THREE.Mesh(new THREE.BoxGeometry(17.0, 0.09, 0.12), ledMatPrimary);
+  heroTrimTop.position.set(0, 9.0, -HALL_D / 2 + 0.28);
+  const heroTrimBot = new THREE.Mesh(new THREE.BoxGeometry(17.0, 0.09, 0.12), ledMatSecondary);
+  heroTrimBot.position.set(0, 2.6, -HALL_D / 2 + 0.28);
+  root.add(heroTrimTop, heroTrimBot);
+
+  // Stage 2: mount 3D extruded chrome/neon brand wall + animated LED video wall
+  const brandWall = createLobbyBrandWallAsset(root);
+  let reduceMotion = false;
+  let garageDoorOpen = 0;
+
+  // Vertical brushed-metal architectural ribs along back wall wings
+  for (const x of [-17.5, -14.5, -11.5, -9.2, 9.2, 11.5, 14.5, 17.5]) {
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.42, HALL_H, 0.55), archMat);
+    rib.position.set(x, FLOOR_Y + HALL_H / 2, -HALL_D / 2 + 0.24);
+    const led = new THREE.Mesh(new THREE.BoxGeometry(0.06, HALL_H - 1.2, 0.08), x < 0 ? ledMatPrimary : ledMatSecondary);
+    led.position.set(x, FLOOR_Y + HALL_H / 2, -HALL_D / 2 + 0.53);
+    root.add(rib, led);
+  }
+
+  // Framed automotive posters flanking the hero wall
+  const posterSpecs = [
+    [-16.0, 4.2, 'APEX X', '#2e1d36', '#ff6a2a'],
+    [-13.0, 4.2, 'V12 GT', '#13283d', '#2aa8ff'],
+    [13.0, 4.2, 'NITRO', '#2b1a14', '#ff6a2a'],
+    [16.0, 4.2, 'HYPER', '#122238', '#38bdf8'],
+  ];
+  for (const [px, py, title, cA, cB] of posterSpecs) {
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.85, 0.12), steelMat);
+    frame.position.set(px, py, -HALL_D / 2 + 0.18);
+    const art = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.92, 2.62),
+      new THREE.MeshBasicMaterial({ map: createPosterTexture(title, cA, cB) })
+    );
+    art.position.set(px, py, -HALL_D / 2 + 0.25);
+    root.add(frame, art);
+  }
+
+  // ======================
+  // 4. FRONT / EXIT WALL (Z = +15) WITH ROLLING GARAGE DOOR
+  // ======================
+  const frontWall = new THREE.Mesh(new THREE.BoxGeometry(HALL_W, HALL_H, 0.5), mainWallMat);
+  frontWall.position.set(0, FLOOR_Y + HALL_H / 2, HALL_D / 2 + 0.25);
+  root.add(frontWall);
+
+  // Rolling steel garage door (recessed cleanly at center)
+  const garageDoorMat = new THREE.MeshStandardMaterial({
+    map: createGarageDoorTexture(),
+    roughness: 0.42,
+    metalness: 0.68,
+  });
+  const garageDoor = new THREE.Mesh(new THREE.PlaneGeometry(9.6, 5.4), garageDoorMat);
+  garageDoor.position.set(0, FLOOR_Y + 2.7, HALL_D / 2 - 0.08);
+  garageDoor.rotation.y = Math.PI;
+  root.add(garageDoor);
+
+  // Guide tracks + overhead drum housing
+  for (const sx of [-4.9, 4.9]) {
+    const track = new THREE.Mesh(new THREE.BoxGeometry(0.28, 5.6, 0.34), steelMat);
+    track.position.set(sx, FLOOR_Y + 2.8, HALL_D / 2 - 0.18);
+    root.add(track);
+  }
+  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 10.2, 18), brushedMat);
+  drum.rotation.z = Math.PI / 2;
+  drum.position.set(0, FLOOR_Y + 5.75, HALL_D / 2 - 0.36);
+  root.add(drum);
+
+  // Illuminated EXIT EXPRESSWAY header sign above garage door
+  const exitSign = new THREE.Mesh(
+    new THREE.PlaneGeometry(4.6, 1.0),
+    new THREE.MeshBasicMaterial({ map: createNeonSignTexture('EXIT // EXPRESSWAY', '#ff6a2a'), transparent: true })
+  );
+  exitSign.position.set(0, FLOOR_Y + 6.9, HALL_D / 2 - 0.08);
+  exitSign.rotation.y = Math.PI;
+  root.add(exitSign);
+
+  // Front wall LED accent strips
+  for (const sx of [-12, 12]) {
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.08, 0.08), sx < 0 ? ledMatSecondary : ledMatPrimary);
+    bar.position.set(sx, FLOOR_Y + 7.2, HALL_D / 2 - 0.08);
+    root.add(bar);
+  }
+
+  // ======================
+  // 5. ARCHED SIDE WALLS (X = ±20) + FLOOR-TO-CEILING ANIMATED SKYLINE WINDOWS
+  // ======================
+  const skylineMat = createWindowSkylineMaterial();
+
+  for (const side of [-1, 1]) {
