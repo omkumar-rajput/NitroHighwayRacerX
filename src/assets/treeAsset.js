@@ -88,6 +88,18 @@ function tuneFoliageMat(mat, isPine = true, isBroadleaf = false) {
             vec3 pineSnow = vec3(0.86, 0.92, 0.98);
             diffuseColor.rgb = mix(darkSpruce, pineSnow, topMask * 0.84);
           }
+        } else {
+          // Forza-inspired warm sunlit autumn/olive foliage grading (zero extra draw calls)
+          float crownSun = smoothstep(-0.2, 0.75, vSnowUp);
+          if (uIsBroadleaf > 0.5) {
+            vec3 autumnGold = vec3(0.92, 0.62, 0.22);
+            vec3 warmAmber = vec3(0.78, 0.44, 0.16);
+            vec3 sunlitOlive = vec3(0.56, 0.64, 0.24);
+            vec3 targetTone = mix(warmAmber, mix(sunlitOlive, autumnGold, crownSun), 0.52);
+            diffuseColor.rgb = mix(diffuseColor.rgb * vec3(1.18, 1.12, 0.82), targetTone, 0.42);
+          } else {
+            diffuseColor.rgb *= mix(vec3(0.92, 1.04, 0.88), vec3(1.16, 1.22, 0.94), crownSun);
+          }
         }`
       );
   };
