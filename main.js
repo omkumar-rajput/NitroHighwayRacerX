@@ -73,6 +73,7 @@ import { createPlayerSupercarAsset } from './src/assets/playerSupercarAsset.js';
 import { createTrafficVehicle } from './src/assets/trafficAssets.js';
 import { createLobbyShowroomAsset, LOBBY_THEMES, getSavedLobbyTheme } from './src/assets/lobbyShowroomAsset.js';
 import { createLobbyCameraRig } from './src/game/lobbyCameraRig.js';
+import { createLobbyTurntable } from './src/game/lobbyTurntable.js';
 import { createLobbyAudio } from './src/game/lobbyAudio.js';
 
 // ======================
@@ -120,6 +121,13 @@ const lighting = createLightingSystem(scene, renderer);
 const lobbyShowroom = createLobbyShowroomAsset(scene, renderer);
 const lobbyCameraRig = createLobbyCameraRig(camera);
 lobbyCameraRig.attachInput(window);
+const lobbyTurntable = createLobbyTurntable();
+lobbyTurntable.setAutoShowcase(false, (nextAngle) => {
+  lobbyCameraRig.setGaragePreset(nextAngle);
+  document.querySelectorAll('#garageCamRow .cam-pill-btn').forEach((b) => {
+    b.classList.toggle('active', b.dataset.camPreset === nextAngle);
+  });
+});
 const lobbyAudio = createLobbyAudio();
 const sound = new SoundEngine(camera);
 
@@ -877,21 +885,102 @@ if (lobbyMusicVol) {
   });
 }
 
-// Lobby keyboard navigation: Q / E switch tabs, any key skips intro cinematic
+// Lobby keyboard navigation: Q / E switch tabs, H hides UI, A/D rotate turntable, Space pauses, any key skips intro
 const LOBBY_TAB_ORDER = ['hub', 'garage', 'trophies', 'leaderboard', 'settings'];
 window.addEventListener('keydown', (e) => {
   if (gamePhase !== 'lobby') return;
   if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
   lobbyCameraRig.skipIntro();
   lobbyAudio.startAmbientLoop();
+
+  if (document.body.classList.contains('hide-ui')) {
+    document.body.classList.remove('hide-ui');
+    return;
+  }
+  if (e.key === 'h' || e.key === 'H') {
+    document.body.classList.toggle('hide-ui');
+    return;
+  }
   if (e.key === 'q' || e.key === 'Q') {
     const idx = LOBBY_TAB_ORDER.indexOf(currentMenuScreen);
     showMenuScreen(LOBBY_TAB_ORDER[(idx - 1 + LOBBY_TAB_ORDER.length) % LOBBY_TAB_ORDER.length]);
   } else if (e.key === 'e' || e.key === 'E') {
     const idx = LOBBY_TAB_ORDER.indexOf(currentMenuScreen);
     showMenuScreen(LOBBY_TAB_ORDER[(idx + 1) % LOBBY_TAB_ORDER.length]);
+  } else if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') {
+    lobbyTurntable.nudge(-0.14);
+  } else if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') {
+    lobbyTurntable.nudge(0.14);
+  } else if (e.key === ' ' && currentMenuScreen === 'garage') {
+    e.preventDefault();
+    const paused = lobbyTurntable.togglePaused();
+    const pb = document.getElementById('ttPauseBtn');
+    if (pb) pb.innerText = paused ? '▶' : '⏸';
   }
 });
+
+// Stage 2: Photo Mode eye icon + Garage turntable controls
+const photoModeBtn = document.getElementById('photoModeBtn');
+if (photoModeBtn) {
+  photoModeBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    document.body.classList.toggle('hide-ui');
+  });
+}
+window.addEventListener('pointerdown', (e) => {
+  if (gamePhase !== 'lobby') return;
+  if (document.body.classList.contains('hide-ui') && e.target !== photoModeBtn) {
+    document.body.classList.remove('hide-ui');
+    return;
+  }
+  if (currentMenuScreen === 'garage' && !(e.target && e.target.closest && e.target.closest('button, input, select, .floating-tt-toolbar, .floating-cam-pills, #rightDock, .floating-car-carousel, .floating-rider-strip, #lobbyTopBar'))) {
+    lobbyTurntable.startDrag();
+    window._ttDragX = e.clientX;
+  }
+});
+window.addEventListener('pointermove', (e) => {
+  if (gamePhase === 'lobby' && window._ttDragX !== undefined) {
+    lobbyTurntable.dragByDeltaX(e.clientX - window._ttDragX);
+    window._ttDragX = e.clientX;
+  }
+});
+window.addEventListener('pointerup', () => {
+  if (window._ttDragX !== undefined) {
+    window._ttDragX = undefined;
+    lobbyTurntable.endDrag();
+  }
+});
+
+const ttPauseBtn = document.getElementById('ttPauseBtn');
+const ttDirBtn = document.getElementById('ttDirBtn');
+const ttSpeedSlider = document.getElementById('ttSpeedSlider');
+const ttSpin360Btn = document.getElementById('ttSpin360Btn');
+const ttAutoShowcaseBtn = document.getElementById('ttAutoShowcaseBtn');
+if (ttPauseBtn) {
+  ttPauseBtn.addEventListener('click', () => {
+    const paused = lobbyTurntable.togglePaused();
+    ttPauseBtn.innerText = paused ? '▶' : '⏸';
+  });
+}
+if (ttDirBtn) {
+  ttDirBtn.addEventListener('click', () => {
+    const dir = lobbyTurntable.toggleDirection();
+    ttDirBtn.innerText = dir === 1 ? '⇄' : '⇆';
+  });
+}
+if (ttSpeedSlider) {
+  ttSpeedSlider.addEventListener('input', () => lobbyTurntable.setSpeedDeg(ttSpeedSlider.value));
+}
+if (ttSpin360Btn) {
+  ttSpin360Btn.addEventListener('click', () => lobbyTurntable.trigger360Spin());
+}
+if (ttAutoShowcaseBtn) {
+  ttAutoShowcaseBtn.addEventListener('click', () => {
+    const next = !lobbyTurntable.isAutoShowcase();
+    lobbyTurntable.setAutoShowcase(next);
+    ttAutoShowcaseBtn.classList.toggle('active', next);
+  });
+}
 
 const CAMERA_VIEWS = [
   { name: '📷 CHASE', mode: 'chase', height: 3.9, dist: 10.8, lookAhead: 56, baseFov: 72 },
@@ -1120,6 +1209,8 @@ function selectCar(carId, notifyPeer = true) {
   specCarClassUI.innerText = selectedCar.className;
   if (typeof lobbyCameraRig !== 'undefined' && lobbyCameraRig && gamePhase === 'lobby') {
     lobbyCameraRig.triggerCarSwitch();
+    const lenEstimate = selectedCar.id === 'viper-gtr' ? 10.6 : selectedCar.id === 'nitro-xgt' ? 10.2 : 9.6;
+    lobbyCameraRig.setCarFitRadius(lenEstimate);
     if (typeof lobbyAudio !== 'undefined' && lobbyAudio) lobbyAudio.playEngineRev();
   }
   specBoostMaxUI.innerText = selectedCar.boostMaxKMH;
@@ -2515,7 +2606,6 @@ function animate() {
   // 1. SIDE-DOCKED AUTOMOTIVE SHOWROOM + 3D RIDER + 360° MOUNTAIN VALLEY
   // ======================
   if (gamePhase === 'lobby') {
-    showcaseAngle += dt * 0.24;
     const f0 = getRoadFrameInto(_frame0, 0, 0);
     setOutdoorWorldVisible(false);
     lighting.setShowcaseMode(true, f0.x, f0.y, true);
@@ -2531,16 +2621,22 @@ function animate() {
     const totalShowroom = 1 + remoteList.length;
     const slotSpacing = totalShowroom > 1 ? Math.min(6.4, 24 / totalShowroom) : 0;
     const localSlotX = totalShowroom > 1 ? -(totalShowroom - 1) * 0.5 * slotSpacing : 0.35;
-    const localRiderX = totalShowroom > 1 ? localSlotX - 2.35 : -2.65;
+    // Keep rider fixed safely beside the spinning platform (never parented to turntable!)
+    const localRiderX = totalShowroom > 1 ? localSlotX - 3.6 : -4.45;
+
+    // Stage 1: rotating turntable driven by lobbyTurntable controller
+    const ttAngle = lobbyTurntable.update(dt, currentMenuScreen, reduceMotionEnabled);
+    lobbyShowroom.setTurntableAngle(ttAngle);
+    document.body.classList.toggle('garage-rotating', currentMenuScreen === 'garage' && lobbyTurntable.isUserRotating());
 
     carGroup.position.set(f0.x + localSlotX, f0.y, 0);
-    carGroup.rotation.set(f0.pitch, f0.yaw, 0);
+    carGroup.rotation.set(f0.pitch, f0.yaw + ttAngle, 0);
     roofGroup.visible = true;
     seatedDriverGroup.visible = false;
     carGroup.visible = true;
 
     for (const w of spinWheels) {
-      w.rotation.x -= dt * 0.45;
+      w.rotation.x -= dt * 0.15;
     }
 
     const remoteSlots = [];
@@ -2593,11 +2689,25 @@ function animate() {
     });
     setDynamicEffects({ speedRatio: 0, nitro: 0, warmth: envMode.warmth ?? 0 });
     lobbyShowroom.renderPlanarReflection(camera);
+    // Expose projected screen bounds for automated UI-coverage & no-UI-zone QA
+    window.__NITRO_LOBBY_DEBUG__ = {
+      screen: currentMenuScreen,
+      turntableDeg: Math.round(((ttAngle * 180) / Math.PI) % 360),
+      carRect: lobbyCameraRig.projectBoxToScreen(new THREE.Box3().setFromObject(carGroup)),
+      brandRect: lobbyCameraRig.projectBoxToScreen(
+        new THREE.Box3(
+          new THREE.Vector3(f0.x - 7.8, f0.y + 3.4, -14.7),
+          new THREE.Vector3(f0.x + 3.2, f0.y + 8.3, -14.0)
+        )
+      ),
+    };
     renderFrame();
     return;
   }
 
   lobbyShowroom.hide();
+  lobbyCameraRig.clearViewOffset();
+  document.body.classList.remove('garage-rotating');
   setOutdoorWorldVisible(true);
   lighting.setShowcaseMode(false);
 
