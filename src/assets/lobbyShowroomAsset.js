@@ -1035,7 +1035,9 @@ export function createLobbyShowroomAsset(scene, renderer) {
   ttRim.receiveShadow = true;
   turntableGroup.add(ttRim);
 
-  // Animated LED ring segments around turntable perimeter (orange & blue sweep)
+  // Animated LED ring segments around turntable perimeter (counter-rotate for motion effect!)
+  const ttLedGroup = new THREE.Group();
+  turntableGroup.add(ttLedGroup);
   const ttLedSegments = [];
   const SEG_COUNT = 24;
   for (let i = 0; i < SEG_COUNT; i++) {
@@ -1046,9 +1048,10 @@ export function createLobbyShowroomAsset(scene, renderer) {
     const seg = new THREE.Mesh(segGeo, segMat);
     seg.rotation.x = -Math.PI / 2;
     seg.position.y = 0.006;
-    turntableGroup.add(seg);
+    ttLedGroup.add(seg);
     ttLedSegments.push({ mat: segMat, idx: i });
   }
+  let turntableAngle = 0;
 
   // Secondary lower LED halo strip wrapping the outer bevel
   const ttOuterHalo = new THREE.Mesh(
@@ -1870,6 +1873,13 @@ export function createLobbyShowroomAsset(scene, renderer) {
     return activeThemeId;
   }
 
+  function setTurntableAngle(rad) {
+    turntableAngle = rad;
+    ttDeck.rotation.y = rad;
+    ttLedGroup.rotation.y = -rad * 1.4; // counter-rotate LED ring for crisp motion effect
+    carContactShadow.rotation.z = rad;
+  }
+
   function setLedWallMode(mode) {
     if (brandWall) brandWall.setWallMode(mode);
   }
@@ -1892,6 +1902,7 @@ export function createLobbyShowroomAsset(scene, renderer) {
     setLedWallMode,
     setReduceMotion,
     setGarageDoorOpen,
+    setTurntableAngle,
     getTheme,
     getThemeId,
   };
