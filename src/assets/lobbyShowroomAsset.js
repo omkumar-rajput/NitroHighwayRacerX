@@ -1440,3 +1440,173 @@ export function createLobbyShowroomAsset(scene, renderer) {
       trophyGroup.add(cup);
     }
   }
+  const trophyGlow = new THREE.PointLight(0xffe7b8, 1.5, 7.5, 1.2);
+  trophyGlow.position.set(0, 2.2, 1.4);
+  trophyGroup.add(trophyGlow);
+  root.add(trophyGroup);
+
+  // (c) Engine-on-stand display (front-left showroom corner)
+  const engineDisplay = buildEngineOnStand();
+  engineDisplay.position.set(-12.8, FLOOR_Y, 8.2);
+  engineDisplay.rotation.y = 0.72;
+  root.add(engineDisplay);
+
+  // (d) Stacked tires & wheel rack (left wall)
+  for (const [tx, tz, count] of [[-16.4, 2.2, 4], [-15.2, 3.1, 3], [-16.6, 10.6, 3]]) {
+    for (let i = 0; i < count; i++) {
+      const tire = buildWheelMesh(0.42, 0.28, i % 2 === 0 ? 0xdbe4ee : 0xd4af37);
+      tire.rotation.z = Math.PI / 2;
+      tire.position.set(tx, FLOOR_Y + 0.14 + i * 0.29, tz);
+      root.add(tire);
+    }
+  }
+
+  // (e) Oil drums (`HYDRA-OIL` style ribbed barrels)
+  const drumMatA = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.36, metalness: 0.72 });
+  const drumMatB = new THREE.MeshStandardMaterial({ color: 0xd94826, roughness: 0.36, metalness: 0.72 });
+  for (const [dx, dz, m] of [[-17.4, -10.8, drumMatA], [-16.5, -10.1, drumMatB], [16.8, 10.2, drumMatA]]) {
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.96, 18), m);
+    barrel.position.set(dx, FLOOR_Y + 0.48, dz);
+    root.add(barrel);
+  }
+
+  // (f) Modern Pit Lounge corner (rear-right bay)
+  const loungeGroup = new THREE.Group();
+  loungeGroup.position.set(14.5, FLOOR_Y, -9.8);
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 5.2), new THREE.MeshStandardMaterial({ color: 0x1f2430, roughness: 0.95 }));
+  rug.rotation.x = -Math.PI / 2;
+  rug.position.y = 0.015;
+  const sofaMat = new THREE.MeshStandardMaterial({ color: 0x262830, roughness: 0.78, metalness: 0.08 });
+  const sofaSeat = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.44, 1.05), sofaMat);
+  sofaSeat.position.set(0, 0.22, -1.35);
+  const sofaBack = new THREE.Mesh(new THREE.BoxGeometry(3.8, 0.85, 0.28), sofaMat);
+  sofaBack.position.set(0, 0.62, -1.78);
+  const sofaWing = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.44, 2.2), sofaMat);
+  sofaWing.position.set(1.38, 0.22, -0.35);
+  const tableTop = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.08, 1.1), glassMat);
+  tableTop.position.set(-0.25, 0.46, 0.05);
+  const loungeNeon = new THREE.Mesh(
+    new THREE.PlaneGeometry(3.2, 0.8),
+    new THREE.MeshBasicMaterial({ map: createNeonSignTexture('PIT LOUNGE', '#2aa8ff'), transparent: true })
+  );
+  loungeNeon.position.set(0, 3.6, -4.7);
+  loungeGroup.add(rug, sofaSeat, sofaBack, sofaWing, tableTop, loungeNeon);
+  root.add(loungeGroup);
+
+  // Architectural glass partition separating Pit Lounge from the main turntable bay
+  const partition = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.4, 5.8), glassMat);
+  partition.position.set(10.6, FLOOR_Y + 1.7, -9.8);
+  const partFrame = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.14, 5.8), steelMat);
+  partFrame.position.set(10.6, FLOOR_Y + 3.4, -9.8);
+  root.add(partition, partFrame);
+
+  // Potted architectural plants
+  for (const [px, pz] of [[10.8, -12.6], [17.8, -5.8], [-17.6, 5.6], [11.2, 12.6]]) {
+    const plant = buildPottedPlant();
+    plant.position.set(px, FLOOR_Y, pz);
+    root.add(plant);
+  }
+
+  // Floor-standing studio spotlights on tripods around the turntable
+  for (const [sx, sz, rotY] of [[-8.2, -5.8, 0.72], [7.8, -5.8, -0.72], [-8.0, 6.2, 2.35], [7.8, 6.0, -2.35]]) {
+    const tripod = new THREE.Group();
+    tripod.position.set(sx, FLOOR_Y, sz);
+    tripod.rotation.y = rotY;
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 2.2, 8), steelMat);
+    pole.position.y = 1.1;
+    // 3 splayed tripod legs
+    for (let li = 0; li < 3; li++) {
+      const ang = (li / 3) * Math.PI * 2;
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.028, 0.92, 8), steelMat);
+      leg.position.set(Math.cos(ang) * 0.28, 0.3, Math.sin(ang) * 0.28);
+      leg.rotation.z = -Math.cos(ang) * 0.68;
+      leg.rotation.x = Math.sin(ang) * 0.68;
+      tripod.add(leg);
+    }
+    const head = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.15, 0.38, 12), steelMat);
+    head.rotation.x = Math.PI / 2 - 0.35;
+    head.position.set(0, 2.28, 0.1);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.2, 12), softboxMat);
+    lens.position.set(0, 2.22, 0.29);
+    lens.rotation.x = -0.35;
+    tripod.add(pole, head, lens);
+    root.add(tripod);
+  }
+
+  // ======================
+  // 9. BACKGROUND DISPLAY CARS (LAZY, READ-ONLY EXISTING GLBs)
+  // ======================
+  const bgDraco = new DRACOLoader();
+  bgDraco.setDecoderPath('./assets/draco/');
+  const bgGltf = new GLTFLoader();
+  bgGltf.setDRACOLoader(bgDraco);
+
+  const bgCars = [
+    { url: './assets/models/cars/porsche_911.glb', x: 14.2, z: 3.4, rotY: -2.15, scaleTarget: 5.5 },
+    { url: './assets/models/ferrari.glb', x: -13.6, z: -2.4, rotY: 1.95, scaleTarget: 5.5 },
+  ];
+  bgCars.forEach((spec) => {
+    bgGltf.load(
+      spec.url,
+      (gltf) => {
+        const m = gltf.scene;
+        const box = new THREE.Box3().setFromObject(m);
+        const size = box.getSize(new THREE.Vector3());
+        const maxDim = Math.max(size.x, size.z, 0.001);
+        const s = spec.scaleTarget / maxDim;
+        m.scale.setScalar(s);
+        box.setFromObject(m);
+        const center = box.getCenter(new THREE.Vector3());
+        m.position.set(spec.x - center.x, FLOOR_Y - box.min.y, spec.z - center.z);
+        m.rotation.y = spec.rotY;
+        m.traverse((child) => {
+          if (child.isMesh && child.material) {
+            // Subtle dim finish so background cars stay atmospheric without distracting from the hero car
+            child.material = child.material.clone();
+            if ('envMapIntensity' in child.material) child.material.envMapIntensity = 0.65;
+            if ('color' in child.material && child.material.color) {
+              child.material.color.multiplyScalar(0.72);
+            }
+          }
+        });
+        root.add(m);
+      },
+      undefined,
+      () => {}
+    );
+  });
+
+  // ======================
+  // 10. DRIFTING DUST & HAZE PARTICLES
+  // ======================
+  const DUST_COUNT = 260;
+  const dustPos = new Float32Array(DUST_COUNT * 3);
+  const dustPhase = new Float32Array(DUST_COUNT);
+  for (let i = 0; i < DUST_COUNT; i++) {
+    dustPos[i * 3] = (Math.random() - 0.5) * (HALL_W - 4);
+    dustPos[i * 3 + 1] = 0.4 + Math.random() * (HALL_H - 1.5);
+    dustPos[i * 3 + 2] = (Math.random() - 0.5) * (HALL_D - 4);
+    dustPhase[i] = Math.random() * Math.PI * 2;
+  }
+  const dustGeo = new THREE.BufferGeometry();
+  dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+  const dustMat = new THREE.PointsMaterial({
+    color: 0xffd2a6,
+    size: 0.085,
+    transparent: true,
+    opacity: 0.42,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const dustPoints = new THREE.Points(dustGeo, dustMat);
+  root.add(dustPoints);
+
+  // ======================
+  // 11. DEDICATED HIGH-RES SHOWROOM LIGHTING RIG
+  // ======================
+  const showroomKey = new THREE.SpotLight(0xffdfb8, 3.1, 44, Math.PI / 3.2, 0.55, 0.65);
+  showroomKey.position.set(-7.5, 10.2, 7.8);
+  showroomKey.target.position.set(TURN_X + 0.5, 0.7, TURN_Z);
+  showroomKey.castShadow = true;
+  showroomKey.shadow.mapSize.set(2048, 2048);
+  showroomKey.shadow.camera.near = 2;
