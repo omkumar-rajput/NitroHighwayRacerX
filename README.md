@@ -47,3 +47,9 @@ npm run optimize:models # Dry-run GLB report (pass --apply to Draco+WebP compres
 ```
 
 See [`ARCHITECTURE.md`](ARCHITECTURE.md), [`ROADMAP.md`](ROADMAP.md), and [`ASSETS_CREDITS.md`](ASSETS_CREDITS.md) for full engineering details.
+
+## Pro Lobby & Garage Showroom
+- Enclosed 40m × 30m × 12m showroom-garage hall with real planar epoxy floor reflections, thick glowing turntable, animated skyline windows, and 3 saved lighting themes (`Day Studio`, `Sunset`, `Night Neon`).
+- Animated 3D extruded chrome/neon `"NITRO HIGHWAY RACER X"` brand wall + LED highlight/leaderboard video wall.
+- Cinematic camera rig with skippable 4s intro fly-through, `Q / E` tab navigation, interactive drag-orbit/scroll-zoom + camera angle pills in Garage view, and rolling garage-door `START RACE` launch transition.
+- Ambient Web Audio garage soundscape with volume slider, mute toggle, and `Reduce Motion` accessibility setting.

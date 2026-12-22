@@ -19,3 +19,9 @@ All third-party 3D models, PBR textures, and HDRIs used in this repository are p
 - **Three.js** (`0.165.0`) — MIT License
 - **PeerJS** — MIT License
 - **@gltf-transform/cli** — MIT License
+
+## Pro Lobby & Showroom Upgrade (`feature/pro-lobby`)
+- **Showroom architecture, turntable, props, banners, posters & trophy cabinet** (`src/assets/lobbyShowroomAsset.js`): 100% original procedural Three.js geometry and canvas textures with fictional sponsor brands only (`APEXLINE`, `VOLTIX`, `TORQWORKS`, `KINETIC-X`, `APEX X`).
+- **Animated 3D brand wall & LED video wall** (`src/assets/lobbyBrandWallAsset.js`): 100% original procedural `THREE.Shape` / `ExtrudeGeometry` angular display typography, GLSL holographic chevron shader, and canvas highlight/leaderboard display.
+- **Reused existing local CC0 assets**: `assets/hdr/{sunny,sunset,night}.hdr` and `assets/pbr/concrete_panels_{Diffuse,Rough,nor_gl}.webp` (Poly Haven, CC0), plus existing read-only car GLBs for background showroom display.
+- **Lobby audio & ambient soundscape** (`src/game/lobbyAudio.js`): 100% procedural Web Audio API synthesis (zero external audio files).
