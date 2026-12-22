@@ -53,3 +53,9 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md), [`ROADMAP.md`](ROADMAP.md), and [`ASSE
 - Animated 3D extruded chrome/neon `"NITRO HIGHWAY RACER X"` brand wall + LED highlight/leaderboard video wall.
 - Cinematic camera rig with skippable 4s intro fly-through, `Q / E` tab navigation, interactive drag-orbit/scroll-zoom + camera angle pills in Garage view, and rolling garage-door `START RACE` launch transition.
 - Ambient Web Audio garage soundscape with volume slider, mute toggle, and `Reduce Motion` accessibility setting.
+
+## Reframe, Rotating Turntable & Floating UI (`feature/pro-lobby`)
+- **Rotating Turntable**: continuous idle rotation in Play (`6°/s`), adjustable showcase rotation in Garage (`0–60°/s`, Pause/Play, direction flip, one-shot `360°` spin, `Auto` camera showcase cycling), drag-to-spin with inertia, keyboard `A/D` + `Space`, counter-rotating LED ring, and fixed rider beside the platform.
+- **Floating Space-Efficient UI**: slim 48px top bar, compact right-edge mode tiles, bottom-left icon dock, floating bottom-center 5-car carousel, floating rotation/camera pill toolbar, Photo Mode (`H` / `👁`), and auto-fade while dragging.
+- **Measured UI Coverage**: `8.51%` Play (`1920×1080`), `11.84%` Play (`1440×900`), `15.81%` Play (`1280×720`), `12.61%` Garage (`1440×900`).
+- Before/after screenshots saved under `docs/progress/reframe/`.
