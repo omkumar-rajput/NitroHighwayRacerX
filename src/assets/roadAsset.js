@@ -161,6 +161,17 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
           float macroWave = sin(vRoadWorldUv.y * 1.3 + vRoadWorldUv.x * 6.2) * cos(vRoadWorldUv.y * 0.45 - vRoadWorldUv.x * 3.1);
           diffuseColor.rgb *= mix(vec3(1.0), microTex * 1.45, 0.42);
           diffuseColor.rgb *= (0.94 + 0.08 * macroWave);
+          // Realistic subtle lane tire-wear polish tracks + bright dusty shoulders (Forza-style contrast)
+          float laneTrack = abs(sin(vRoadWorldUv.x * 12.5663));
+          float wearDark = smoothstep(0.68, 0.96, laneTrack) * 0.14;
+          float shoulderDust = smoothstep(0.14, 0.02, min(vRoadWorldUv.x, 1.0 - vRoadWorldUv.x)) * 0.18;
+          diffuseColor.rgb *= (1.0 - wearDark + shoulderDust);
+          // Occasional darker tar repair patches to break up repeating asphalt tiling
+          float patchNoise = sin(vRoadWorldUv.y * 2.4 + floor(vRoadWorldUv.x * 6.0) * 1.7) * cos(vRoadWorldUv.y * 0.9);
+          float tarPatch = smoothstep(0.76, 0.92, patchNoise) * 0.16;
+          diffuseColor.rgb *= (1.0 - tarPatch);
+          // Slight sunlit daylight lift so tarmac reads clean dry grey instead of muddy black
+          diffuseColor.rgb *= 1.16;
           // Wet tarmac darkens realistically as water fills surface pores
           diffuseColor.rgb *= mix(1.0, 0.56, clamp(uPuddle * 0.78, 0.0, 0.68));
           if (uSnowMode > 0.5) {

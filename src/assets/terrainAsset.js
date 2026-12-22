@@ -185,6 +185,22 @@ export function createTerrainAsset(scene, terrainPBR) {
         float normSum = max(0.01, baseW + spl.x + spl.y + spl.z + spl.w);
         splatRgb /= normSum;
         diffuseColor.rgb = mix(diffuseColor.rgb, splatRgb * 1.95, 0.72);
+        if (uSnowTheme <= 0.5) {
+          // Forza-inspired sunlit meadow/alpine color variation + snow-capped distant peaks (zero extra draw calls!)
+          float meadowMacro = sin(vWorldPos.x * 0.018 + vWorldPos.z * 0.014) * cos(vWorldPos.z * 0.022 - vWorldPos.x * 0.011);
+          float upMask = smoothstep(0.25, 0.82, vWorldNorm.y);
+          vec3 goldenMeadow = vec3(0.58, 0.62, 0.24);
+          vec3 richAlpine = vec3(0.28, 0.44, 0.20);
+          vec3 meadowTint = mix(richAlpine, goldenMeadow, clamp(0.45 + 0.45 * meadowMacro, 0.0, 1.0));
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.65 + meadowTint * 0.68, upMask * baseW * 0.56);
+          // Subtle sunlit snowcaps on high distant ridges
+          float peakSnow = smoothstep(82.0, 175.0, vWorldPos.y) * smoothstep(0.18, 0.62, vWorldNorm.y);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.97), peakSnow * 0.85);
+          // Stratified cliff rock contrast on steep slopes
+          float cliffMask = smoothstep(0.58, 0.22, vWorldNorm.y);
+          float strata = 0.86 + 0.14 * sin(vWorldPos.y * 0.55 + vWorldPos.z * 0.03);
+          diffuseColor.rgb *= mix(1.0, strata * 1.08, cliffMask * 0.65);
+        }
         if (uSnowTheme > 0.5) {
           float snowMask = clamp(spl.w, 0.0, 1.0);
           float driftShade = 0.93 + 0.07 * sin(vTerUv.x * 16.0 + vTerUv.y * 9.0);
