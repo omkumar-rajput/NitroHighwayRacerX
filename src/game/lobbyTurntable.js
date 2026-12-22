@@ -110,3 +110,39 @@ export function createLobbyTurntable() {
 
   function setAutoShowcase(enabled, callback) {
     autoShowcaseEnabled = Boolean(enabled);
+    if (callback) onAutoShowcaseAngle = callback;
+    if (!autoShowcaseEnabled) {
+      showcaseIdleSec = 0;
+      showcaseCycleTimer = 0;
+    }
+  }
+
+  function update(dt, screen = 'hub', reduceMotion = false) {
+    idleSinceInput += dt;
+    showcaseIdleSec += dt;
+
+    // 1. One-shot smooth 360° revolution
+    if (spin360Active) {
+      spin360Timer += dt;
+      const p = Math.min(1, spin360Timer / SPIN360_DURATION);
+      angle = spin360StartAngle + direction * Math.PI * 2 * easeInOutCubic(p);
+      if (p >= 1) spin360Active = false;
+      return angle;
+    }
+
+    // 2. Manual inertia decay while/after dragging
+    if (!dragging && Math.abs(velocity) > 0.0008) {
+      angle += velocity * dt;
+      velocity *= Math.exp(-dt * 4.2);
+    }
+
+    // 3. Auto-rotation resumes smoothly after 2.5 s of no input (never jerks)
+    const targetDeg = screen === 'garage' ? garageSpeedDeg : PLAY_IDLE_DEG_S;
+    const canAuto = !paused && !dragging && !reduceMotion && idleSinceInput >= RESUME_IDLE_SEC;
+    if (canAuto) {
+      blendFactor = Math.min(1, blendFactor + dt * 1.15);
+    } else if (paused || dragging) {
+      blendFactor = Math.max(0, blendFactor - dt * 5.0);
+    } else {
+      blendFactor = Math.max(0, blendFactor - dt * 3.0);
+    }
