@@ -7,6 +7,22 @@ export const CDN_ENDPOINTS = {
   hd: 'https://nitro-assets-hd.pages.dev',
 };
 
+/**
+ * Returns true when running with real local 4K Poly Haven assets mounted
+ * (e.g. via `node scripts/serve_4k_local.mjs` -> http://127.0.0.1:8132/?hd4k=1).
+ */
+export function isHd4kLocalActive() {
+  try {
+    return new URLSearchParams(window.location.search).get('hd4k') === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function getHd4kBaseUrl() {
+  return isHd4kLocalActive() ? '/hd4k' : null;
+}
+
 const PACK_CACHE_NAME = 'nitro-hd-pack-v1';
 
 export async function sha256Hex(arrayBuffer) {

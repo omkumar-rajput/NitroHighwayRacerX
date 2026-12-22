@@ -13,7 +13,7 @@ import {
 } from './qualityGovernor.js';
 
 // Preset tiers ordered best → worst: the governor's shedding direction.
-const GOVERNOR_TIER_ORDER = ['EXTREME', 'ULTRA', 'HIGH', 'MEDIUM', 'LOW'];
+const GOVERNOR_TIER_ORDER = ['ULTRA_4K', 'EXTREME', 'ULTRA', 'HIGH', 'MEDIUM', 'LOW'];
 const QUALITY_MODE_KEY = 'nitrox_quality_mode';
 
 /**

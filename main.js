@@ -6,6 +6,7 @@ import {
   downloadAssetPack,
   clearDownloadedPack,
   getDownloadedPackState,
+  isHd4kLocalActive,
 } from './src/core/assetLoader.js';
 registerAssetServiceWorker();
 import { createLightingSystem, ENVIRONMENT_MODES } from './src/core/lighting.js';
@@ -2634,7 +2635,12 @@ const dlHdBarWrap = document.getElementById('dlHdBarWrap');
 const dlHdBar = document.getElementById('dlHdBar');
 let dlAbortCtrl = null;
 const savedHd = getDownloadedPackState('hd');
-if (savedHd && dlHdState && dlDownloadHdBtn) {
+if (isHd4kLocalActive() && dlHdState) {
+  dlHdState.textContent = '247.9 MB · ACTIVE (4K Local)';
+  const msgEl = document.getElementById('dlStatusMsg');
+  if (msgEl) msgEl.textContent = 'Loaded native 4096×4096 PBR & 4K HDRIs from /hd4k/';
+  if (dlDownloadHdBtn) dlDownloadHdBtn.style.display = 'none';
+} else if (savedHd && dlHdState && dlDownloadHdBtn) {
   dlHdState.textContent = `${savedHd.mb} MB · Cached`;
   dlDownloadHdBtn.textContent = 'Re-verify 4K';
 }

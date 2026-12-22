@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { getHd4kBaseUrl } from './assetLoader.js';
 
 /**
  * Six AAA Cinematic Lighting & Weather Environments backed by Real 1K PolyHaven CC0 Sky HDRIs:
@@ -315,8 +316,16 @@ export function createLightingSystem(scene, renderer) {
     sunVec.setFromSphericalCoords(1, phi, theta);
     uniforms.sunPosition.value.copy(sunVec);
 
-    // Load & apply real PolyHaven 1K HDR skybox + PMREM reflections
-    loadHdrEntry(mode.hdrUrl)
+    // Load & apply real PolyHaven HDR skybox + PMREM reflections (upgrades to 4K HDR when ?hd4k=1 local pack mounted!)
+    const hdBase = getHd4kBaseUrl();
+    const hd4kMap = {
+      './assets/hdr/sunny.hdr': hdBase ? `${hdBase}/hdr/kloofendal_48d_partly_cloudy_puresky_4k.hdr` : null,
+      './assets/hdr/sunset.hdr': hdBase ? `${hdBase}/hdr/industrial_sunset_puresky_4k.hdr` : null,
+      './assets/hdr/snow.hdr': hdBase ? `${hdBase}/hdr/kloofendal_28d_misty_puresky_4k.hdr` : null,
+    };
+    const hdrToLoad = hd4kMap[mode.hdrUrl] || mode.hdrUrl;
+    loadHdrEntry(hdrToLoad)
+      .catch(() => loadHdrEntry(mode.hdrUrl))
       .then((entry) => {
         if (token !== requestSerial) return;
         hdrLoaded = true;

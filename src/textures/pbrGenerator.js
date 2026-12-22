@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { getHd4kBaseUrl } from '../core/assetLoader.js';
 
 /**
  * Fast deterministic pseudo-random hash for procedural PBR synthesis.
@@ -70,7 +71,8 @@ function buildNormalFromHeight(heights, size, strength, repeatX, repeatY, anisot
  * - High-definition Sobel NormalMap + BumpMap
  */
 export function createAsphaltPBR(anisotropy = 16) {
-  const size = 1024;
+  const hdBase = getHd4kBaseUrl();
+  const size = hdBase ? 2048 : 1024;
   const repeatY = 1;
 
   const albedoCanvas = document.createElement('canvas');
@@ -248,7 +250,11 @@ export function createAsphaltPBR(anisotropy = 16) {
     };
   };
 
-  overlayImg('./assets/pbr/ph/asphalt_04_diff.webp', albedoCanvas, (im) => {
+  const asphaltDiffUrl = hdBase ? `${hdBase}/pbr/asphalt_04/asphalt_04_4k_diffuse.jpg` : './assets/pbr/ph/asphalt_04_diff.webp';
+  const asphaltNorUrl = hdBase ? `${hdBase}/pbr/asphalt_04/asphalt_04_4k_nor_gl.jpg` : './assets/pbr/ph/asphalt_04_nor_gl.webp';
+  const asphaltRoughUrl = hdBase ? `${hdBase}/pbr/asphalt_04/asphalt_04_4k_rough.jpg` : './assets/pbr/ph/asphalt_04_rough.webp';
+
+  overlayImg(asphaltDiffUrl, albedoCanvas, (im) => {
     actx.save();
     actx.globalAlpha = 0.9;
     actx.drawImage(im, 0, 0, size, size);
@@ -256,35 +262,37 @@ export function createAsphaltPBR(anisotropy = 16) {
     actx.fillStyle = '#0c0f14';
     actx.fillRect(0, 0, size, size);
     actx.restore();
-    // Re-draw crisp wheel tracks, shoulders & yellow shoulder lines on top
+    // Re-draw crisp wheel tracks, shoulders & yellow shoulder lines on top (scaled cleanly to canvas size)
+    const sc = size / 1024;
     for (const cx of laneCenters) {
       for (const off of [-38, 38]) {
-        const gx = cx + off;
-        const g = actx.createLinearGradient(gx - 34, 0, gx + 34, 0);
+        const gx = (cx + off) * sc;
+        const hw = 34 * sc;
+        const g = actx.createLinearGradient(gx - hw, 0, gx + hw, 0);
         g.addColorStop(0, 'rgba(6,8,12,0)');
         g.addColorStop(0.5, 'rgba(6,8,12,0.42)');
         g.addColorStop(1, 'rgba(6,8,12,0)');
         actx.fillStyle = g;
-        actx.fillRect(gx - 34, 0, 68, size);
+        actx.fillRect(gx - hw, 0, hw * 2, size);
       }
     }
     actx.fillStyle = '#25282e';
-    actx.fillRect(0, 0, 44, size);
-    actx.fillRect(size - 44, 0, 44, size);
+    actx.fillRect(0, 0, 44 * sc, size);
+    actx.fillRect(size - 44 * sc, 0, 44 * sc, size);
     actx.fillStyle = '#eab308';
-    actx.fillRect(48, 0, 10, size);
-    actx.fillRect(size - 58, 0, 10, size);
+    actx.fillRect(48 * sc, 0, 10 * sc, size);
+    actx.fillRect(size - 58 * sc, 0, 10 * sc, size);
     map.needsUpdate = true;
   });
 
-  overlayImg('./assets/pbr/ph/asphalt_04_nor_gl.webp', null, (im) => {
+  overlayImg(asphaltNorUrl, null, (im) => {
     const nc = normalMap.image;
     const nctx = nc.getContext('2d');
     nctx.drawImage(im, 0, 0, size, size);
     normalMap.needsUpdate = true;
   });
 
-  overlayImg('./assets/pbr/ph/asphalt_04_rough.webp', roughCanvas, (im) => {
+  overlayImg(asphaltRoughUrl, roughCanvas, (im) => {
     rctx.save();
     rctx.globalAlpha = 0.72;
     rctx.drawImage(im, 0, 0, size, size);
@@ -292,9 +300,9 @@ export function createAsphaltPBR(anisotropy = 16) {
     roughnessMap.needsUpdate = true;
   });
 
-  // High-frequency seamless asphalt aggregate tile for razor-sharp close-up road detail
+  // High-frequency seamless asphalt aggregate tile (full native 4096x4096 in local 4K mode!)
   const loader = new THREE.TextureLoader();
-  const detailDiff = loader.load('./assets/pbr/ph/asphalt_04_diff.webp', () => {
+  const detailDiff = loader.load(asphaltDiffUrl, () => {
     detailDiff.needsUpdate = true;
   });
   detailDiff.wrapS = THREE.RepeatWrapping;
@@ -302,7 +310,7 @@ export function createAsphaltPBR(anisotropy = 16) {
   detailDiff.colorSpace = THREE.SRGBColorSpace;
   detailDiff.anisotropy = anisotropy;
 
-  const detailNor = loader.load('./assets/pbr/ph/asphalt_04_nor_gl.webp', () => {
+  const detailNor = loader.load(asphaltNorUrl, () => {
     detailNor.needsUpdate = true;
   });
   detailNor.wrapS = THREE.RepeatWrapping;
@@ -366,12 +374,13 @@ export function createTerrainPBR(anisotropy = 16) {
 
   const normalMap = buildNormalFromHeight(heights, size, 3.0, repeat, repeat, anisotropy);
 
+  const hdBase = getHd4kBaseUrl();
   const loader = new THREE.TextureLoader();
-  const grassMap = loadTiledWebP(loader, './assets/pbr/ph/aerial_grass_rock_diff.webp', anisotropy, true);
-  const grassNor = loadTiledWebP(loader, './assets/pbr/ph/aerial_grass_rock_nor_gl.webp', anisotropy, false);
+  const grassMap = loadTiledWebP(loader, hdBase ? `${hdBase}/pbr/aerial_grass_rock/aerial_grass_rock_4k_diffuse.jpg` : './assets/pbr/ph/aerial_grass_rock_diff.webp', anisotropy, true);
+  const grassNor = loadTiledWebP(loader, hdBase ? `${hdBase}/pbr/aerial_grass_rock/aerial_grass_rock_4k_nor_gl.jpg` : './assets/pbr/ph/aerial_grass_rock_nor_gl.webp', anisotropy, false);
   grassNor.repeat.set(4.2, 4.2);
-  const cliffMap = loadTiledWebP(loader, './assets/pbr/ph/rock_face_03_diff.webp', anisotropy, true);
-  const cliffNor = loadTiledWebP(loader, './assets/pbr/ph/rock_face_03_nor_gl.webp', anisotropy, false);
+  const cliffMap = loadTiledWebP(loader, hdBase ? `${hdBase}/pbr/rock_face_03/rock_face_03_4k_diffuse.jpg` : './assets/pbr/ph/rock_face_03_diff.webp', anisotropy, true);
+  const cliffNor = loadTiledWebP(loader, hdBase ? `${hdBase}/pbr/rock_face_03/rock_face_03_4k_nor_gl.jpg` : './assets/pbr/ph/rock_face_03_nor_gl.webp', anisotropy, false);
   const pebbleMap = loadTiledWebP(loader, './assets/pbr/ganges_river_pebbles_Diffuse.webp', anisotropy, true);
   const sandMap = loadTiledWebP(loader, './assets/pbr/damp_sand_Diffuse.webp', anisotropy, true);
   const snowMap = loadTiledWebP(loader, './assets/pbr/snow_diff.jpg', anisotropy, true);
@@ -497,14 +506,15 @@ export function createConcretePBR(anisotropy = 8) {
 
   const normalMap = buildNormalFromHeight(heights, size, 1.5, 1, 1, anisotropy);
 
+  const hdBase = getHd4kBaseUrl();
   const conIm = new Image();
-  conIm.src = './assets/pbr/concrete_panels_Diffuse.webp';
+  conIm.src = hdBase ? `${hdBase}/pbr/concrete_layers/concrete_layers_4k_diffuse.jpg` : './assets/pbr/concrete_panels_Diffuse.webp';
   conIm.onload = () => {
     ctx.drawImage(conIm, 0, 0, size, size);
     map.needsUpdate = true;
   };
   const conNorIm = new Image();
-  conNorIm.src = './assets/pbr/concrete_panels_nor_gl.webp';
+  conNorIm.src = hdBase ? `${hdBase}/pbr/concrete_layers/concrete_layers_4k_nor_gl.jpg` : './assets/pbr/concrete_panels_nor_gl.webp';
   conNorIm.onload = () => {
     normalMap.image.getContext('2d').drawImage(conNorIm, 0, 0, size, size);
     normalMap.needsUpdate = true;
@@ -549,14 +559,15 @@ export function createBarkPBR(anisotropy = 8) {
 
   const normalMap = buildNormalFromHeight(heights, size, 2.4, 2, 3, anisotropy);
 
+  const hdBase = getHd4kBaseUrl();
   const bIm = new Image();
-  bIm.src = './assets/pbr/bark_diff.jpg';
+  bIm.src = hdBase ? `${hdBase}/pbr/bark_brown_02/bark_brown_02_4k_diffuse.jpg` : './assets/pbr/bark_diff.jpg';
   bIm.onload = () => {
     ctx.drawImage(bIm, 0, 0, size, size);
     map.needsUpdate = true;
   };
   const bnIm = new Image();
-  bnIm.src = './assets/pbr/bark_nor.jpg';
+  bnIm.src = hdBase ? `${hdBase}/pbr/bark_brown_02/bark_brown_02_4k_nor_gl.jpg` : './assets/pbr/bark_nor.jpg';
   bnIm.onload = () => {
     normalMap.image.getContext('2d').drawImage(bnIm, 0, 0, size, size);
     normalMap.needsUpdate = true;

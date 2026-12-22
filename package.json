@@ -7,6 +7,7 @@
   "scripts": {
     "optimize:models": "node scripts/optimize-models.mjs",
     "serve": "python3 -m http.server 8125",
+    "serve:4k": "node scripts/serve_4k_local.mjs",
     "test": "node --test \"test/*.test.js\""
   },
   "devDependencies": {
