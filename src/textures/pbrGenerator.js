@@ -248,12 +248,12 @@ export function createAsphaltPBR(anisotropy = 16) {
     };
   };
 
-  overlayImg('./assets/pbr/asphalt_diff.jpg', albedoCanvas, (im) => {
+  overlayImg('./assets/pbr/ph/asphalt_04_diff.webp', albedoCanvas, (im) => {
     actx.save();
-    actx.globalAlpha = 0.85;
+    actx.globalAlpha = 0.9;
     actx.drawImage(im, 0, 0, size, size);
-    actx.globalAlpha = 0.36;
-    actx.fillStyle = '#08090c';
+    actx.globalAlpha = 0.1;
+    actx.fillStyle = '#0c0f14';
     actx.fillRect(0, 0, size, size);
     actx.restore();
     // Re-draw crisp wheel tracks, shoulders & yellow shoulder lines on top
@@ -277,14 +277,14 @@ export function createAsphaltPBR(anisotropy = 16) {
     map.needsUpdate = true;
   });
 
-  overlayImg('./assets/pbr/asphalt_nor.jpg', null, (im) => {
+  overlayImg('./assets/pbr/ph/asphalt_04_nor_gl.webp', null, (im) => {
     const nc = normalMap.image;
     const nctx = nc.getContext('2d');
     nctx.drawImage(im, 0, 0, size, size);
     normalMap.needsUpdate = true;
   });
 
-  overlayImg('./assets/pbr/asphalt_rough.jpg', roughCanvas, (im) => {
+  overlayImg('./assets/pbr/ph/asphalt_04_rough.webp', roughCanvas, (im) => {
     rctx.save();
     rctx.globalAlpha = 0.72;
     rctx.drawImage(im, 0, 0, size, size);
@@ -294,7 +294,7 @@ export function createAsphaltPBR(anisotropy = 16) {
 
   // High-frequency seamless asphalt aggregate tile for razor-sharp close-up road detail
   const loader = new THREE.TextureLoader();
-  const detailDiff = loader.load('./assets/pbr/asphalt_diff.jpg', () => {
+  const detailDiff = loader.load('./assets/pbr/ph/asphalt_04_diff.webp', () => {
     detailDiff.needsUpdate = true;
   });
   detailDiff.wrapS = THREE.RepeatWrapping;
@@ -302,7 +302,7 @@ export function createAsphaltPBR(anisotropy = 16) {
   detailDiff.colorSpace = THREE.SRGBColorSpace;
   detailDiff.anisotropy = anisotropy;
 
-  const detailNor = loader.load('./assets/pbr/asphalt_nor.jpg', () => {
+  const detailNor = loader.load('./assets/pbr/ph/asphalt_04_nor_gl.webp', () => {
     detailNor.needsUpdate = true;
   });
   detailNor.wrapS = THREE.RepeatWrapping;
@@ -367,9 +367,9 @@ export function createTerrainPBR(anisotropy = 16) {
   const normalMap = buildNormalFromHeight(heights, size, 3.0, repeat, repeat, anisotropy);
 
   const loader = new THREE.TextureLoader();
-  const grassMap = loadTiledWebP(loader, './assets/pbr/grass_diff.jpg', anisotropy, true);
-  const cliffMap = loadTiledWebP(loader, './assets/pbr/cliff_side_Diffuse.webp', anisotropy, true);
-  const cliffNor = loadTiledWebP(loader, './assets/pbr/cliff_side_nor_gl.webp', anisotropy, false);
+  const grassMap = loadTiledWebP(loader, './assets/pbr/ph/aerial_grass_rock_diff.webp', anisotropy, true);
+  const cliffMap = loadTiledWebP(loader, './assets/pbr/ph/rock_face_03_diff.webp', anisotropy, true);
+  const cliffNor = loadTiledWebP(loader, './assets/pbr/ph/rock_face_03_nor_gl.webp', anisotropy, false);
   const pebbleMap = loadTiledWebP(loader, './assets/pbr/ganges_river_pebbles_Diffuse.webp', anisotropy, true);
   const sandMap = loadTiledWebP(loader, './assets/pbr/damp_sand_Diffuse.webp', anisotropy, true);
   const snowMap = loadTiledWebP(loader, './assets/pbr/snow_diff.jpg', anisotropy, true);

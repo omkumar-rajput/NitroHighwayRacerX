@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T13:38:36.232Z",
+  "generatedAt": "2026-12-22T14:30:00.709Z",
   "hosting": {
     "provider": "Cloudflare Pages Direct Upload",
     "maxFileBytes": 26214400,
@@ -8,9 +8,9 @@
     "monthlyDeploysFree": 500
   },
   "totals": {
-    "files": 68,
-    "bytes": 37560354,
-    "mb": 35.82
+    "files": 75,
+    "bytes": 43065664,
+    "mb": 41.07
   },
   "assets": [
     {
@@ -534,6 +534,69 @@
       "overPagesLimit": false,
       "primaryUrl": "./assets/pbr/grass_rough.jpg",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/grass_rough.jpg"
+    },
+    {
+      "path": "assets/pbr/ph/aerial_grass_rock_diff.webp",
+      "tier": "core",
+      "size": 949464,
+      "sha256": "8dd2f0584f7ee9fb2fdf5a06643566806ce9c780a012d2dff569707082d4dae6",
+      "overPagesLimit": false,
+      "primaryUrl": "./assets/pbr/ph/aerial_grass_rock_diff.webp",
+      "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ph/aerial_grass_rock_diff.webp"
+    },
+    {
+      "path": "assets/pbr/ph/aerial_grass_rock_nor_gl.webp",
+      "tier": "core",
+      "size": 1036226,
+      "sha256": "63c2068810d066f434cc2c7e77369f3989eaebf01b9741e1659e25e7c4320d0c",
+      "overPagesLimit": false,
+      "primaryUrl": "./assets/pbr/ph/aerial_grass_rock_nor_gl.webp",
+      "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ph/aerial_grass_rock_nor_gl.webp"
+    },
+    {
+      "path": "assets/pbr/ph/asphalt_04_diff.webp",
+      "tier": "core",
+      "size": 1376082,
+      "sha256": "8bee9dc824fe5baebec3eac96254d1047f748658f0631cc9b42a64ab87fa7706",
+      "overPagesLimit": false,
+      "primaryUrl": "./assets/pbr/ph/asphalt_04_diff.webp",
+      "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ph/asphalt_04_diff.webp"
+    },
+    {
+      "path": "assets/pbr/ph/asphalt_04_nor_gl.webp",
+      "tier": "core",
+      "size": 1261728,
+      "sha256": "a146fb5d3846ff1d5bb42c308ec660da03bf52013d4da00fa16031a3da66dae9",
+      "overPagesLimit": false,
+      "primaryUrl": "./assets/pbr/ph/asphalt_04_nor_gl.webp",
+      "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ph/asphalt_04_nor_gl.webp"
+    },
+    {
+      "path": "assets/pbr/ph/asphalt_04_rough.webp",
+      "tier": "core",
+      "size": 355116,
+      "sha256": "04cb6a96aaaebaa62e65515f18654b8ae5943cf11094afd77e4447603ced246e",
+      "overPagesLimit": false,
+      "primaryUrl": "./assets/pbr/ph/asphalt_04_rough.webp",
+      "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ph/asphalt_04_rough.webp"
+    },
+    {
+      "path": "assets/pbr/ph/rock_face_03_diff.webp",
+      "tier": "core",
+      "size": 226406,
+      "sha256": "c7bb3590f5cf1e69484da1fab9349e19ace5baca5bbc29281e1965bbddf30a89",
+      "overPagesLimit": false,
+      "primaryUrl": "./assets/pbr/ph/rock_face_03_diff.webp",
+      "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ph/rock_face_03_diff.webp"
+    },
+    {
+      "path": "assets/pbr/ph/rock_face_03_nor_gl.webp",
+      "tier": "core",
+      "size": 300288,
+      "sha256": "811c3b48646d9c294b0f042ce0b7e50d0c9810138ee96ee32be3d80a7e3f8af6",
+      "overPagesLimit": false,
+      "primaryUrl": "./assets/pbr/ph/rock_face_03_nor_gl.webp",
+      "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ph/rock_face_03_nor_gl.webp"
     },
     {
       "path": "assets/pbr/rock_diff.jpg",
