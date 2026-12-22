@@ -830,3 +830,195 @@ function buildEngineOnStand() {
   oilPan.position.set(0, -0.28, 0);
   eng.add(plenum, oilPan);
   g.add(eng);
+  return g;
+}
+
+function buildTrophyMesh(colorHex, scale = 1.0) {
+  const g = new THREE.Group();
+  const metal = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.18, metalness: 0.94 });
+  const baseMat = new THREE.MeshStandardMaterial({ color: 0x161920, roughness: 0.35, metalness: 0.3 });
+  const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.12, 16), baseMat);
+  plinth.position.y = 0.06;
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.16, 12), metal);
+  stem.position.y = 0.2;
+  const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.055, 0.22, 18), metal);
+  cup.position.y = 0.37;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.015, 8, 18), metal);
+  ring.position.set(0, 0.39, 0);
+  ring.rotation.x = Math.PI / 2;
+  g.add(plinth, stem, cup, ring);
+  g.scale.setScalar(scale);
+  return g;
+}
+
+function buildWheelMesh(radius = 0.36, width = 0.26, rimColor = 0xdbe4ee) {
+  const g = new THREE.Group();
+  const tireMat = new THREE.MeshStandardMaterial({ color: 0x171a20, roughness: 0.88, metalness: 0.08 });
+  const rimMat = new THREE.MeshStandardMaterial({ color: rimColor, roughness: 0.2, metalness: 0.92 });
+  const tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 24), tireMat);
+  tire.rotation.z = Math.PI / 2;
+  const rim = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.68, radius * 0.68, width + 0.01, 20), rimMat);
+  rim.rotation.z = Math.PI / 2;
+  const hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.18, radius * 0.18, width + 0.03, 12), tireMat);
+  hub.rotation.z = Math.PI / 2;
+  g.add(tire, rim, hub);
+  for (let i = 0; i < 5; i++) {
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(width + 0.02, radius * 1.24, 0.045), rimMat);
+    spoke.rotation.x = (i * Math.PI) / 5;
+    g.add(spoke);
+  }
+  return g;
+}
+
+function buildPottedPlant() {
+  const g = new THREE.Group();
+  const potMat = new THREE.MeshStandardMaterial({ color: 0x252a33, roughness: 0.55, metalness: 0.2 });
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2b5d3f, roughness: 0.72, metalness: 0.05 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4b3b2c, roughness: 0.9 });
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.68, 16), potMat);
+  pot.position.y = 0.34;
+  const soil = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.05, 16), trunkMat);
+  soil.position.y = 0.67;
+  g.add(pot, soil);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 1.35, 8), trunkMat);
+  trunk.position.y = 1.28;
+  g.add(trunk);
+  for (let i = 0; i < 9; i++) {
+    const ang = (i / 9) * Math.PI * 2;
+    const frond = new THREE.Mesh(new THREE.ConeGeometry(0.26, 0.92, 6), leafMat);
+    frond.position.set(Math.cos(ang) * 0.24, 1.85 + (i % 2) * 0.22, Math.sin(ang) * 0.24);
+    frond.rotation.z = -Math.cos(ang) * 0.78;
+    frond.rotation.x = Math.sin(ang) * 0.78;
+    g.add(frond);
+  }
+  return g;
+}
+
+export function createLobbyShowroomAsset(scene, renderer) {
+  const root = new THREE.Group();
+  root.name = 'LobbyShowroomHall';
+  root.visible = false;
+  scene.add(root);
+
+  const HALL_W = 40;
+  const HALL_D = 30;
+  const HALL_H = 12;
+  const FLOOR_Y = -0.185;
+  const TURN_X = -0.65;
+  const TURN_Z = 0;
+  const TURN_RADIUS = 5.45;
+
+  // Theme-sensitive material registries
+  const wallMats = [];
+  const wallSecMats = [];
+  const archMats = [];
+  const ledPrimaryMats = [];
+  const ledSecondaryMats = [];
+  const softboxMats = [];
+  const godRayMats = [];
+
+  const mainWallMat = new THREE.MeshStandardMaterial({ color: 0x232732, roughness: 0.66, metalness: 0.22 });
+  const secWallMat = new THREE.MeshStandardMaterial({ color: 0x171a22, roughness: 0.45, metalness: 0.65 });
+  const archMat = new THREE.MeshStandardMaterial({ color: 0x353b4a, roughness: 0.42, metalness: 0.55 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x1c212b, roughness: 0.36, metalness: 0.85 });
+  const brushedMat = new THREE.MeshStandardMaterial({ color: 0x8b95a5, roughness: 0.28, metalness: 0.9 });
+  const glassMat = new THREE.MeshPhysicalMaterial({
+    color: 0xaad4ff,
+    transparent: true,
+    opacity: 0.14,
+    roughness: 0.08,
+    metalness: 0.1,
+    envMapIntensity: 1.5,
+  });
+
+  wallMats.push(mainWallMat);
+  wallSecMats.push(secWallMat);
+  archMats.push(archMat);
+
+  // Load local CC0 concrete panel textures onto the architectural walls
+  const texLoader = new THREE.TextureLoader();
+  const concreteDiff = texLoader.load('./assets/pbr/concrete_panels_Diffuse.webp');
+  concreteDiff.wrapS = concreteDiff.wrapT = THREE.RepeatWrapping;
+  concreteDiff.repeat.set(4, 2);
+  concreteDiff.colorSpace = THREE.SRGBColorSpace;
+  const concreteRough = texLoader.load('./assets/pbr/concrete_panels_Rough.webp');
+  concreteRough.wrapS = concreteRough.wrapT = THREE.RepeatWrapping;
+  concreteRough.repeat.set(4, 2);
+  const concreteNor = texLoader.load('./assets/pbr/concrete_panels_nor_gl.webp');
+  concreteNor.wrapS = concreteNor.wrapT = THREE.RepeatWrapping;
+  concreteNor.repeat.set(4, 2);
+  mainWallMat.map = concreteDiff;
+  mainWallMat.roughnessMap = concreteRough;
+  mainWallMat.normalMap = concreteNor;
+  mainWallMat.normalScale.set(0.55, 0.55);
+
+  const ledMatPrimary = new THREE.MeshBasicMaterial({ color: 0xff6a2a });
+  const ledMatSecondary = new THREE.MeshBasicMaterial({ color: 0x2aa8ff });
+  const softboxMat = new THREE.MeshBasicMaterial({ color: 0xffefe0 });
+  ledPrimaryMats.push(ledMatPrimary);
+  ledSecondaryMats.push(ledMatSecondary);
+  softboxMats.push(softboxMat);
+
+  // ======================
+  // 1. HIGH-GLOSS REFLECTIVE EPOXY FLOOR (REAL PLANAR REFLECTION PASS)
+  // ======================
+  const { colorTex: floorColorTex, roughTex: floorRoughTex } = createFloorTextures();
+  const floorMat = createPlanarFloorMaterial(floorColorTex, floorRoughTex);
+  const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(HALL_W, HALL_D), floorMat);
+  floorMesh.rotation.x = -Math.PI / 2;
+  floorMesh.position.set(0, FLOOR_Y, 0);
+  floorMesh.receiveShadow = true;
+  root.add(floorMesh);
+
+  // Shadow catcher overlay just above the custom shader floor so key light shadows render crisply
+  const shadowCatcher = new THREE.Mesh(
+    new THREE.PlaneGeometry(HALL_W, HALL_D),
+    new THREE.ShadowMaterial({ opacity: 0.42 })
+  );
+  shadowCatcher.rotation.x = -Math.PI / 2;
+  shadowCatcher.position.set(0, FLOOR_Y + 0.004, 0);
+  shadowCatcher.receiveShadow = true;
+  root.add(shadowCatcher);
+
+  // Planar reflection resources
+  let reflectRT = null;
+  let reflectSize = 512;
+  let reflectEnabled = true;
+  const virtualCamera = new THREE.PerspectiveCamera();
+  const textureMatrix = new THREE.Matrix4();
+  const mirrorPlane = new THREE.Plane();
+  const normal = new THREE.Vector3(0, 1, 0);
+  const reflectorWorldPos = new THREE.Vector3();
+  const cameraWorldPos = new THREE.Vector3();
+  const view = new THREE.Vector3();
+  const target = new THREE.Vector3();
+  const lookAtPosition = new THREE.Vector3(0, 0, -1);
+  const rotationMatrix = new THREE.Matrix4();
+  const q = new THREE.Vector4();
+  const clipPlane = new THREE.Vector4();
+
+  function ensureReflectRT(size) {
+    if (reflectRT && reflectRT.width === size) return;
+    if (reflectRT) reflectRT.dispose();
+    reflectRT = new THREE.WebGLRenderTarget(size, size, {
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      format: THREE.RGBAFormat,
+      depthBuffer: true,
+    });
+    floorMat.uniforms.uReflectMap.value = reflectRT.texture;
+  }
+  ensureReflectRT(reflectSize);
+
+  // ======================
+  // 2. MODELED THICK CIRCULAR TURNTABLE (TOP FLUSH AT Y = 0.00)
+  // ======================
+  const turntableGroup = new THREE.Group();
+  turntableGroup.position.set(TURN_X, -0.025, TURN_Z);
+  root.add(turntableGroup);
+
+  const ttDeckTex = createTurntableDeckTexture();
+  const ttDeckMat = new THREE.MeshStandardMaterial({
+    map: ttDeckTex,
+    roughness: 0.18,
+    metalness: 0.72,
