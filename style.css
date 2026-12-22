@@ -2447,3 +2447,93 @@ body.reduce-motion .aaa-start-shine {
 }
 
 .floating-rider-strip {
+  position: fixed !important;
+  left: 16px !important;
+  top: 50% !important;
+  transform: translateY(-50%) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+  width: auto !important;
+  pointer-events: auto;
+  z-index: 15;
+}
+
+.floating-car-carousel {
+  position: fixed !important;
+  left: 50% !important;
+  bottom: 14px !important;
+  transform: translateX(-50%) !important;
+  display: flex !important;
+  flex-direction: row !important;
+  gap: 6px !important;
+  width: auto !important;
+  max-width: 56vw !important;
+  overflow-x: auto !important;
+  pointer-events: auto;
+  z-index: 15;
+}
+
+.floating-car-carousel .car-card {
+  width: 128px !important;
+  min-width: 112px !important;
+  padding: 6px 8px !important;
+  background: rgba(8, 12, 22, 0.56) !important;
+  backdrop-filter: blur(10px);
+  border-radius: 10px !important;
+}
+
+.floating-car-carousel .car-card-class {
+  display: none !important;
+}
+
+.floating-car-carousel .car-card-name {
+  font-size: 10px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.floating-tt-toolbar {
+  position: fixed;
+  left: 16px;
+  bottom: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 10px;
+  background: rgba(8, 12, 22, 0.58);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+  z-index: 14;
+}
+
+.floating-cam-pills {
+  position: fixed !important;
+  left: 16px !important;
+  bottom: 58px !important;
+  display: inline-flex !important;
+  gap: 4px !important;
+  padding: 4px !important;
+  border-radius: 9px;
+  background: rgba(8, 12, 22, 0.56);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+  z-index: 14;
+}
+
+.tt-btn {
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  border-radius: 7px;
+  min-width: 28px;
+  height: 28px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
