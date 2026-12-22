@@ -2282,55 +2282,83 @@ body.reduce-motion .aaa-start-shine {
   animation: none;
 }
 
-#screenLeaderboard .shell-panel {
-  left: 28px;
-  top: 108px;
-  transform: none;
-  width: min(340px, 34vw);
+/* ===================================================
+   REFRAME OVERHAUL — FLOATING SPACE-EFFICIENT GLASS UI
+=================================================== */
+#lobbyTopBar {
+  height: 48px;
+  padding: 5px 14px !important;
+  gap: 10px !important;
+  background: rgba(8, 12, 22, 0.56) !important;
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap !important;
 }
 
-/* Mobile landscape (844x390) responsive polish */
-@media (max-width: 900px) and (max-height: 500px) {
-  #lobbyTopBar {
-    padding: 5px 10px;
-    gap: 6px;
-    flex-wrap: nowrap;
-  }
-  #lobbyTopBar .highway-badge,
-  #lobbyTopBar .lobby-kicker,
-  .aaa-profile-strip {
-    display: none !important;
-  }
-  #lobbyTopBar h1 {
-    font-size: 13px;
-    white-space: nowrap;
-  }
-  .lobby-theme-btn,
-  .nav-btn {
-    padding: 4px 7px;
-    font-size: 10px;
-  }
-  .aaa-mode-cards {
-    right: 190px;
-    bottom: 10px;
-    gap: 6px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-  }
-  .aaa-mode-cards .mode-card {
-    min-width: 118px;
-    padding: 8px;
-  }
-  .aaa-icon-dock {
-    display: none;
-  }
-  .aaa-start-btn {
-    width: 164px;
-    padding: 10px 12px;
-    right: 12px;
-    bottom: 10px;
-  }
-  .aaa-start-main {
-    font-size: 15px;
-  }
+#lobbyTopBar h1 {
+  font-size: 14px !important;
+  letter-spacing: 0.7px;
+  white-space: nowrap;
+  margin: 0;
 }
+
+.top-right-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* Profile chip top-left, currency chips top-right (center 100% open for brand wall!) */
+.aaa-profile-strip {
+  position: absolute !important;
+  top: 66px !important;
+  left: 16px !important;
+  right: 16px !important;
+  transform: none !important;
+  width: auto !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  background: transparent !important;
+  border: none !important;
+  padding: 0 !important;
+  pointer-events: none;
+}
+
+.aaa-profile-strip .profile-item {
+  display: none !important;
+}
+
+.aaa-profile-left {
+  background: rgba(8, 12, 22, 0.52) !important;
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(42, 168, 255, 0.32) !important;
+  padding: 4px 10px 4px 5px !important;
+  pointer-events: auto;
+}
+
+.aaa-currencies {
+  pointer-events: auto;
+}
+
+.aaa-chip {
+  background: rgba(8, 12, 22, 0.52) !important;
+  padding: 5px 9px !important;
+  font-size: 11px !important;
+}
+
+/* Play view: slim vertical stack of 5 compact mode tiles on right edge */
+.aaa-mode-cards {
+  position: absolute !important;
+  top: 50% !important;
+  right: 16px !important;
+  left: auto !important;
+  bottom: auto !important;
+  transform: translateY(-50%) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  width: 158px !important;
