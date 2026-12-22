@@ -358,3 +358,185 @@ export function createLobbyBrandWallAsset(parentRoot) {
       .catch(() => {});
   }
 
+  function setWallMode(mode) {
+    wallMode = mode === 'leaderboard' ? 'leaderboard' : 'reel';
+    if (wallMode === 'leaderboard') fetchLeaderboardOnce();
+    lastCanvasDraw = -1; // force immediate redraw
+  }
+
+  function drawLedWall(t) {
+    const w = ledCanvas.width;
+    const h = ledCanvas.height;
+    const g = ledCtx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#070b16');
+    g.addColorStop(0.55, '#0f172a');
+    g.addColorStop(1, '#1e1026');
+    ledCtx.fillStyle = g;
+    ledCtx.fillRect(0, 0, w, h);
+
+    // Subtle LED matrix grid scanlines
+    ledCtx.fillStyle = 'rgba(255,255,255,0.03)';
+    for (let y = 0; y < h; y += 6) {
+      ledCtx.fillRect(0, y, w, 2);
+    }
+
+    if (wallMode === 'leaderboard') {
+      // Animated ranking board header
+      ledCtx.fillStyle = '#ff6a2a';
+      ledCtx.fillRect(0, 0, w, 46);
+      ledCtx.fillStyle = '#ffffff';
+      ledCtx.font = '900 22px system-ui, sans-serif';
+      ledCtx.fillText('GLOBAL TOP RUNS // LIVE BOARD', 22, 31);
+
+      const fallbackRows = [
+        { name: 'APEX_DRIVER', score: 92887, carId: 'hyperion-450' },
+        { name: 'NITRO_KING', score: 78420, carId: 'nitro-xgt' },
+        { name: 'DRIFT_X', score: 65190, carId: 'solaris-v10' },
+        { name: 'VELO_PRO', score: 51340, carId: 'apex-rs' },
+        { name: 'MUSCLE_SS', score: 42800, carId: 'viper-gtr' },
+      ];
+      const rows = boardEntries.length > 0 ? boardEntries : fallbackRows;
+
+      rows.slice(0, 6).forEach((entry, idx) => {
+        const slide = Math.min(1, Math.max(0, (t % 12) * 1.4 - idx * 0.14));
+        const y = 78 + idx * 43;
+        ledCtx.fillStyle = idx === 0 ? 'rgba(255,106,42,0.28)' : 'rgba(42,168,255,0.12)';
+        ledCtx.fillRect(18 + (1 - slide) * 40, y - 22, w - 36, 34);
+        ledCtx.fillStyle = idx === 0 ? '#ffd166' : idx === 1 ? '#e2e8f0' : idx === 2 ? '#fb923c' : '#7dd3fc';
+        ledCtx.font = '900 18px monospace';
+        ledCtx.fillText(`#${idx + 1}`, 30, y);
+        ledCtx.fillStyle = '#f8fafc';
+        ledCtx.font = '700 18px system-ui, sans-serif';
+        ledCtx.fillText(String(entry.name || entry.playerName || 'RACER').slice(0, 14), 80, y);
+        ledCtx.fillStyle = '#2aa8ff';
+        ledCtx.textAlign = 'right';
+        ledCtx.font = '900 18px monospace';
+        ledCtx.fillText(Number(entry.score || 0).toLocaleString(), w - 32, y);
+        ledCtx.textAlign = 'left';
+      });
+    } else {
+      // Dynamic racing highlight reel: speed lines, glowing boost horizon & coupe silhouette
+      for (let i = 0; i < 24; i++) {
+        const y = ((i * 29 + t * 18) % h);
+        const speed = 180 + (i % 5) * 95;
+        const x = w - ((t * speed + i * 110) % (w + 200));
+        ledCtx.fillStyle = i % 2 === 0 ? 'rgba(42,168,255,0.5)' : 'rgba(255,106,42,0.55)';
+        ledCtx.fillRect(x, y, 70 + (i % 4) * 35, 3);
+      }
+
+      // Pulsing radial boost glow
+      const pulse = 0.5 + 0.5 * Math.sin(t * 3.2);
+      const rg = ledCtx.createRadialGradient(w * 0.5, h * 0.62, 10, w * 0.5, h * 0.62, 220 + pulse * 40);
+      rg.addColorStop(0, 'rgba(255,106,42,0.55)');
+      rg.addColorStop(0.5, 'rgba(42,168,255,0.2)');
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      ledCtx.fillStyle = rg;
+      ledCtx.fillRect(0, 0, w, h);
+
+      // Sleek moving hypercar silhouette
+      const bob = Math.sin(t * 4.5) * 3;
+      ledCtx.fillStyle = '#05080f';
+      ledCtx.beginPath();
+      ledCtx.moveTo(140, 240 + bob);
+      ledCtx.lineTo(205, 195 + bob);
+      ledCtx.quadraticCurveTo(320, 145 + bob, 445, 178 + bob);
+      ledCtx.lineTo(525, 212 + bob);
+      ledCtx.lineTo(520, 244 + bob);
+      ledCtx.closePath();
+      ledCtx.fill();
+
+      // Headlight & taillight neon streak
+      ledCtx.fillStyle = '#2aa8ff';
+      ledCtx.fillRect(485, 206 + bob, 42, 6);
+      ledCtx.fillStyle = '#ff6a2a';
+      ledCtx.fillRect(105, 214 + bob, 52, 6);
+
+      // Header ticker
+      ledCtx.fillStyle = '#f8fafc';
+      ledCtx.font = '900 28px system-ui, sans-serif';
+      ledCtx.fillText('LIVE TELEMETRY // 450 KM/H CLASS', 28, 48);
+      ledCtx.fillStyle = '#ff6a2a';
+      ledCtx.font = '800 18px monospace';
+      const tickerSpeed = Math.round(318 + Math.sin(t * 1.3) * 86);
+      ledCtx.fillText(`SPD ${tickerSpeed} KM/H   •   BOOST READY   •   6 BIOMES`, 28, h - 26);
+    }
+
+    // Border accent
+    ledCtx.strokeStyle = wallMode === 'leaderboard' ? '#ff6a2a' : '#2aa8ff';
+    ledCtx.lineWidth = 6;
+    ledCtx.strokeRect(3, 3, w - 6, h - 6);
+    ledTex.needsUpdate = true;
+  }
+
+  let bootTime = 0;
+  function applyTheme(theme) {
+    if (!theme) return;
+    backMat.uniforms.uPrimary.value.setHex(theme.ledPrimary);
+    backMat.uniforms.uSecondary.value.setHex(theme.ledSecondary);
+    signLight.color.setHex(theme.ledPrimary);
+    line1.letters.forEach((l) => l.baseColor.setHex(theme.ledSecondary));
+    line2.letters.forEach((l) => l.baseColor.setHex(theme.ledPrimary));
+  }
+
+  function update(elapsedSec, dt, reduceMotion = false) {
+    bootTime += dt;
+    backMat.uniforms.uTime.value = elapsedSec;
+
+    // Periodic holographic glitch pulse every ~10 seconds (disabled in Reduce Motion)
+    const glitchWindow = elapsedSec % 10.0;
+    backMat.uniforms.uGlitch.value = !reduceMotion && glitchWindow > 9.45 && glitchWindow < 9.72 ? 1.0 : 0.0;
+
+    // Boot-up flicker sequence (0 -> 2.8s) + continuous light sweep shine across letters
+    const sweepPos = ((elapsedSec % 5.0) / 5.0) * 14.0 - 7.0;
+    const beatPulse = 0.85 + 0.25 * Math.sin(elapsedSec * 4.1);
+    for (let i = 0; i < allLetters.length; i++) {
+      const l = allLetters[i];
+      const igniteAt = 0.15 + i * 0.1;
+      let power = 1.0;
+      if (bootTime < igniteAt) {
+        power = 0.06;
+      } else if (bootTime < igniteAt + 0.35 && !reduceMotion) {
+        power = Math.sin((bootTime - igniteAt) * 48.0) > -0.2 ? 1.25 : 0.25;
+      }
+      const distSweep = Math.abs(l.worldX - sweepPos);
+      const shine = Math.exp(-distSweep * distSweep * 0.85) * 0.75;
+      l.faceMat.emissive.copy(l.baseColor);
+      l.faceMat.emissiveIntensity = (0.14 + shine) * power * beatPulse;
+      l.neonMat.color.copy(l.baseColor).multiplyScalar((0.92 + shine * 0.85) * power * beatPulse);
+      l.neonMat.opacity = Math.min(1, 0.35 + power * 0.65);
+    }
+
+    // Electric arcs / sparks jumping off the "X"
+    const sAttr = sparkGeo.getAttribute('position');
+    const sArr = sAttr.array;
+    for (let i = 0; i < SPARK_COUNT; i++) {
+      const v = sparkVel[i];
+      v.life += dt * 1.65;
+      if (v.life > 1.0) {
+        v.life = 0;
+        sArr[i * 3] = sparkOrigin.x + (Math.random() - 0.5) * 0.55;
+        sArr[i * 3 + 1] = sparkOrigin.y + (Math.random() - 0.5) * 0.72;
+        sArr[i * 3 + 2] = sparkOrigin.z;
+      } else {
+        sArr[i * 3] += v.vx * dt;
+        sArr[i * 3 + 1] += v.vy * dt - dt * 1.4;
+        sArr[i * 3 + 2] += v.vz * dt;
+      }
+    }
+    sAttr.needsUpdate = true;
+
+    // Redraw LED video wall at ~12 Hz (smooth reel, near-zero CPU overhead)
+    if (elapsedSec - lastCanvasDraw > 0.085) {
+      lastCanvasDraw = elapsedSec;
+      drawLedWall(elapsedSec);
+    }
+  }
+
+  return {
+    group: wallGroup,
+    ledScreenWorldTarget: new THREE.Vector3(5.9, 5.75, -14.6),
+    applyTheme,
+    setWallMode,
+    update,
+  };
+}
