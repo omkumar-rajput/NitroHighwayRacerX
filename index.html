@@ -208,42 +208,77 @@
       </nav>
     </div>
 
-    <!-- HOME HUB SCREEN (STEP 5A) -->
+    <!-- HOME HUB SCREEN (AAA PRO LOBBY) -->
     <div id="screenHub" class="menu-screen">
-      <div id="profileStrip" class="profile-strip">
-        <span class="profile-item">👤 <strong id="profileName">Racer</strong></span>
-        <span class="profile-item" id="profileBest" style="display: none;">🏁 Best Score: <strong id="profileBestVal">0</strong></span>
-        <span class="profile-item">🏆 Trophies: none yet — arriving in Step 5b</span>
+      <div id="profileStrip" class="profile-strip aaa-profile-strip">
+        <div class="aaa-profile-left">
+          <div class="aaa-avatar">🏎</div>
+          <div class="aaa-profile-meta">
+            <div class="aaa-profile-top">
+              <strong id="profileName">Racer</strong>
+              <span class="aaa-rank-badge" id="profileRank">LVL 1 · ROOKIE</span>
+            </div>
+            <div class="aaa-xp-track"><div class="aaa-xp-fill" id="profileXpFill" style="width: 38%;"></div></div>
+          </div>
+        </div>
+        <span class="profile-item" id="profileBest" style="display: none;">🏁 Best: <strong id="profileBestVal">0</strong></span>
+        <span class="profile-item">🏆 <strong id="profileTrophyCount">0 / 12</strong></span>
         <span class="profile-item">🚗 <span id="profileCarName">—</span></span>
+        <div class="aaa-currencies">
+          <button class="aaa-chip" id="btnCashChip" type="button" title="Garage Credits">💰 <span id="valCash">24,500</span><span class="aaa-plus">+</span></button>
+          <button class="aaa-chip nitro-chip" id="btnNitroChip" type="button" title="Nitro Tokens">⚡ <span id="valTokens">120</span><span class="aaa-plus">+</span></button>
+        </div>
       </div>
 
-      <div id="modeCards" class="mode-cards">
-        <button class="mode-card" data-mode="endless" type="button">
+      <div id="modeCards" class="mode-cards aaa-mode-cards">
+        <button class="mode-card aaa-mode-live" data-mode="endless" type="button">
+          <span class="mode-card-tag tag-live">LIVE</span>
           <span class="mode-card-title">🏎 Endless</span>
-          <span class="mode-card-desc">The full solo highway run. No finish line.</span>
-          <span class="mode-card-cta">▶ Race</span>
+          <span class="mode-card-desc">Full solo highway run across 6 biomes.</span>
+          <span class="mode-card-cta">▶ Race Now</span>
         </button>
-        <button class="mode-card coming-soon" data-mode="sprint" type="button" aria-disabled="true">
-          <span class="mode-card-title">⚡ Sprint</span>
-          <span class="mode-card-desc">Short fixed-distance blast.</span>
-          <span class="mode-card-badge">Coming in Step 5c</span>
-        </button>
-        <button class="mode-card coming-soon" data-mode="challenge" type="button" aria-disabled="true">
-          <span class="mode-card-title">🎯 Challenge</span>
-          <span class="mode-card-desc">Set-piece driving challenges.</span>
-          <span class="mode-card-badge">Coming in Step 5c</span>
-        </button>
-        <button class="mode-card coming-soon" data-mode="quick-race" type="button" aria-disabled="true">
-          <span class="mode-card-title">🌐 Quick Race</span>
-          <span class="mode-card-desc">Matchmaking — get paired with a rival automatically.</span>
-          <span class="mode-card-badge">Coming in Step 5d</span>
-        </button>
-        <button class="mode-card" data-mode="race-a-friend" type="button">
+        <button class="mode-card aaa-mode-live" data-mode="race-a-friend" type="button">
+          <span class="mode-card-tag tag-mp">MULTIPLAYER</span>
           <span class="mode-card-title">🤝 Race a Friend</span>
-          <span class="mode-card-desc">Host or join with a room code.</span>
-          <span class="mode-card-cta">Open Multiplayer →</span>
+          <span class="mode-card-desc">Host or join with a live room code.</span>
+          <span class="mode-card-cta">Open Lobby →</span>
+        </button>
+        <button class="mode-card coming-soon aaa-mode-locked" data-mode="sprint" type="button" aria-disabled="true">
+          <span class="mode-card-tag tag-soon">🔒 LVL 3</span>
+          <span class="mode-card-title">⚡ Sprint</span>
+          <span class="mode-card-desc">Short fixed-distance time blast.</span>
+          <span class="mode-card-badge">Coming Soon</span>
+        </button>
+        <button class="mode-card coming-soon aaa-mode-locked" data-mode="challenge" type="button" aria-disabled="true">
+          <span class="mode-card-tag tag-soon">🔒 LVL 5</span>
+          <span class="mode-card-title">🎯 Challenge</span>
+          <span class="mode-card-desc">Ramp cycle &amp; drift mastery events.</span>
+          <span class="mode-card-badge">Coming Soon</span>
+        </button>
+        <button class="mode-card coming-soon aaa-mode-locked" data-mode="quick-race" type="button" aria-disabled="true">
+          <span class="mode-card-tag tag-soon">SOON</span>
+          <span class="mode-card-title">🌐 Quick Race</span>
+          <span class="mode-card-desc">Auto-match rivals &amp; ghost fallback.</span>
+          <span class="mode-card-badge">Matchmaking</span>
         </button>
       </div>
+
+      <!-- Bottom Quick Icon Dock -->
+      <div id="lobbyIconDock" class="aaa-icon-dock">
+        <button class="dock-icon-btn" data-dock="garage" type="button">🔧<span>Garage</span></button>
+        <button class="dock-icon-btn" data-dock="trophies" type="button">🏆<span>Trophies</span></button>
+        <button class="dock-icon-btn" data-dock="missions" type="button">📋<span>Missions</span><i class="dock-dot"></i></button>
+        <button class="dock-icon-btn" data-dock="shop" type="button">🛒<span>Shop</span></button>
+        <button class="dock-icon-btn" data-dock="settings" type="button">⚙<span>Settings</span></button>
+        <span class="dock-key-hint">Q / E Tabs</span>
+      </div>
+
+      <!-- Huge Asphalt-style START RACE Button -->
+      <button id="heroStartRaceBtn" class="aaa-start-btn" type="button">
+        <span class="aaa-start-shine"></span>
+        <span class="aaa-start-main">▶ START RACE</span>
+        <span class="aaa-start-sub" id="heroStartSub">Lamborghini Aventador · Endless</span>
+      </button>
     </div>
 
     <!-- GARAGE SCREEN (STEP 5A): CAR LIST + DRIVER (LEFT) / SPECS + RACE PANELS (RIGHT) -->
@@ -258,6 +293,14 @@
         <button class="gender-btn" data-char="elena" type="button">👩 Elena</button>
       </div>
 
+      <div class="section-label" style="margin-top: 10px;">CAMERA VIEW</div>
+      <div id="garageCamRow" class="garage-cam-row">
+        <button class="cam-pill-btn active" data-cam-preset="hero" type="button">Orbit</button>
+        <button class="cam-pill-btn" data-cam-preset="wheel" type="button">Wheel</button>
+        <button class="cam-pill-btn" data-cam-preset="front" type="button">Front</button>
+        <button class="cam-pill-btn" data-cam-preset="rear" type="button">Rear</button>
+        <button class="cam-pill-btn" data-cam-preset="interior" type="button">Cabin</button>
+      </div>
     </div>
 
     <div id="rightDock" class="side-dock">
@@ -428,12 +471,13 @@
     <div id="screenLeaderboard" class="menu-screen" style="display: none;">
       <div class="shell-panel">
         <h2>📊 Global Leaderboard</h2>
-        <p class="shell-empty">Leaderboard coming soon.</p>
-        <p class="shell-note">The global leaderboard needs its backend service (a separate step) before any real scores can appear here — so this board is honestly empty for now. Your local best score still shows in the HUD after a race.</p>
+        <div id="liveLeaderboardBody" class="aaa-leaderboard-list">
+          <p class="shell-note">Loading live top scores from Cloudflare Workers…</p>
+        </div>
       </div>
     </div>
 
-    <!-- SETTINGS SCREEN (STEP 5A): GRAPHICS PRESET MOVED HERE FROM THE OLD LOBBY -->
+    <!-- SETTINGS SCREEN -->
     <div id="screenSettings" class="menu-screen" style="display: none;">
       <div class="shell-panel">
         <h2>⚙ Settings</h2>
@@ -445,7 +489,31 @@
           <button class="quality-btn" data-quality="ULTRA" type="button">ULTRA</button>
           <button class="quality-btn" data-quality="EXTREME" type="button">EXT</button>
         </div>
-        <p class="shell-note">Same presets as before — they just live here now instead of on the home screen. You can also press <b>G</b> in a race to cycle quality.</p>
+        <div class="section-label" style="margin-top: 14px;">LOBBY AUDIO &amp; ACCESSIBILITY</div>
+        <div class="aaa-setting-row">
+          <label for="lobbyAudioToggle">Ambient Garage Audio</label>
+          <button id="lobbyAudioToggle" class="secondary-btn" type="button">🔊 On</button>
+        </div>
+        <div class="aaa-setting-row">
+          <label for="lobbyMusicVol">Music Volume</label>
+          <input id="lobbyMusicVol" type="range" min="0" max="100" value="35" />
+        </div>
+        <div class="aaa-setting-row">
+          <label for="reduceMotionToggle">Reduce Motion</label>
+          <button id="reduceMotionToggle" class="secondary-btn" type="button">Off</button>
+        </div>
+        <p class="shell-note">Press <b>G</b> in a race to cycle quality, or <b>Q / E</b> in the lobby to switch tabs.</p>
+      </div>
+    </div>
+
+    <!-- Polished In-Game Store / Missions Preview Modal (Fictional Currency Only) -->
+    <div id="aaaModalBackdrop" class="aaa-modal-backdrop" style="display: none;">
+      <div class="modal-card aaa-modal-card">
+        <div class="aaa-modal-head">
+          <h3 id="aaaModalTitle">Garage Store</h3>
+          <button id="aaaModalClose" class="mini-btn" type="button">✕</button>
+        </div>
+        <div id="aaaModalBody" class="aaa-modal-body"></div>
       </div>
     </div>
   </div>
