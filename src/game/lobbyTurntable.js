@@ -1,0 +1,44 @@
+/**
+ * Stage 1 — Turntable Rotation & Auto-Showcase Controller.
+ * - Play view: slow idle rotation (6 deg/s)
+ * - Garage view: showcase rotation (default 14 deg/s, slider 0-60 deg/s)
+ * - Pause/Play, direction toggle (CW/CCW), and one-shot ease-in-out "360 Spin"
+ * - Drag-to-spin inertia + friction; smoothly resumes auto-rotation after 2.5 s idle
+ * - Keyboard A/D or ArrowLeft/ArrowRight rotate, Space pause/resume
+ * - Optional Auto Showcase: cycles cinematic camera angles after 20 s idle in Garage
+ */
+export const DEG2RAD = Math.PI / 180;
+export const PLAY_IDLE_DEG_S = 6;
+export const GARAGE_DEFAULT_DEG_S = 14;
+export const RESUME_IDLE_SEC = 2.5;
+export const AUTO_SHOWCASE_IDLE_SEC = 20.0;
+export const AUTO_SHOWCASE_ANGLES = ['hero', 'front', 'wheel', 'rear', 'high'];
+
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+export function createLobbyTurntable() {
+  let angle = 0.52; // pleasing 3/4 initial hero angle
+  let velocity = 0; // manual inertia velocity (rad/s)
+  let garageSpeedDeg = GARAGE_DEFAULT_DEG_S;
+  let direction = 1; // 1 = CCW, -1 = CW
+  let paused = false;
+
+  let idleSinceInput = 10;
+  let blendFactor = 1; // 0 = paused/manual, 1 = full auto speed
+
+  // One-shot "360 Spin" revolution
+  let spin360Active = false;
+  let spin360Timer = 0;
+  let spin360StartAngle = 0;
+  const SPIN360_DURATION = 2.4;
+
+  // Auto Showcase cycling
+  let autoShowcaseEnabled = false;
+  let showcaseIdleSec = 0;
+  let showcaseCycleTimer = 0;
+  let showcaseAngleIdx = 0;
+  let onAutoShowcaseAngle = null;
+
+  // Drag-to-spin state
