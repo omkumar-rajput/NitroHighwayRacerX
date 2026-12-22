@@ -205,9 +205,9 @@ function createBackplateShader() {
 
       void main() {
         vec2 uv = vUv;
-        // Subtle periodic holographic scanline & micro-glitch
-        float scan = 0.9 + 0.1 * sin(uv.y * 140.0 - uTime * 8.0);
-        float glitchShift = uGlitch * sin(uv.y * 42.0 + uTime * 60.0) * 0.04;
+        // Ultra-subtle holographic scanline shimmer (never bends/warps the 3D letters)
+        float scan = 0.96 + 0.04 * sin(uv.y * 120.0 - uTime * 5.0);
+        float glitchShift = uGlitch * sin(uv.y * 28.0 + uTime * 24.0) * 0.004;
         uv.x += glitchShift;
 
         // Animated chevron speed-lines drifting outward from center
@@ -482,9 +482,9 @@ export function createLobbyBrandWallAsset(parentRoot) {
     bootTime += dt;
     backMat.uniforms.uTime.value = elapsedSec;
 
-    // Periodic holographic glitch pulse every ~10 seconds (disabled in Reduce Motion)
+    // Very subtle shimmer pulse every ~10 seconds (keeps text 100% crisp and readable)
     const glitchWindow = elapsedSec % 10.0;
-    backMat.uniforms.uGlitch.value = !reduceMotion && glitchWindow > 9.45 && glitchWindow < 9.72 ? 1.0 : 0.0;
+    backMat.uniforms.uGlitch.value = !reduceMotion && glitchWindow > 9.55 && glitchWindow < 9.72 ? 0.35 : 0.0;
 
     // Boot-up flicker sequence (0 -> 2.8s) + continuous light sweep shine across letters
     const sweepPos = ((elapsedSec % 5.0) / 5.0) * 14.0 - 7.0;
