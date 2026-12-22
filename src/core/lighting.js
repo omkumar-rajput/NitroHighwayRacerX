@@ -418,6 +418,20 @@ export function createLightingSystem(scene, renderer) {
     }
   }
 
+  let lobbyHdrSerial = 0;
+  function applyLobbyHdr(hdrUrl, envIntensity = 1.1) {
+    const token = ++lobbyHdrSerial;
+    loadHdrEntry(hdrUrl)
+      .then((entry) => {
+        if (token !== lobbyHdrSerial) return;
+        scene.environment = entry.envTex;
+        if ('environmentIntensity' in scene) {
+          scene.environmentIntensity = envIntensity;
+        }
+      })
+      .catch(() => {});
+  }
+
   function updateShadowTarget(carX) {
     // Texel-snap shadow frustum center to eliminate shadow edge swimming while moving
     const frustumW = 76;
@@ -441,6 +455,7 @@ export function createLightingSystem(scene, renderer) {
 
   return {
     applyMode,
+    applyLobbyHdr,
     updateQuality,
     updateShadowTarget,
     setShowcaseMode,
