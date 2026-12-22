@@ -74,3 +74,39 @@ export function createLobbyTurntable() {
     angle += deltaRad;
     velocity = Math.max(-3.0, Math.min(3.0, deltaRad * 14));
     blendFactor = 0;
+    markInteraction();
+  }
+
+  function setPaused(flag) {
+    paused = Boolean(flag);
+    if (paused) blendFactor = 0;
+    markInteraction();
+  }
+
+  function togglePaused() {
+    setPaused(!paused);
+    return paused;
+  }
+
+  function setSpeedDeg(deg) {
+    garageSpeedDeg = Math.max(0, Math.min(60, Number(deg) || 0));
+    markInteraction();
+  }
+
+  function toggleDirection() {
+    direction = direction === 1 ? -1 : 1;
+    markInteraction();
+    return direction;
+  }
+
+  function trigger360Spin() {
+    if (spin360Active) return;
+    spin360Active = true;
+    spin360Timer = 0;
+    spin360StartAngle = angle;
+    velocity = 0;
+    markInteraction();
+  }
+
+  function setAutoShowcase(enabled, callback) {
+    autoShowcaseEnabled = Boolean(enabled);
