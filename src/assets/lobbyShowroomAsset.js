@@ -1320,3 +1320,123 @@ export function createLobbyShowroomAsset(scene, renderer) {
     bar.rotation.z = Math.PI / 2;
     bar.position.set(bx, 10.22, bz);
     bar.rotation.y = bx < 0 ? 0.35 : -0.35;
+    root.add(bar);
+  }
+
+  // ======================
+  // 8. RICH PROPS (MULTI-DEPTH, FICTIONAL BRANDS ONLY)
+  // ======================
+  // (a) Tool-chest wall & workbench (rear-left corner)
+  const benchGroup = new THREE.Group();
+  benchGroup.position.set(-14.2, FLOOR_Y, -12.6);
+  const redChestMat = new THREE.MeshStandardMaterial({ color: 0xb82b24, roughness: 0.32, metalness: 0.55 });
+  const darkCabMat = new THREE.MeshStandardMaterial({ color: 0x1e232c, roughness: 0.45, metalness: 0.65 });
+  for (let i = 0; i < 3; i++) {
+    const cab = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.08, 0.85), i === 1 ? darkCabMat : redChestMat);
+    cab.position.set(-2.0 + i * 2.0, 0.54, 0);
+    benchGroup.add(cab);
+    // Chrome drawer pulls
+    for (let d = 0; d < 4; d++) {
+      const handle = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.045, 0.05), brushedMat);
+      handle.position.set(-2.0 + i * 2.0, 0.24 + d * 0.22, 0.45);
+      benchGroup.add(handle);
+    }
+  }
+  const benchTop = new THREE.Mesh(new THREE.BoxGeometry(6.2, 0.1, 0.96), brushedMat);
+  benchTop.position.set(0, 1.13, 0);
+  const pegboardTex = makeCanvasTexture(512, 160, (ctx, w, h) => {
+    ctx.fillStyle = '#1b2029';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    for (let x = 14; x < w; x += 18) {
+      for (let y = 14; y < h; y += 18) {
+        ctx.fillRect(x, y, 3, 3);
+      }
+    }
+    // Wrench & driver silhouettes
+    ctx.fillStyle = '#9aa5b5';
+    for (let i = 0; i < 6; i++) {
+      const wx = 40 + i * 24;
+      ctx.fillRect(wx, 34, 8, 52 + i * 8);
+      ctx.fillRect(wx - 4, 28, 16, 12);
+    }
+    ctx.fillStyle = '#ff6a2a';
+    for (let i = 0; i < 4; i++) {
+      const dx = 330 + i * 32;
+      ctx.fillRect(dx, 38, 12, 34);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(dx + 4, 72, 4, 48);
+      ctx.fillStyle = '#ff6a2a';
+    }
+  }, [1, 1], true);
+  const pegboard = new THREE.Mesh(
+    new THREE.BoxGeometry(6.0, 1.6, 0.08),
+    new THREE.MeshStandardMaterial({ map: pegboardTex, roughness: 0.55, metalness: 0.45 })
+  );
+  pegboard.position.set(0, 2.0, -0.38);
+  // Dual glowing telemetry monitors on the workbench
+  for (const mx of [-0.65, 0.65]) {
+    const monTex = makeCanvasTexture(256, 128, (ctx, w, h) => {
+      ctx.fillStyle = '#091220';
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = mx < 0 ? '#2aa8ff' : '#ff6a2a';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      for (let x = 10; x < w - 10; x += 14) {
+        const y = h * 0.65 - Math.sin(x * 0.04 + (mx < 0 ? 0 : 1.4)) * 28 - (x / w) * 20;
+        if (x === 10) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(226,232,240,0.65)';
+      ctx.font = 'bold 14px monospace';
+      ctx.fillText(mx < 0 ? 'DYNO // 780 HP' : 'AERO // 342 KG', 16, 26);
+    }, [1, 1], true);
+    const mon = new THREE.Mesh(
+      new THREE.BoxGeometry(0.98, 0.54, 0.05),
+      new THREE.MeshBasicMaterial({ map: monTex })
+    );
+    mon.position.set(mx, 1.65, -0.18);
+    benchGroup.add(mon);
+  }
+  benchGroup.add(benchTop, pegboard);
+  root.add(benchGroup);
+
+  // (b) Trophy cabinet wall (left mid-bay — open glass showcase, Stage 3 Trophies target!)
+  const trophyGroup = new THREE.Group();
+  trophyGroup.position.set(-18.2, FLOOR_Y, -4.2);
+  trophyGroup.rotation.y = Math.PI / 2;
+  // Back panel, plinth base, crown top, and two side walls (leaving front open!)
+  const cabBack = new THREE.Mesh(new THREE.BoxGeometry(5.6, 3.6, 0.14), darkCabMat);
+  cabBack.position.set(0, 1.8, -0.38);
+  const cabBase = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.9, 0.9), darkCabMat);
+  cabBase.position.set(0, 0.45, 0);
+  const cabTop = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.22, 0.92), darkCabMat);
+  cabTop.position.set(0, 3.55, 0);
+  const cabSideL = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.6, 0.9), darkCabMat);
+  cabSideL.position.set(-2.72, 1.8, 0);
+  const cabSideR = new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.6, 0.9), darkCabMat);
+  cabSideR.position.set(2.72, 1.8, 0);
+  const cabGlassFront = new THREE.Mesh(new THREE.PlaneGeometry(5.26, 2.52), glassMat);
+  cabGlassFront.position.set(0, 2.18, 0.44);
+  trophyGroup.add(cabBack, cabBase, cabTop, cabSideL, cabSideR, cabGlassFront);
+
+  // Shelves + backlit LED strips + 8 gleaming metallic trophies clearly visible behind glass
+  const trophyColors = [0xffd166, 0xe2e8f0, 0xd97706, 0xffd166, 0xe2e8f0, 0xffd166, 0xd97706, 0xe2e8f0];
+  for (let row = 0; row < 2; row++) {
+    const sy = 0.94 + row * 1.2;
+    if (row === 1) {
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(5.32, 0.06, 0.78), brushedMat);
+      shelf.position.set(0, sy - 0.03, 0.02);
+      trophyGroup.add(shelf);
+    }
+    const shelfLed = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.05, 0.08), ledMatSecondary);
+    shelfLed.position.set(0, sy + 1.04, 0.34);
+    trophyGroup.add(shelfLed);
+    for (let col = 0; col < 4; col++) {
+      const idx = row * 4 + col;
+      const cup = buildTrophyMesh(trophyColors[idx], 1.15 + (idx % 3) * 0.12);
+      cup.position.set(-1.8 + col * 1.2, sy, 0.05);
+      trophyGroup.add(cup);
+    }
+  }
