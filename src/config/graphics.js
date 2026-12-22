@@ -4,6 +4,29 @@
  * full post-processing, contact AO, puddles, and high-res shadows.
  */
 export const GRAPHICS_PRESETS = {
+  COOL: {
+    id: 'COOL',
+    label: 'COOL',
+    targetFps: 45,
+    maxPixelRatio: 0.85,
+    minAdaptiveRatio: 0.65,
+    shadowMapSize: 512,
+    shadowsEnabled: true,
+    useComposer: false,
+    msaaSamples: 0,
+    useSMAA: false,
+    useBloom: false,
+    useColorGrade: false,
+    bloomStrengthScale: 0,
+    motionBlurStrength: 0,
+    fogDensityScale: 1.05,
+    envMapSize: 128,
+    foliageRatio: 0.5,
+    trafficRatio: 0.65,
+    drawDistance: 1500,
+    lodDistanceScale: 0.8,
+    anisotropyCap: 4,
+  },
   LOW: {
     id: 'LOW',
     label: 'LOW',
@@ -143,9 +166,8 @@ export function detectRecommendedQuality(renderer = null) {
     maxTex = renderer.capabilities.maxTextureSize || 4096;
   }
 
-  if (cores >= 8 && mem >= 8 && maxTex >= 8192) {
-    return 'ULTRA';
-  }
+  // Default laptops (including Apple Silicon MacBooks) to thermally safe HIGH
+  // instead of ULTRA to prevent fan spin / heat buildup; users can opt up anytime.
   if (cores >= 4 && mem >= 4) {
     return 'HIGH';
   }

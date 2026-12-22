@@ -33,6 +33,10 @@ const CinematicShader = {
     uHighlightTint: { value: new THREE.Vector3(1.0, 1.0, 1.0) },
     uVignette: { value: 0.14 },
     uAberration: { value: 0.0 },
+    uSharpness: { value: 0.24 },
+    uGrain: { value: 0.014 },
+    uTime: { value: 0.0 },
+    uResolution: { value: new THREE.Vector2(1920, 1080) },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -51,7 +55,17 @@ const CinematicShader = {
     uniform vec3 uHighlightTint;
     uniform float uVignette;
     uniform float uAberration;
+    uniform float uSharpness;
+    uniform float uGrain;
+    uniform float uTime;
+    uniform vec2 uResolution;
     varying vec2 vUv;
+
+    float hash12(vec2 p) {
+      vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+      p3 += dot(p3, p3.yzx + 33.33);
+      return fract((p3.x + p3.y) * p3.z);
+    }
 
     void main() {
       vec2 center = vec2(0.5, 0.46);
@@ -92,6 +106,26 @@ const CinematicShader = {
       // Filmic S-curve contrast around mid-grey without clipping highlights
       col = (col - 0.5) * uContrast + 0.5;
       col = max(col, vec3(0.0));
+
+      // Lightweight CAS-style unsharp mask (keeps dynamic resolution looking razor-sharp!)
+      if (uSharpness > 0.001 && blurAmt < 0.01) {
+        vec2 px = 1.0 / max(uResolution, vec2(1.0));
+        vec3 n = texture2D(tDiffuse, vUv + vec2(0.0, px.y)).rgb;
+        vec3 s = texture2D(tDiffuse, vUv - vec2(0.0, px.y)).rgb;
+        vec3 e = texture2D(tDiffuse, vUv + vec2(px.x, 0.0)).rgb;
+        vec3 w = texture2D(tDiffuse, vUv - vec2(px.x, 0.0)).rgb;
+        vec3 avg = (n + s + e + w) * 0.25;
+        vec3 edge = col - avg;
+        float mx = max(max(col.r, col.g), col.b);
+        float adaptive = clamp(1.0 - abs(mx - 0.5), 0.35, 1.0);
+        col = max(vec3(0.0), col + edge * (uSharpness * adaptive));
+      }
+
+      // Very light organic film grain (eliminates sky banding in gradients)
+      if (uGrain > 0.0005) {
+        float g = (hash12(gl_FragCoord.xy + fract(uTime) * 127.0) - 0.5) * uGrain;
+        col = max(vec3(0.0), col + g);
+      }
 
       // Gentle optical vignette
       float vig = 1.0 - smoothstep(0.45, 1.08, dist) * uVignette;
@@ -234,16 +268,22 @@ export function createRenderPipeline(scene, camera, options = {}) {
     bloomPass.enabled = activePreset.useComposer && activePreset.useBloom && bloomUserEnabled;
 
     if (activePreset.useColorGrade) {
-      const highSpeed = Math.max(0, (speedRatio - 0.54) / 0.46);
+      const highSpeed = Math.max(0, (speedRatio - 0.42) / 0.58);
       const isNitro = Boolean(nitro);
       colorGradePass.uniforms.uVelocityBlur.value =
-        (highSpeed * 0.65 + (isNitro ? 0.3 : 0)) * activePreset.motionBlurStrength;
-      colorGradePass.uniforms.uAberration.value = isNitro ? 0.48 : highSpeed * 0.14;
+        (highSpeed * 0.78 + (isNitro ? 0.45 : 0)) * activePreset.motionBlurStrength;
+      colorGradePass.uniforms.uAberration.value = isNitro ? 0.58 : highSpeed * 0.16;
       colorGradePass.uniforms.uWarmth.value = warmth;
       colorGradePass.uniforms.uContrast.value = contrast;
       colorGradePass.uniforms.uSaturation.value = saturation;
       colorGradePass.uniforms.uShadowTint.value.set(shadowTint[0], shadowTint[1], shadowTint[2]);
       colorGradePass.uniforms.uHighlightTint.value.set(highlightTint[0], highlightTint[1], highlightTint[2]);
+      colorGradePass.uniforms.uSharpness.value = adaptiveScale < 0.92 ? 0.34 : 0.22;
+      colorGradePass.uniforms.uTime.value = performance.now() * 0.001;
+      colorGradePass.uniforms.uResolution.value.set(
+        window.innerWidth * Math.max(0.5, lastPr),
+        window.innerHeight * Math.max(0.5, lastPr)
+      );
     }
   }
 
