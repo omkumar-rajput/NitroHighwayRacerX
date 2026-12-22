@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   getRoadFrameInto,
   getHighwayBiomeAtDistanceInto,
@@ -421,29 +422,23 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
     roughness: 0.84,
     metalness: 0.06,
   });
+  // Merge each concrete overpass bridge into 1 single draw call (3 total instead of 15!)
+  const bridgeParts = [
+    new THREE.BoxGeometry(58, 1.8, 9.2).translate(0, 12.2, 0),
+    new THREE.BoxGeometry(58, 1.1, 0.5).translate(0, 13.5, 4.35),
+    new THREE.BoxGeometry(58, 1.1, 0.5).translate(0, 13.5, -4.35),
+    new THREE.BoxGeometry(2.2, 13.2, 5.2).translate(-22.2, 6.2, 0),
+    new THREE.BoxGeometry(2.2, 13.2, 5.2).translate(22.2, 6.2, 0),
+  ].map((g) => (g.index ? g.toNonIndexed() : g));
+  const mergedOverpassGeo = mergeGeometries(bridgeParts, false);
+
   const bridges = [];
   for (let i = 0; i < BRIDGE_COUNT; i++) {
     const bg = new THREE.Group();
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(58, 1.8, 9.2), bridgeConcreteMat);
-    deck.position.set(0, 12.2, 0);
-    deck.castShadow = true;
-    deck.receiveShadow = true;
-    bg.add(deck);
-
-    const railF = new THREE.Mesh(new THREE.BoxGeometry(58, 1.1, 0.5), bridgeConcreteMat);
-    railF.position.set(0, 13.5, 4.35);
-    const railB = railF.clone();
-    railB.position.z = -4.35;
-    bg.add(railF, railB);
-
-    const pierGeo = new THREE.BoxGeometry(2.2, 13.2, 5.2);
-    const pierL = new THREE.Mesh(pierGeo, bridgeConcreteMat);
-    pierL.position.set(-22.2, 6.2, 0);
-    pierL.castShadow = true;
-    const pierR = new THREE.Mesh(pierGeo, bridgeConcreteMat);
-    pierR.position.set(22.2, 6.2, 0);
-    pierR.castShadow = true;
-    bg.add(pierL, pierR);
+    const bm = new THREE.Mesh(mergedOverpassGeo, bridgeConcreteMat);
+    bm.castShadow = true;
+    bm.receiveShadow = true;
+    bg.add(bm);
 
     bg.userData = { z: -640 - i * (BRIDGE_SPAN / BRIDGE_COUNT), whooshed: false };
     scene.add(bg);

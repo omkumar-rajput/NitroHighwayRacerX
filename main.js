@@ -2594,6 +2594,12 @@ document.addEventListener('visibilitychange', () => {
 });
 
 const FRAME_CAP_MS = 1000 / 62; // default 60 fps thermal cap (prevents 120/144Hz MacBook overheating)
+const LOBBY_IDLE_CAP_MS = 1000 / 32; // 30 fps thermal cap when idle in lobby
+let isWindowFocused = !document.hidden;
+window.addEventListener('blur', () => { isWindowFocused = false; });
+window.addEventListener('focus', () => { isWindowFocused = true; lastTime = performance.now(); });
+renderer.shadowMap.autoUpdate = false;
+
 function animate() {
   requestAnimationFrame(animate);
   if (isTabHidden) return;
@@ -2601,8 +2607,16 @@ function animate() {
 
   const now = performance.now();
   const elapsedMs = now - lastTime;
-  if (elapsedMs < FRAME_CAP_MS) return;
+  const activeCap = (gamePhase === 'lobby' && !lobbyTurntable.isUserRotating()) ? LOBBY_IDLE_CAP_MS : FRAME_CAP_MS;
+  if (elapsedMs < activeCap) return;
   _frameIdx++;
+
+  // Shadow cadence scaling: cuts shadow-pass GPU work by 50-66% on HIGH/MEDIUM/COOL
+  const pId = getActivePreset().id;
+  const shadowCadence = pId === 'COOL' || pId === 'MEDIUM' ? 3 : pId === 'HIGH' ? 2 : 1;
+  if (renderer.shadowMap.enabled && (_frameIdx % shadowCadence === 0)) {
+    renderer.shadowMap.needsUpdate = true;
+  }
 
   const dt = Math.min(elapsedMs / 1000, 0.05);
   lastTime = now;

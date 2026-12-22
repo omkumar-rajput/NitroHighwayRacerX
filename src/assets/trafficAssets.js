@@ -62,17 +62,16 @@ function loadMergedTrafficProto(url, spec) {
           paintGeos.push(g);
         } else if (spec.glassKeys.some((k) => mn.includes(k))) {
           glassGeos.push(g);
-        } else if (!m?.map) {
-          const hex = m?.color ? m.color.getHex() : 0x333333;
-          flatTrimGeos.push(addVertexColor(g, hex));
         } else {
-          const key = `${m.map.uuid}_${m.color ? m.color.getHexString() : 'ffffff'}`;
-          if (!trimBuckets.has(key)) {
-            const sharedMat = m.clone();
-            sharedMat.envMap = null;
-            trimBuckets.set(key, { mat: sharedMat, geos: [] });
-          }
-          trimBuckets.get(key).geos.push(g);
+          // Collapse ALL trim/wheel/grille/interior meshes into ONE vertex-colored trim mesh
+          // (slashes draw calls from ~20 per car down to 3-4 while preserving visual detail!)
+          let hex = m?.color ? m.color.getHex() : 0x333333;
+          if (mn.includes('tire') || mn.includes('rubber') || mn.includes('wheel_t')) hex = 0x161920;
+          else if (mn.includes('chrome') || mn.includes('silver') || mn.includes('rim')) hex = 0xdbe4ee;
+          else if (mn.includes('light') || mn.includes('head')) hex = 0xe2f1ff;
+          else if (mn.includes('tail') || mn.includes('brake')) hex = 0xaa1111;
+          else if (m?.map && hex === 0xffffff) hex = 0x3a404c;
+          flatTrimGeos.push(addVertexColor(g, hex));
         }
       });
 
@@ -192,11 +191,13 @@ let sharedTrafficPools = null;
 function getSharedTrafficPools() {
   if (!sharedTrafficPools) {
     sharedTrafficPools = {
-      paints: TRAFFIC_PAINT_COLORS.map((hex) => new THREE.MeshStandardMaterial({
+      paints: TRAFFIC_PAINT_COLORS.map((hex) => new THREE.MeshPhysicalMaterial({
         color: hex,
-        metalness: 0.64,
+        metalness: 0.62,
         roughness: 0.22,
-        envMapIntensity: 1.32,
+        clearcoat: 0.9,
+        clearcoatRoughness: 0.14,
+        envMapIntensity: 1.38,
       })),
       glass: new THREE.MeshStandardMaterial({
         color: 0x0a101d,
@@ -210,9 +211,18 @@ function getSharedTrafficPools() {
       aoCarGeo: new THREE.PlaneGeometry(3.55, 6.9),
       aoTruckGeo: new THREE.PlaneGeometry(4.2, 11.4),
       signalGeo: new THREE.BoxGeometry(0.18, 0.14, 0.12),
-      carTailGeo: new THREE.BoxGeometry(0.42, 0.14, 0.06),
-      truckHeadGeo: new THREE.BoxGeometry(0.42, 0.16, 0.08),
-      truckTailGeo: new THREE.BoxGeometry(0.52, 0.18, 0.08),
+      carTailGeo: mergeGeometries([
+        new THREE.BoxGeometry(0.42, 0.14, 0.06).translate(-0.78, 0, 0).toNonIndexed(),
+        new THREE.BoxGeometry(0.42, 0.14, 0.06).translate(0.78, 0, 0).toNonIndexed(),
+      ], false),
+      truckHeadGeo: mergeGeometries([
+        new THREE.BoxGeometry(0.42, 0.16, 0.08).translate(-0.92, 0, 0).toNonIndexed(),
+        new THREE.BoxGeometry(0.42, 0.16, 0.08).translate(0.92, 0, 0).toNonIndexed(),
+      ], false),
+      truckTailGeo: mergeGeometries([
+        new THREE.BoxGeometry(0.52, 0.18, 0.08).translate(-0.95, 0, 0).toNonIndexed(),
+        new THREE.BoxGeometry(0.52, 0.18, 0.08).translate(0.95, 0, 0).toNonIndexed(),
+      ], false),
       clonedByUrl: new Map(),
       semiShared: null,
     };
@@ -375,14 +385,11 @@ export function createTrafficVehicle(envMap) {
     lod0Group.add(semi.modelGroup);
     wheels.push(...semi.wheels);
 
-    for (const sx of [-1, 1]) {
-      const hl = new THREE.Mesh(pools.truckHeadGeo, headMat);
-      hl.position.set(sx * 0.92, 0.95, -5.06);
-      lod0Group.add(hl);
-      const tl = new THREE.Mesh(pools.truckTailGeo, tailMat);
-      tl.position.set(sx * 0.95, tailY, 4.92);
-      lod0Group.add(tl);
-    }
+    const hl = new THREE.Mesh(pools.truckHeadGeo, headMat);
+    hl.position.set(0, 0.95, -5.06);
+    const tl = new THREE.Mesh(pools.truckTailGeo, tailMat);
+    tl.position.set(0, tailY, 4.92);
+    lod0Group.add(hl, tl);
     leftSignal.position.set(-1.32, tailY, 4.94);
     rightSignal.position.set(1.32, tailY, 4.94);
 
@@ -427,11 +434,9 @@ export function createTrafficVehicle(envMap) {
           lod0Group.add(tm);
         }
 
-        for (const sx of [-1, 1]) {
-          const tl = new THREE.Mesh(pools.carTailGeo, tailMat);
-          tl.position.set(sx * (bodyW * 0.34), tailY, halfZ + 0.02);
-          lod0Group.add(tl);
-        }
+        const tl = new THREE.Mesh(pools.carTailGeo, tailMat);
+        tl.position.set(0, tailY, halfZ + 0.02);
+        lod0Group.add(tl);
 
         group.userData.halfZ = halfZ;
       })

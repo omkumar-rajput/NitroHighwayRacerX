@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   getRoadFrameInto,
   getHighwayBiomeAtDistanceInto,
@@ -200,52 +201,55 @@ export function createRiverAsset(scene, concretePBR) {
     roughness: 0.34,
   });
 
+  function prepGeo(geo, x = 0, y = 0, z = 0) {
+    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    g.translate(x, y, z);
+    for (const k of Object.keys(g.attributes)) {
+      if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+    }
+    if (!g.attributes.normal) g.computeVertexNormals();
+    if (!g.attributes.uv) {
+      g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+    }
+    return g;
+  }
+
+  // Build merged river bridge geometry once (2 draw calls per bridge instead of 37 = saves 70 draw calls!)
+  const bridgeConcreteParts = [prepGeo(new THREE.BoxGeometry(76, 1.0, 9.6), 0, 3.8, 0)];
+  const bridgeSteelParts = [];
+  for (const sz of [-4.2, 4.2]) {
+    bridgeConcreteParts.push(prepGeo(new THREE.BoxGeometry(76, 1.0, 0.44), 0, 4.7, sz));
+    for (let seg = -7; seg <= 7; seg++) {
+      const px = seg * 4.5;
+      const archY = 4.2 + Math.cos((seg / 7.5) * Math.PI * 0.5) * 8.2;
+      const h = Math.max(0.6, archY - 4.0);
+      bridgeSteelParts.push(prepGeo(new THREE.BoxGeometry(0.35, h, 0.35), px, 4.0 + h * 0.5, sz));
+    }
+    const archCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-35, 3.9, sz),
+      new THREE.Vector3(-17, 10.4, sz),
+      new THREE.Vector3(0, 12.6, sz),
+      new THREE.Vector3(17, 10.4, sz),
+      new THREE.Vector3(35, 3.9, sz),
+    ]);
+    bridgeSteelParts.push(prepGeo(new THREE.TubeGeometry(archCurve, 22, 0.32, 6, false)));
+  }
+  for (const ax of [-32.5, 32.5]) {
+    bridgeConcreteParts.push(prepGeo(new THREE.BoxGeometry(4.8, 9.5, 10.2), ax, -0.5, 0));
+  }
+  const mergedBridgeConcreteGeo = mergeGeometries(bridgeConcreteParts, false);
+  const mergedBridgeSteelGeo = mergeGeometries(bridgeSteelParts, false);
+
   const riverBridges = [];
   const BRIDGE_CYCLE = 2600;
   for (let i = 0; i < 2; i++) {
     const bg = new THREE.Group();
-    // Deck perpendicular to bridge local Z -> spans 76m cleanly across wide riverbanks
-    const deck = new THREE.Mesh(new THREE.BoxGeometry(76, 1.0, 9.6), bridgeConcreteMat);
-    deck.position.y = 3.8;
-    deck.castShadow = true;
-    deck.receiveShadow = true;
-    bg.add(deck);
-
-    // Side parabolic steel arches
-    for (const sz of [-4.2, 4.2]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(76, 1.0, 0.44), bridgeConcreteMat);
-      rail.position.set(0, 4.7, sz);
-      bg.add(rail);
-
-      for (let seg = -7; seg <= 7; seg++) {
-        const px = seg * 4.5;
-        const archY = 4.2 + Math.cos((seg / 7.5) * Math.PI * 0.5) * 8.2;
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.35, Math.max(0.6, archY - 4.0), 0.35), bridgeSteelMat);
-        post.position.set(px, 4.0 + (archY - 4.0) * 0.5, sz);
-        bg.add(post);
-      }
-      const archCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-35, 3.9, sz),
-        new THREE.Vector3(-17, 10.4, sz),
-        new THREE.Vector3(0, 12.6, sz),
-        new THREE.Vector3(17, 10.4, sz),
-        new THREE.Vector3(35, 3.9, sz),
-      ]);
-      const archGeo = new THREE.TubeGeometry(archCurve, 22, 0.32, 6, false);
-      const archMesh = new THREE.Mesh(archGeo, bridgeSteelMat);
-      archMesh.castShadow = true;
-      bg.add(archMesh);
-    }
-
-    // Bank concrete piers
-    for (const ax of [-32.5, 32.5]) {
-      const abutment = new THREE.Mesh(new THREE.BoxGeometry(4.8, 9.5, 10.2), bridgeConcreteMat);
-      abutment.position.set(ax, -0.5, 0);
-      abutment.castShadow = true;
-      abutment.receiveShadow = true;
-      bg.add(abutment);
-    }
-
+    const concreteMesh = new THREE.Mesh(mergedBridgeConcreteGeo, bridgeConcreteMat);
+    concreteMesh.castShadow = true;
+    concreteMesh.receiveShadow = true;
+    const steelMesh = new THREE.Mesh(mergedBridgeSteelGeo, bridgeSteelMat);
+    steelMesh.castShadow = true;
+    bg.add(concreteMesh, steelMesh);
     bg.visible = false;
     scene.add(bg);
     riverBridges.push({ group: bg, sPos: 420 + i * (BRIDGE_CYCLE / 2) });

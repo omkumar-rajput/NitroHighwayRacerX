@@ -207,36 +207,39 @@ export function createMountainDecorAsset(scene, glowTexture) {
   const wireGroup = new THREE.Group();
   scene.add(wireGroup);
 
-  function buildWireSpanGeometry(segs = 10) {
-    const pos = new Float32Array((segs + 1) * 2 * 3);
-    const idx = [];
-    for (let i = 0; i < segs; i++) {
-      const a = i * 2;
-      const b = a + 1;
-      const c = a + 2;
-      const d = a + 3;
-      idx.push(a, c, b, b, c, d);
-    }
-    const g = new THREE.BufferGeometry();
-    const pa = new THREE.BufferAttribute(pos, 3);
-    pa.setUsage(THREE.DynamicDrawUsage);
-    g.setAttribute('position', pa);
-    g.setIndex(idx);
-    return { g, pa, segs };
-  }
-
+  // Single merged dynamic catenary powerline mesh (1 draw call instead of 36 + zero per-frame allocations!)
+  const WIRE_SEGS = 8;
+  const WIRE_VERTS_PER_SPAN = (WIRE_SEGS + 1) * 2;
   const wireRibbons = [];
   for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
     for (let p = 0; p < PYLON_CORRIDOR_COUNT - 1; p++) {
       for (const armX of [-4.8, 4.8]) {
-        const wr = buildWireSpanGeometry(8);
-        const wm = new THREE.Mesh(wr.g, wireMat);
-        wm.frustumCulled = false;
-        wireGroup.add(wm);
-        wireRibbons.push({ sideIdx, pIdx: p, armX, ...wr });
+        wireRibbons.push({ sideIdx, pIdx: p, armX, spanIdx: wireRibbons.length });
       }
     }
   }
+  const wireTotalPos = new Float32Array(wireRibbons.length * WIRE_VERTS_PER_SPAN * 3);
+  const wireIndices = [];
+  for (let w = 0; w < wireRibbons.length; w++) {
+    const vOff = w * WIRE_VERTS_PER_SPAN;
+    for (let i = 0; i < WIRE_SEGS; i++) {
+      const a = vOff + i * 2;
+      const b = a + 1;
+      const c = a + 2;
+      const d = a + 3;
+      wireIndices.push(a, c, b, b, c, d);
+    }
+  }
+  const mergedWireGeo = new THREE.BufferGeometry();
+  const mergedWirePosAttr = new THREE.BufferAttribute(wireTotalPos, 3);
+  mergedWirePosAttr.setUsage(THREE.DynamicDrawUsage);
+  mergedWireGeo.setAttribute('position', mergedWirePosAttr);
+  mergedWireGeo.setIndex(wireIndices);
+  const mergedWireMesh = new THREE.Mesh(mergedWireGeo, wireMat);
+  mergedWireMesh.frustumCulled = false;
+  wireGroup.add(mergedWireMesh);
+  const _sideSorted0 = new Array(PYLON_CORRIDOR_COUNT);
+  const _sideSorted1 = new Array(PYLON_CORRIDOR_COUNT);
 
   const pylons = [];
   for (let sIdx = 0; sIdx < 2; sIdx++) {
@@ -588,22 +591,23 @@ export function createMountainDecorAsset(scene, glowTexture) {
     }
     pylonInst.instanceMatrix.needsUpdate = true;
 
-    // Group pylons per side sorted by z descending (closest to far) to span catenary wires without wraparound glitches
+    // Zero-alloc pre-sorted side lists driving ONE merged power-line mesh (saves 35 draw calls + 36 GC allocs/frame!)
+    for (let i = 0; i < PYLON_CORRIDOR_COUNT; i++) {
+      _sideSorted0[i] = pylons[i];
+      _sideSorted1[i] = pylons[PYLON_CORRIDOR_COUNT + i];
+    }
+    _sideSorted0.sort((p1, p2) => p2.z - p1.z);
+    _sideSorted1.sort((p1, p2) => p2.z - p1.z);
+    const arr = mergedWirePosAttr.array;
     for (const wr of wireRibbons) {
-      const baseOff = wr.sideIdx * PYLON_CORRIDOR_COUNT;
-      let a = null;
-      let b = null;
-      // Find pair (pIdx, pIdx+1) where wrap doesn't jump by PYLON_SPAN
-      const sideList = pylons.slice(baseOff, baseOff + PYLON_CORRIDOR_COUNT).sort((p1, p2) => p2.z - p1.z);
-      a = sideList[wr.pIdx];
-      b = sideList[wr.pIdx + 1];
+      const sideList = wr.sideIdx === 0 ? _sideSorted0 : _sideSorted1;
+      const a = sideList[wr.pIdx];
+      const b = sideList[wr.pIdx + 1];
+      const baseFloat = wr.spanIdx * WIRE_VERTS_PER_SPAN * 3;
       if (!a || !b || Math.abs(a.z - b.z) > PYLON_SPACING * 1.45) {
-        wr.g.boundingSphere = wr.g.boundingSphere || new THREE.Sphere();
-        wr.pa.array.fill(0);
-        wr.pa.needsUpdate = true;
+        arr.fill(0, baseFloat, baseFloat + WIRE_VERTS_PER_SPAN * 3);
         continue;
       }
-      const arr = wr.pa.array;
       const cosA = Math.cos(a.yaw || 0);
       const cosB = Math.cos(b.yaw || 0);
       const ax = a.wx + wr.armX * cosA;
@@ -612,13 +616,13 @@ export function createMountainDecorAsset(scene, glowTexture) {
       const bx = b.wx + wr.armX * cosB;
       const by = b.wy + 21.4;
       const bz = b.z;
-      for (let k = 0; k <= wr.segs; k++) {
-        const u = k / wr.segs;
+      for (let k = 0; k <= WIRE_SEGS; k++) {
+        const u = k / WIRE_SEGS;
         const sag = Math.sin(u * Math.PI) * 5.2;
         const wx = ax + (bx - ax) * u;
         const wy = ay + (by - ay) * u - sag;
         const wz = az + (bz - az) * u;
-        const idx6 = k * 6;
+        const idx6 = baseFloat + k * 6;
         arr[idx6] = wx - 0.045;
         arr[idx6 + 1] = wy;
         arr[idx6 + 2] = wz;
@@ -626,8 +630,8 @@ export function createMountainDecorAsset(scene, glowTexture) {
         arr[idx6 + 4] = wy;
         arr[idx6 + 5] = wz;
       }
-      wr.pa.needsUpdate = true;
     }
+    mergedWirePosAttr.needsUpdate = true;
 
     // 4. Photogrammetry Cliff Outcrops & Boulders (skip river water & viaduct open drop)
     let rkIdx = 0;

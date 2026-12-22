@@ -50,6 +50,7 @@ function mergePlantGlb(sceneRoot) {
 }
 
 const snowTreeUniform = { value: 0.0 };
+const windTimeUniform = { value: 0.0 };
 
 function tuneFoliageMat(mat, isPine = true, isBroadleaf = false) {
   if (!mat) return mat;
@@ -58,13 +59,24 @@ function tuneFoliageMat(mat, isPine = true, isBroadleaf = false) {
   mat.transparent = false;
   mat.envMapIntensity = 0.52;
   if ('roughness' in mat) mat.roughness = Math.max(mat.roughness ?? 0.85, 0.78);
-  mat.customProgramCacheKey = () => `foliage_snow_${isPine ? 'p' : isBroadleaf ? 'b' : 's'}`;
+  mat.customProgramCacheKey = () => `foliage_snow_wind_${isPine ? 'p' : isBroadleaf ? 'b' : 's'}`;
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uSnowTree = snowTreeUniform;
+    shader.uniforms.uWindTime = windTimeUniform;
     shader.uniforms.uIsBroadleaf = { value: isBroadleaf ? 1.0 : 0.0 };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying float vSnowUp;\nvarying float vSnowH;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSnowUp = normal.y;\nvSnowH = position.y;');
+      .replace('#include <common>', '#include <common>\nuniform float uWindTime;\nvarying float vSnowUp;\nvarying float vSnowH;')
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+        vSnowUp = normal.y;
+        vSnowH = position.y;
+        // Subtle GPU wind sway weighted by height above base (zero CPU cost)
+        float swayW = smoothstep(0.4, 5.5, position.y);
+        float swayPhase = uWindTime * 1.65 + position.x * 0.42 + position.z * 0.37;
+        transformed.x += sin(swayPhase) * 0.14 * swayW;
+        transformed.z += cos(swayPhase * 0.82) * 0.09 * swayW;`
+      );
     shader.fragmentShader = shader.fragmentShader
       .replace(
         '#include <common>',
@@ -213,9 +225,9 @@ export function createTreeAsset(scene, barkPBR) {
     });
   }
 
-  const pinePalette = [0xffffff, 0xe8f5e9, 0xdcedc8, 0xf1f8e9];
-  const oakPalette = [0xffffff, 0xf1f8e9, 0xfff8e1, 0xe8f5e9];
-  const birchPalette = [0xf5c84c, 0xe8b438, 0xc7d94c, 0xdfb94e];
+  const pinePalette = [0x4c6b42, 0x5c7c48, 0x3f5e3c, 0x6c874a, 0x526e44];
+  const oakPalette = [0xe89c2e, 0xd46d22, 0xc44724, 0x9aa434, 0xf2b949, 0x7c8e35];
+  const birchPalette = [0xf5c84c, 0xe8a228, 0xc7d94c, 0xdfb94e, 0xf7d868];
 
   setupTreeLod('./assets/models/env/pine_lod0.glb', PINE_MAX, 'Trunk', 'Needles', pinePalette, true, (r) => {
     lodInst.pine0 = r;
@@ -313,6 +325,7 @@ export function createTreeAsset(scene, barkPBR) {
 
   function update(roadDistance, worldAdvance, speedRatio, playerLaneX, sound, foliageRatio = 1.0, isSnow = false) {
     snowTreeUniform.value = isSnow ? 1.0 : 0.0;
+    windTimeUniform.value = performance.now() * 0.001;
     windTime += 0.016;
     const ratio = THREE.MathUtils.clamp(foliageRatio, 0.28, 1.0);
     const activePines = Math.max(24, Math.floor(PINE_MAX * ratio));
