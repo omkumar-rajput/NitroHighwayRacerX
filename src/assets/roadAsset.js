@@ -64,12 +64,12 @@ function createHighwaySignTexture(topText, subText) {
   ctx.fillText('I-95 X', 74, 49);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 40px system-ui, sans-serif';
+  ctx.font = 'bold 28px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(topText, 290, 80);
+  ctx.fillText(topText, 308, 78);
 
   ctx.fillStyle = '#d1fae5';
-  ctx.font = 'bold 26px system-ui, sans-serif';
+  ctx.font = 'bold 21px system-ui, sans-serif';
   ctx.fillText(subText, 256, 138);
 
   const tex = new THREE.CanvasTexture(c);
@@ -348,20 +348,17 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
   ];
   const gantries = [];
 
+  const gantryFrameGeo = mergeGeometries([
+    new THREE.CylinderGeometry(0.26, 0.34, 12.2, 8).translate(-20.2, 6.1, 0).toNonIndexed(),
+    new THREE.CylinderGeometry(0.26, 0.34, 12.2, 8).translate(20.2, 6.1, 0).toNonIndexed(),
+    new THREE.BoxGeometry(41.5, 0.65, 0.65).translate(0, 11.7, 0).toNonIndexed(),
+  ], false);
+
   for (let i = 0; i < 4; i++) {
     const gg = new THREE.Group();
-    const legGeo = new THREE.CylinderGeometry(0.26, 0.34, 12.2, 8);
-    const lLeg = new THREE.Mesh(legGeo, steelMat);
-    lLeg.position.set(-20.2, 6.1, 0);
-    lLeg.castShadow = true;
-    const rLeg = new THREE.Mesh(legGeo, steelMat);
-    rLeg.position.set(20.2, 6.1, 0);
-    rLeg.castShadow = true;
-    gg.add(lLeg, rLeg);
-
-    const truss = new THREE.Mesh(new THREE.BoxGeometry(41.5, 0.65, 0.65), steelMat);
-    truss.position.set(0, 11.7, 0);
-    gg.add(truss);
+    const frameMesh = new THREE.Mesh(gantryFrameGeo, steelMat);
+    frameMesh.castShadow = true;
+    gg.add(frameMesh);
 
     const signMat = new THREE.MeshStandardMaterial({
       map: createHighwaySignTexture(signConfigs[i].top, signConfigs[i].sub),

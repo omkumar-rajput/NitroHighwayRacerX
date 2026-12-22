@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   getRoadFrameInto,
   getHighwayBiomeAtDistanceInto,
@@ -77,17 +78,11 @@ export function createRoadsidePropsAsset(scene) {
     const side = i % 2 === 0 ? -1 : 1;
     const g = new THREE.Group();
 
-    // Steel monopole
-    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.58, 9.5, 10), steelMat);
-    post.position.y = 4.75;
-    post.castShadow = true;
-    g.add(post);
-
-    // Backing frame
-    const frame = new THREE.Mesh(new THREE.BoxGeometry(11.6, 5.8, 0.45), steelMat);
-    frame.position.set(0, 9.6, 0);
-    frame.castShadow = true;
-    g.add(frame);
+    const post = new THREE.BoxGeometry(0.82, 9.5, 0.72).translate(0, 4.75, -0.58).toNonIndexed();
+    const frame = new THREE.BoxGeometry(11.6, 5.8, 0.45).translate(0, 9.6, 0).toNonIndexed();
+    const struct = new THREE.Mesh(mergeGeometries([post, frame], false), steelMat);
+    struct.castShadow = true;
+    g.add(struct);
 
     const tex = createBillboardTexture(bg, acc, title, sub);
     const face = new THREE.Mesh(
@@ -159,15 +154,11 @@ export function createRoadsidePropsAsset(scene) {
   const RADAR_SPACING = 1150;
   for (let i = 0; i < 2; i++) {
     const g = new THREE.Group();
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 4.6, 8), steelMat);
-    pole.position.y = 2.3;
-    pole.castShadow = true;
-    g.add(pole);
-
-    const box = new THREE.Mesh(new THREE.BoxGeometry(3.4, 3.4, 0.28), steelMat);
-    box.position.set(0, 4.4, 0);
-    box.castShadow = true;
-    g.add(box);
+    const pole = new THREE.CylinderGeometry(0.14, 0.16, 4.6, 8).translate(0, 2.3, 0).toNonIndexed();
+    const box = new THREE.BoxGeometry(3.4, 3.4, 0.28).translate(0, 4.4, 0).toNonIndexed();
+    const struct = new THREE.Mesh(mergeGeometries([pole, box], false), steelMat);
+    struct.castShadow = true;
+    g.add(struct);
 
     const screen = new THREE.Mesh(new THREE.PlaneGeometry(3.15, 3.15), radarMat);
     screen.position.set(0, 4.4, 0.16);
@@ -181,17 +172,17 @@ export function createRoadsidePropsAsset(scene) {
   // ======================
   // PHOTOGRAMMETRY ROADSIDE BOULDERS (Poly Haven boulder_01 & rock_face_02)
   // ======================
-  const ROCK_COUNT = 36;
-  const ROCK_SPAN = 2880;
+  const ROCK_COUNT = 18;
+  const ROCK_SPAN = 2200;
   const rocks = [];
   for (let i = 0; i < ROCK_COUNT; i++) {
     const side = i % 2 === 0 ? -1 : 1;
     rocks.push({
       side,
-      offsetX: side * (24.5 + Math.random() * 14),
-      sx: 1.4 + Math.random() * 1.9,
-      sy: 1.0 + Math.random() * 1.3,
-      sz: 1.3 + Math.random() * 1.8,
+      offsetX: side * (25.5 + Math.random() * 14),
+      sx: 1.4 + Math.random() * 1.6,
+      sy: 0.9 + Math.random() * 1.1,
+      sz: 1.3 + Math.random() * 1.6,
       rotY: Math.random() * Math.PI * 2,
       z: -60 - i * (ROCK_SPAN / ROCK_COUNT),
     });
@@ -204,10 +195,13 @@ export function createRoadsidePropsAsset(scene) {
     gltf.scene.traverse((o) => {
       if (o.isMesh && !rGeo) {
         rGeo = o.geometry;
-        rMat = o.material;
+        rMat = o.material.clone();
       }
     });
     if (rGeo && rMat) {
+      rMat.color.setHex(0x7c7870);
+      rMat.roughness = 0.94;
+      rMat.envMapIntensity = 0.42;
       roadsideRockInst = new THREE.InstancedMesh(rGeo, rMat, ROCK_COUNT);
       roadsideRockInst.castShadow = false;
       roadsideRockInst.receiveShadow = true;
@@ -232,30 +226,19 @@ export function createRoadsidePropsAsset(scene) {
   pad.receiveShadow = true;
   restArea.add(pad);
 
-  // Fuel canopy & 4 columns
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(11.5, 0.65, 18), canopyMat);
-  canopy.position.set(-4.5, 5.4, 2);
-  restArea.add(canopy);
+  // Merged fuel canopy + 4 columns (1 DC instead of 5!) and merged 3 pumps (1 DC instead of 3!)
+  const canopyGeos = [new THREE.BoxGeometry(11.5, 0.65, 18).translate(-4.5, 5.4, 2).toNonIndexed()];
+  for (const cx of [-8.8, -0.2]) {
+    for (const cz of [-4.5, 8.5]) {
+      canopyGeos.push(new THREE.CylinderGeometry(0.28, 0.32, 5.2, 8).translate(cx, 2.6, cz).toNonIndexed());
+    }
+  }
+  restArea.add(new THREE.Mesh(mergeGeometries(canopyGeos, false), canopyMat));
   const fascia = new THREE.Mesh(new THREE.BoxGeometry(11.7, 0.38, 18.2), accentMat);
   fascia.position.set(-4.5, 5.75, 2);
   restArea.add(fascia);
-
-  const colGeo = new THREE.CylinderGeometry(0.28, 0.32, 5.2, 8);
-  for (const cx of [-8.8, -0.2]) {
-    for (const cz of [-4.5, 8.5]) {
-      const col = new THREE.Mesh(colGeo, canopyMat);
-      col.position.set(cx, 2.6, cz);
-      restArea.add(col);
-    }
-  }
-
-  // Fuel islands & pumps
-  const pumpGeo = new THREE.BoxGeometry(0.9, 1.8, 1.3);
-  for (const pz of [-2.5, 2.0, 6.5]) {
-    const pump = new THREE.Mesh(pumpGeo, pumpMat);
-    pump.position.set(-4.5, 1.0, pz);
-    restArea.add(pump);
-  }
+  const pumpGeos = [-2.5, 2.0, 6.5].map((pz) => new THREE.BoxGeometry(0.9, 1.8, 1.3).translate(-4.5, 1.0, pz).toNonIndexed());
+  restArea.add(new THREE.Mesh(mergeGeometries(pumpGeos, false), pumpMat));
 
   // Convenience store with glowing windows
   const store = new THREE.Mesh(new THREE.BoxGeometry(8.5, 4.2, 16), storeMat);
@@ -357,7 +340,7 @@ export function createRoadsidePropsAsset(scene) {
       }
       if (roadsideRockInst) {
         const f = getRoadFrameInto(_frame, roadDistance, rock.z);
-        dummy.position.set(f.x + rock.offsetX, f.y - 0.18, rock.z);
+        dummy.position.set(f.x + rock.offsetX, f.y - rock.sy * 0.72, rock.z);
         dummy.rotation.set(0, rock.rotY, 0);
         dummy.scale.set(rock.sx, rock.sy, rock.sz);
         dummy.updateMatrix();

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('./assets/draco/');
@@ -592,6 +593,68 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
       );
       obj.castShadow = inWheel || nextMats.some((m) => m === paintMat || m === carbonMat);
     });
+
+    // Helper: merge static meshes under a rigid subtree grouped by material (zero visual loss, huge DC drop!)
+    function mergeRigidSubtreeByMaterial(rootObj, skipSet = null, disableCastShadow = false) {
+      rootObj.updateMatrixWorld(true);
+      const invRoot = rootObj.matrixWorld.clone().invert();
+      const buckets = new Map();
+      const tmpRel = new THREE.Matrix4();
+
+      rootObj.traverse((obj) => {
+        if (!obj.isMesh || !obj.visible || !obj.geometry) return;
+        if (skipSet && skipSet.has(obj)) return;
+        if (Array.isArray(obj.material) || !obj.material) return;
+        let cur = obj.parent;
+        while (cur && cur !== rootObj) {
+          if (!cur.visible) return;
+          cur = cur.parent;
+        }
+        const g = obj.geometry.index ? obj.geometry.toNonIndexed() : obj.geometry.clone();
+        tmpRel.multiplyMatrices(invRoot, obj.matrixWorld);
+        g.applyMatrix4(tmpRel);
+        for (const k of Object.keys(g.attributes)) {
+          if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+        }
+        if (!g.attributes.normal) g.computeVertexNormals();
+        if (!g.attributes.uv) {
+          g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+        }
+        const key = obj.material.uuid;
+        if (!buckets.has(key)) {
+          buckets.set(key, { mat: obj.material, geos: [], origMeshes: [], castShadow: false });
+        }
+        const b = buckets.get(key);
+        b.geos.push(g);
+        b.origMeshes.push(obj);
+        if (obj.castShadow && !disableCastShadow) b.castShadow = true;
+      });
+
+      for (const bucket of buckets.values()) {
+        if (bucket.geos.length < 2 && !disableCastShadow) continue;
+        const merged = bucket.geos.length === 1 ? bucket.geos[0] : mergeGeometries(bucket.geos, false);
+        if (!merged) continue;
+        for (const oldMesh of bucket.origMeshes) oldMesh.parent?.remove(oldMesh);
+        const mMesh = new THREE.Mesh(merged, bucket.mat);
+        mMesh.castShadow = bucket.castShadow;
+        mMesh.receiveShadow = false;
+        rootObj.add(mMesh);
+      }
+    }
+
+    // Merge static non-animated body/interior meshes by material
+    const protectedSet = new Set();
+    const markSubtree = (rootNode) => {
+      if (!rootNode) return;
+      rootNode.traverse((n) => protectedSet.add(n));
+    };
+    Object.values(localWheelNodes).forEach(markSubtree);
+    Object.values(localCaliperNodes).forEach(markSubtree);
+    markSubtree(localSteeringNode);
+    mergeRigidSubtreeByMaterial(orientPivot, protectedSet, false);
+
+    // Note: keep wheel & caliper GLTF subtrees untouched — merging inside pre-rotated
+    // wheel nodes breaks local pivot/rotation transforms when reparented to spinGroup.
 
     const carWrap = new THREE.Group();
     carWrap.add(orientPivot);

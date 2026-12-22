@@ -130,8 +130,8 @@ export function createGuardrailAsset(scene) {
   reflInst.frustumCulled = false;
   scene.add(reflInst);
 
-  // Photogrammetry Concrete Jersey Barriers along viaduct & canyon zones
-  const BARRIER_PAIRS = 60;
+  // Photogrammetry Concrete Jersey Barriers along viaduct & canyon zones (near budget: 24 pairs <= 420m)
+  const BARRIER_PAIRS = 24;
   let barrierInst = null;
   envLoader.load('./assets/models/env/concrete_road_barrier_02.glb', (gltf) => {
     let bGeo = null;
@@ -194,7 +194,7 @@ export function createGuardrailAsset(scene) {
       for (let i = -4; i < BARRIER_PAIRS + 20 && bIdx < BARRIER_PAIRS * 2 - 1; i++) {
         const s = baseB + i * bSpacing;
         const z = roadDistance - s;
-        if (z < -1200 || z > 180) continue;
+        if (z < -420 || z > 120) continue;
         const bio = getHighwayBiomeAtDistanceInto(_biome, s);
         if (bio.viaductWeight < 0.35 && bio.canyonWeight < 0.45) continue;
         const f = getRoadFrameInto(_frame, roadDistance, z);
