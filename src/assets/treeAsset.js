@@ -129,15 +129,15 @@ export function createTreeAsset(scene, barkPBR) {
   const _frame = createRoadFrame();
   const _biome = createBiomeResult();
   const dummy = new THREE.Object3D();
-  const PINE_MAX = 230;
-  const OAK_MAX = 135;
-  const BIRCH_MAX = 65;
+  const PINE_MAX = 540;
+  const OAK_MAX = 290;
+  const BIRCH_MAX = 150;
   const TREE_MAX = PINE_MAX + OAK_MAX;
-  const SHRUB_MAX = 280;
-  const FERN_MAX = 180;
-  const GRASS_MAX = 60;
-  const SPAN = 2250;
-  const LOD_SPLIT_Z = -135;
+  const SHRUB_MAX = 56;
+  const FERN_MAX = 42;
+  const GRASS_MAX = 22;
+  const SPAN = 2100;
+  const LOD_SPLIT_Z = -110;
 
   const lodInst = {
     pine0: null, // { trunk, leaves }
@@ -176,8 +176,9 @@ export function createTreeAsset(scene, barkPBR) {
     return { trunk, leaves };
   }
 
-  lodInst.pine2 = createLowPolyLod2(PINE_MAX, true);
-  lodInst.oak2 = createLowPolyLod2(OAK_MAX, false);
+  // Far-horizon LOD uses real GLB pine_lod1 (160 tris) & broadleaf_lod1 (190 tris) — zero primitive cones/dodecahedrons!
+  lodInst.pine2 = null;
+  lodInst.oak2 = null;
 
   function setupTreeLod(url, maxCount, trunkName, leavesName, palette, isPine, cb) {
     envLoader.load(url, (gltf) => {
@@ -285,10 +286,10 @@ export function createTreeAsset(scene, barkPBR) {
     const sideSign = i % 2 === 0 ? -1 : 1;
     const band = Math.random();
     const distFromRoad = isPine
-      ? 9.5 + band * band * 125
-      : 4.5 + band * 52;
-    const scale = isPine ? 0.85 + Math.random() * 0.95 : 0.78 + Math.random() * 0.65;
-    const z = 140 - (i / TREE_MAX) * SPAN + (Math.random() - 0.5) * 14;
+      ? 6.5 + Math.pow(band, 1.35) * 140
+      : 4.0 + Math.pow(band, 1.15) * 82;
+    const scale = isPine ? 0.92 + Math.random() * 1.15 : 0.85 + Math.random() * 0.78;
+    const z = 140 - (i / TREE_MAX) * SPAN + (Math.random() - 0.5) * 18;
     trees.push({
       isPine,
       subIdx: isPine ? i : i - PINE_MAX,
@@ -330,8 +331,8 @@ export function createTreeAsset(scene, barkPBR) {
     const ratio = THREE.MathUtils.clamp(foliageRatio, 0.28, 1.0);
     const activePines = Math.max(24, Math.floor(PINE_MAX * ratio));
     const activeOaks = Math.max(16, Math.floor(OAK_MAX * ratio));
-    const activeShrubs = Math.max(30, Math.floor(SHRUB_MAX * ratio));
-    const activeFerns = Math.max(20, Math.floor(FERN_MAX * ratio));
+    const activeShrubs = Math.max(12, Math.floor(SHRUB_MAX * ratio));
+    const activeFerns = Math.max(8, Math.floor(FERN_MAX * ratio));
 
     let p0Idx = 0;
     let p1Idx = 0;
@@ -466,8 +467,8 @@ export function createTreeAsset(scene, barkPBR) {
       const sh = shrubs[i];
       sh.z += worldAdvance;
       if (sh.z > 150) sh.z -= SPAN;
-      if (sh.z > 24 || sh.z < -260) continue;
-      if (sh.isGrass && (sh.z < -120 || grIdx >= activeGrass)) continue;
+      if (sh.z > 24 || sh.z < -130) continue;
+      if (sh.isGrass && (sh.z < -72 || grIdx >= activeGrass)) continue;
       if (sh.isFern && fnIdx >= activeFerns) continue;
       if (!sh.isGrass && !sh.isFern && shIdx >= activeShrubs) continue;
 

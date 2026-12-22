@@ -119,23 +119,23 @@ export function createMountainDecorAsset(scene, glowTexture) {
   const _biome = createBiomeResult();
   const dummy = new THREE.Object3D();
 
-  // 1. Pitched-Roof Mountain Chalets & Glowing Windows
-  const VILLAGE_COUNT = 160;
-  const chaletGeo = new THREE.BoxGeometry(2.6, 1.5, 2.8);
+  // 1. Pitched-Roof Mountain Chalets & Glowing Windows (deep stone foundation so zero ever float on slopes)
+  const VILLAGE_COUNT = 120;
+  const chaletGeo = new THREE.BoxGeometry(2.6, 5.2, 2.8);
   const chaletMat = new THREE.MeshStandardMaterial({
-    color: 0x3f4752,
+    color: 0x454952,
     emissive: 0xffb347,
     emissiveIntensity: 0.08,
-    roughness: 0.72,
+    roughness: 0.78,
   });
   const chaletInst = new THREE.InstancedMesh(chaletGeo, chaletMat, VILLAGE_COUNT);
   chaletInst.castShadow = false;
   chaletInst.frustumCulled = false;
   scene.add(chaletInst);
 
-  const roofGeo = new THREE.ConeGeometry(2.3, 1.25, 4);
+  const roofGeo = new THREE.ConeGeometry(2.3, 1.3, 4);
   roofGeo.rotateY(Math.PI / 4);
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x452b1f, roughness: 0.85 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x4a2f22, roughness: 0.85 });
   const roofInst = new THREE.InstancedMesh(roofGeo, roofMat, VILLAGE_COUNT);
   roofInst.frustumCulled = false;
   scene.add(roofInst);
@@ -160,31 +160,25 @@ export function createMountainDecorAsset(scene, glowTexture) {
     });
   }
 
-  // 2. Peak Aviation Towers with Blinking Red Beacons
+  // 2. Peak Aviation Towers with Blinking Red Beacons (2 InstancedMeshes instead of 28 draw calls!)
   const TOWER_COUNT = 14;
   const TOWER_SPAN = 2800;
   const towerMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.82, roughness: 0.34 });
   const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
+  const towerMastGeo = new THREE.CylinderGeometry(0.22, 0.72, 28, 8);
+  towerMastGeo.translate(0, 14, 0);
+  const towerMastInst = new THREE.InstancedMesh(towerMastGeo, towerMat, TOWER_COUNT);
+  towerMastInst.frustumCulled = false;
+  const towerStrobeInst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.95, 8, 8), beaconMat, TOWER_COUNT);
+  towerStrobeInst.frustumCulled = false;
+  scene.add(towerMastInst, towerStrobeInst);
   const towers = [];
   for (let i = 0; i < TOWER_COUNT; i++) {
-    const sideSign = i % 2 === 0 ? -1 : 1;
-    const tg = new THREE.Group();
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.72, 28, 8), towerMat);
-    mast.position.y = 14;
-    tg.add(mast);
-
-    const strobe = new THREE.Mesh(new THREE.SphereGeometry(0.95, 10, 10), beaconMat);
-    strobe.position.y = 28.5;
-    tg.add(strobe);
-
-    tg.userData = {
-      sideSign,
+    towers.push({
+      sideSign: i % 2 === 0 ? -1 : 1,
       distFromRoad: 175 + Math.random() * 165,
       z: -120 - i * (TOWER_SPAN / TOWER_COUNT),
-      strobe,
-    };
-    scene.add(tg);
-    towers.push(tg);
+    });
   }
 
   // 3. Detailed 4-Legged Steel Lattice Transmission Towers + Sagged Overhead Conductors
@@ -258,39 +252,20 @@ export function createMountainDecorAsset(scene, glowTexture) {
     }
   }
 
-  // 4. Photogrammetry Cliff Outcrops & Boulders (rock_face_01 + boulder_01)
-  const ROCK_COUNT = 110;
+  // 4. Sculpted Craggy Cliff Outcrops & Boulders (compact polycount budget — replaces 390k tris of far boulders!)
+  const ROCK_COUNT = 48;
   const ROCK_SPAN = 2200;
   const craggyGeo = buildCraggyBoulderGeometry();
   const rockMat = new THREE.MeshStandardMaterial({
-    color: 0x5c5852,
-    roughness: 0.92,
-    metalness: 0.04,
+    color: 0x635d55,
+    roughness: 0.94,
+    metalness: 0.03,
   });
-  let rockInst = new THREE.InstancedMesh(craggyGeo, rockMat, ROCK_COUNT);
+  const rockInst = new THREE.InstancedMesh(craggyGeo, rockMat, ROCK_COUNT);
   rockInst.castShadow = false;
   rockInst.receiveShadow = true;
   rockInst.frustumCulled = false;
   scene.add(rockInst);
-
-  envLoader.load('./assets/models/env/rock_face_02.glb', (gltf) => {
-    let g = null;
-    let m = null;
-    gltf.scene.traverse((o) => {
-      if (o.isMesh && !g) {
-        g = o.geometry;
-        m = o.material;
-      }
-    });
-    if (g && m) {
-      scene.remove(rockInst);
-      rockInst = new THREE.InstancedMesh(g, m, ROCK_COUNT);
-      rockInst.castShadow = false;
-      rockInst.receiveShadow = true;
-      rockInst.frustumCulled = false;
-      scene.add(rockInst);
-    }
-  });
 
   const rocks = [];
   for (let i = 0; i < ROCK_COUNT; i++) {
@@ -517,7 +492,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
     boulderMat.color.setHex(isSnow ? 0x94a3b8 : 0x6b645c);
     rockMat.color.setHex(isSnow ? 0x94a3b8 : 0x5c5852);
 
-    // 1. Pitched-roof Chalets & Glowing Windows (clustered along open valleys & safe meadow slopes)
+    // 1. Pitched-roof Chalets & Glowing Windows (strictly on gentle slopes with deeply seated foundations!)
     let vIdx = 0;
     for (let i = 0; i < VILLAGE_COUNT; i++) {
       const v = villages[i];
@@ -529,25 +504,33 @@ export function createMountainDecorAsset(scene, glowTexture) {
       const lx = v.sideSign * (19.4 + v.distFromRoad);
       if (bio.canyonWeight > 0.45) continue;
       if (bio.riverPresence > 0.25 && Math.sign(bio.riverCenterOffset) === v.sideSign) {
-        if (Math.abs(lx - bio.riverCenterOffset) < bio.riverHalfWidth + 6.5) continue;
+        if (Math.abs(lx - bio.riverCenterOffset) < bio.riverHalfWidth + 10.5) continue;
       }
 
-      const f = getRoadFrameInto(_frame, roadDistance, v.z);
       const terrainH = ridgedTerrainHeight(v.distFromRoad, s, v.sideSign);
-      if (terrainH < -4.0) continue;
+      if (terrainH < -2.0) continue;
+      const hL = ridgedTerrainHeight(Math.max(4, v.distFromRoad - 8), s, v.sideSign);
+      const hR = ridgedTerrainHeight(v.distFromRoad + 8, s, v.sideSign);
+      const hF = ridgedTerrainHeight(v.distFromRoad, s + 16, v.sideSign);
+      const hB = ridgedTerrainHeight(v.distFromRoad, s - 16, v.sideSign);
+      // Skip steep hillsides where bilinear mesh triangles dip below analytical height
+      if (Math.max(Math.abs(hR - hL), Math.abs(hF - hB)) > 4.2) continue;
+      const minH = Math.min(terrainH, hL, hR, hF, hB);
+      const f = getRoadFrameInto(_frame, roadDistance, v.z);
 
-      dummy.position.set(f.x + lx, f.y + terrainH + 0.55 * v.scale, v.z);
+      // Foundation box is 5.2m tall centered at minH - 1.3 * scale -> extends -3.9*scale below turf!
+      dummy.position.set(f.x + lx, f.y + minH - 1.3 * v.scale, v.z);
       dummy.rotation.set(0, v.yaw + f.yaw, 0);
       dummy.scale.setScalar(v.scale);
       dummy.updateMatrix();
       chaletInst.setMatrixAt(vIdx, dummy.matrix);
 
-      dummy.position.set(f.x + lx, f.y + terrainH + 1.85 * v.scale, v.z);
+      dummy.position.set(f.x + lx, f.y + minH + 1.9 * v.scale, v.z);
       dummy.updateMatrix();
       roofInst.setMatrixAt(vIdx, dummy.matrix);
 
       if (isNightLight) {
-        dummy.position.set(f.x + lx, f.y + terrainH + 0.72 * v.scale, v.z);
+        dummy.position.set(f.x + lx, f.y + minH + 0.72 * v.scale, v.z);
         dummy.updateMatrix();
         winInst.setMatrixAt(vIdx, dummy.matrix);
       }
@@ -560,17 +543,31 @@ export function createMountainDecorAsset(scene, glowTexture) {
     roofInst.instanceMatrix.needsUpdate = true;
     if (isNightLight) winInst.instanceMatrix.needsUpdate = true;
 
-    // 2. Peak Aviation Towers
-    for (const t of towers) {
-      t.userData.z += worldAdvance;
-      if (t.userData.z > 280) t.userData.z -= TOWER_SPAN;
-      const z = t.userData.z;
-      const s = roadDistance - z;
-      const f = getRoadFrameInto(_frame, roadDistance, z);
-      const terrainH = ridgedTerrainHeight(t.userData.distFromRoad, s, t.userData.sideSign);
-      t.position.set(f.x + t.userData.sideSign * (19.4 + t.userData.distFromRoad), f.y + terrainH - 1.5, z);
-      t.userData.strobe.visible = beaconBlink || nightBoost > 0.5;
+    // 2. Peak Aviation Towers (2 InstancedMeshes)
+    const showStrobes = beaconBlink || nightBoost > 0.5;
+    towerStrobeInst.visible = showStrobes;
+    for (let i = 0; i < towers.length; i++) {
+      const t = towers[i];
+      t.z += worldAdvance;
+      if (t.z > 280) t.z -= TOWER_SPAN;
+      const s = roadDistance - t.z;
+      const f = getRoadFrameInto(_frame, roadDistance, t.z);
+      const terrainH = ridgedTerrainHeight(t.distFromRoad, s, t.sideSign);
+      const tx = f.x + t.sideSign * (19.4 + t.distFromRoad);
+      const ty = f.y + terrainH - 2.2;
+      dummy.position.set(tx, ty, t.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      towerMastInst.setMatrixAt(i, dummy.matrix);
+      if (showStrobes) {
+        dummy.position.set(tx, ty + 28.5, t.z);
+        dummy.updateMatrix();
+        towerStrobeInst.setMatrixAt(i, dummy.matrix);
+      }
     }
+    towerMastInst.instanceMatrix.needsUpdate = true;
+    if (showStrobes) towerStrobeInst.instanceMatrix.needsUpdate = true;
 
     // 3. 4-Legged Lattice Pylons + Catenary Conductor Cables
     for (let i = 0; i < pylons.length; i++) {
@@ -649,7 +646,8 @@ export function createMountainDecorAsset(scene, glowTexture) {
 
       const f = getRoadFrameInto(_frame, roadDistance, r.z);
       const th = ridgedTerrainHeight(r.distFromRoad, s, r.sideSign);
-      dummy.position.set(f.x + lx, f.y + th - r.sy * 0.45, r.z);
+      const th2 = ridgedTerrainHeight(Math.max(3, r.distFromRoad - 5), s, r.sideSign);
+      dummy.position.set(f.x + lx, f.y + Math.min(th, th2) - r.sy * 0.72, r.z);
       dummy.rotation.set(r.rx, r.ry, r.sideSign * -0.18);
       dummy.scale.set(r.sx, r.sy, r.sz);
       dummy.updateMatrix();

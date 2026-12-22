@@ -142,33 +142,33 @@ export function createRiverAsset(scene, concretePBR) {
         float hC = waterWaveHeight(flowUV);
         float hX = waterWaveHeight(flowUV + vec2(eps, 0.0));
         float hZ = waterWaveHeight(flowUV + vec2(0.0, eps));
-        vec3 N = normalize(vec3((hC - hX) * 1.65, 1.0, (hC - hZ) * 1.65));
+        vec3 N = normalize(vec3((hC - hX) * 0.48, 1.0, (hC - hZ) * 0.48));
 
         vec3 V = normalize(cameraPosition - vWorldPos);
-        float NoV = max(0.02, dot(N, V));
-        float fresnel = pow(1.0 - NoV, 4.2);
-        fresnel = clamp(0.06 + fresnel * 0.88, 0.0, 0.95);
+        float NoV = max(0.04, dot(N, V));
+        float fresnel = pow(1.0 - NoV, 3.6);
+        fresnel = clamp(0.08 + fresnel * 0.46, 0.08, 0.56);
 
         vec3 R = reflect(-V, N);
-        float skyGrad = clamp(R.y * 0.8 + 0.18, 0.0, 1.0);
-        vec3 skyRefl = mix(uSkyHorizon, uSkyZenith, skyGrad) * 0.68;
+        float skyGrad = clamp(R.y * 0.85 + 0.16, 0.0, 1.0);
+        vec3 skyRefl = mix(uSkyHorizon, uSkyZenith, skyGrad) * 0.30;
 
         float edgeAbs = abs(vEdge.x);
-        float depthFac = smoothstep(1.0, 0.28, edgeAbs);
+        float depthFac = smoothstep(1.0, 0.25, edgeAbs);
         vec3 bodyCol = mix(uShallowColor, uDeepColor, depthFac);
 
         // Crisp sun specular sparkle path along waves
         vec3 H = normalize(uSunDir + V);
-        float specSharp = pow(max(0.0, dot(N, H)), 140.0) * 1.45;
-        float specBroad = pow(max(0.0, dot(N, H)), 24.0) * 0.16;
+        float specSharp = pow(max(0.0, dot(N, H)), 180.0) * 1.15;
+        float specBroad = pow(max(0.0, dot(N, H)), 32.0) * 0.10;
 
-        // Animated shoreline foam ripple near gravelly banks
-        float foamNoise = noise2(vec2(vWorldPos.x * 0.65, vDistS * 0.45 + uTime * 0.8));
-        float shoreFoam = smoothstep(0.76, 0.98, edgeAbs) * smoothstep(0.38, 0.72, foamNoise);
+        // Subtle animated shoreline foam ripple near gravelly banks
+        float foamNoise = noise2(vec2(vWorldPos.x * 0.72, vDistS * 0.52 + uTime * 0.7));
+        float shoreFoam = smoothstep(0.84, 0.99, edgeAbs) * smoothstep(0.42, 0.78, foamNoise);
 
         vec3 col = mix(bodyCol, skyRefl, fresnel);
         col += uSunColor * (specSharp + specBroad);
-        col = mix(col, vec3(0.84, 0.90, 0.94) * max(0.25, uSkyHorizon.g + 0.2), shoreFoam * 0.58);
+        col = mix(col, vec3(0.82, 0.89, 0.92) * max(0.22, uSkyHorizon.g + 0.15), shoreFoam * 0.42);
 
         if (uIceFactor > 0.05) {
           float iceShelf = smoothstep(0.42, 0.94, edgeAbs + (foamNoise - 0.5) * 0.35);
@@ -255,20 +255,22 @@ export function createRiverAsset(scene, concretePBR) {
     riverBridges.push({ group: bg, sPos: 420 + i * (BRIDGE_CYCLE / 2) });
   }
 
-  // Instanced Shoreline River Stones loaded from Poly Haven GLB
-  const ROCK_INST_COUNT = 160;
+  // Instanced Shoreline River Stones loaded from Poly Haven GLB (near-field budget: 28 insts vs 160 = -460k tris!)
+  const ROCK_INST_COUNT = 28;
   let rockInstMesh = null;
-  envLoader.load('./assets/models/env/rock_face_02.glb', (gltf) => {
+  envLoader.load('./assets/models/env/boulder_01.glb', (gltf) => {
     let foundGeo = null;
     let foundMat = null;
     gltf.scene.traverse((o) => {
       if (o.isMesh && !foundGeo) {
         foundGeo = o.geometry;
-        foundMat = o.material;
+        foundMat = o.material.clone();
       }
     });
     if (foundGeo && foundMat) {
-      foundMat.envMapIntensity = 0.7;
+      foundMat.color.setHex(0x88847d);
+      foundMat.roughness = 0.9;
+      foundMat.envMapIntensity = 0.48;
       rockInstMesh = new THREE.InstancedMesh(foundGeo, foundMat, ROCK_INST_COUNT);
       rockInstMesh.receiveShadow = true;
       rockInstMesh.castShadow = false;
@@ -288,7 +290,7 @@ export function createRiverAsset(scene, concretePBR) {
     const theta = THREE.MathUtils.degToRad(mode.azimuth);
     waterUniforms.uSunDir.value.setFromSphericalCoords(1, phi, theta).normalize();
 
-    waterUniforms.uIceFactor.value = mode.isSnow ? 0.68 : 0.0;
+    waterUniforms.uIceFactor.value = mode.isSnow ? 0.36 : 0.0;
     if (mode.isNightLight && !mode.isRain && mode.elevation < 0) {
       waterUniforms.uDeepColor.value.setHex(0x050e1c);
       waterUniforms.uShallowColor.value.setHex(0x10283d);
@@ -369,15 +371,15 @@ export function createRiverAsset(scene, concretePBR) {
       }
     }
 
-    // Update instanced riverbank stones & mossy boulders
+    // Update instanced riverbank stones & mossy boulders (near camera <= 680m for tight triangle budget)
     if (rockInstMesh) {
-      const step = 36;
+      const step = 48;
       const baseS = Math.floor(roadDistance / step) * step;
       let rIdx = 0;
-      for (let row = -4; row < 76 && rIdx < ROCK_INST_COUNT; row++) {
+      for (let row = -2; row < 20 && rIdx < ROCK_INST_COUNT; row++) {
         const rs = baseS + row * step;
         const z = roadDistance - rs;
-        if (z < -2600 || z > 220) continue;
+        if (z < -680 || z > 120) continue;
         const b = getHighwayBiomeAtDistanceInto(_biome, rs);
         if (b.riverPresence < 0.2) continue;
 

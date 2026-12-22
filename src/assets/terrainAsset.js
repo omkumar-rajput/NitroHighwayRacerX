@@ -106,11 +106,11 @@ export function createTerrainAsset(scene, terrainPBR) {
 
   const terrainMat = new THREE.MeshStandardMaterial({
     map: terrainPBR.map,
-    normalMap: terrainPBR.normalMap,
-    normalScale: new THREE.Vector2(1.35, 1.35),
-    roughness: 0.92,
+    normalMap: terrainPBR.grassNor || terrainPBR.normalMap,
+    normalScale: new THREE.Vector2(1.9, 1.9),
+    roughness: 0.94,
     metalness: 0.02,
-    envMapIntensity: 0.45,
+    envMapIntensity: 0.42,
     vertexColors: true,
     side: THREE.DoubleSide,
   });
@@ -121,6 +121,7 @@ export function createTerrainAsset(scene, terrainPBR) {
   terrainMat.onBeforeCompile = (shader) => {
     shader.uniforms.uGrassMap = { value: terrainPBR.grassMap };
     shader.uniforms.uCliffMap = { value: terrainPBR.cliffMap };
+    shader.uniforms.uCliffNor = { value: terrainPBR.cliffNor || terrainPBR.normalMap };
     shader.uniforms.uPebbleMap = { value: terrainPBR.pebbleMap };
     shader.uniforms.uSandMap = { value: terrainPBR.sandMap };
     shader.uniforms.uSnowMap = { value: terrainPBR.snowMap };
@@ -136,6 +137,7 @@ export function createTerrainAsset(scene, terrainPBR) {
         `#include <common>
         uniform sampler2D uGrassMap;
         uniform sampler2D uCliffMap;
+        uniform sampler2D uCliffNor;
         uniform sampler2D uPebbleMap;
         uniform sampler2D uSandMap;
         uniform sampler2D uSnowMap;
@@ -184,22 +186,26 @@ export function createTerrainAsset(scene, terrainPBR) {
         }
         float normSum = max(0.01, baseW + spl.x + spl.y + spl.z + spl.w);
         splatRgb /= normSum;
-        diffuseColor.rgb = mix(diffuseColor.rgb, splatRgb * 1.95, 0.72);
+        diffuseColor.rgb = mix(diffuseColor.rgb, splatRgb * 1.92, 0.78);
         if (uSnowTheme <= 0.5) {
-          // Forza-inspired sunlit meadow/alpine color variation + snow-capped distant peaks (zero extra draw calls!)
-          float meadowMacro = sin(vWorldPos.x * 0.018 + vWorldPos.z * 0.014) * cos(vWorldPos.z * 0.022 - vWorldPos.x * 0.011);
-          float upMask = smoothstep(0.25, 0.82, vWorldNorm.y);
-          vec3 goldenMeadow = vec3(0.58, 0.62, 0.24);
-          vec3 richAlpine = vec3(0.28, 0.44, 0.20);
-          vec3 meadowTint = mix(richAlpine, goldenMeadow, clamp(0.45 + 0.45 * meadowMacro, 0.0, 1.0));
-          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.65 + meadowTint * 0.68, upMask * baseW * 0.56);
-          // Subtle sunlit snowcaps on high distant ridges
-          float peakSnow = smoothstep(82.0, 175.0, vWorldPos.y) * smoothstep(0.18, 0.62, vWorldNorm.y);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.86, 0.91, 0.97), peakSnow * 0.85);
-          // Stratified cliff rock contrast on steep slopes
-          float cliffMask = smoothstep(0.58, 0.22, vWorldNorm.y);
-          float strata = 0.86 + 0.14 * sin(vWorldPos.y * 0.55 + vWorldPos.z * 0.03);
-          diffuseColor.rgb *= mix(1.0, strata * 1.08, cliffMask * 0.65);
+          // Forza-inspired rich alpine meadow / golden hillside / granite cliff / distant snowcaps
+          float meadowMacro = sin(vWorldPos.x * 0.017 + vWorldPos.z * 0.013) * cos(vWorldPos.z * 0.021 - vWorldPos.x * 0.011);
+          float detailBreak = sin(vWorldPos.x * 0.11 + vWorldPos.z * 0.09) * 0.5 + 0.5;
+          float upMask = smoothstep(0.22, 0.80, vWorldNorm.y);
+          vec3 goldenMeadow = vec3(0.54, 0.58, 0.21);
+          vec3 richAlpine = vec3(0.18, 0.36, 0.14);
+          vec3 oliveSlope = vec3(0.32, 0.39, 0.16);
+          vec3 meadowTint = mix(richAlpine, mix(oliveSlope, goldenMeadow, clamp(0.45 + 0.45 * meadowMacro, 0.0, 1.0)), 0.65);
+          diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.56 + meadowTint * 0.62, upMask * baseW * 0.52);
+          diffuseColor.rgb *= (0.86 + 0.22 * detailBreak);
+          // Crisp rock strata on steeper hillsides so slopes read as carved rock, never smooth brown clay
+          float cliffMask = smoothstep(0.68, 0.26, vWorldNorm.y);
+          float strata = 0.80 + 0.24 * sin(vWorldPos.y * 0.62 + vWorldPos.z * 0.045 + sin(vWorldPos.x * 0.08) * 1.5);
+          vec3 rockBreak = sampleTriplanarCliff(vWorldPos, vWorldNorm, 0.048) * 1.55;
+          diffuseColor.rgb = mix(diffuseColor.rgb, rockBreak * strata, cliffMask * 0.62);
+          // Subtle sunlit snowcaps on high distant alpine ridges
+          float peakSnow = smoothstep(70.0, 155.0, vWorldPos.y) * smoothstep(0.16, 0.58, vWorldNorm.y);
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.92, 0.98), peakSnow * 0.88);
         }
         if (uSnowTheme > 0.5) {
           float snowMask = clamp(spl.w, 0.0, 1.0);
@@ -207,6 +213,15 @@ export function createTerrainAsset(scene, terrainPBR) {
           vec3 pureSnow = mix(texture2D(uSnowMap, fineUv * 1.1).rgb, texture2D(uSnowMap, macroUv * 0.8).rgb, 0.4) * 1.88 * vec3(0.92, 0.96, 1.02) * driftShade;
           vec3 cliffTint = splatRgb * 1.65;
           diffuseColor.rgb = mix(cliffTint, pureSnow, snowMask);
+        }`
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+        float steepRock = smoothstep(0.68, 0.30, vWorldNorm.y);
+        if (steepRock > 0.05) {
+          vec3 cn = texture2D(uCliffNor, vTerUv * 3.8).rgb * 2.0 - 1.0;
+          normal = normalize(normal + vec3(cn.xy * (0.95 * steepRock), 0.0));
         }`
       )
       .replace(

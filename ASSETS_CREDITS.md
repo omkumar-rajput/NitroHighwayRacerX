@@ -30,7 +30,8 @@ All third-party 3D models, PBR textures, and HDRIs used in this repository are p
 - **Symmetric Turntable (`src/assets/lobbyTurntableAsset.js`)**: 100% original procedural `THREE.LatheGeometry`, instanced hex bolts, LED ring blocks, and CNC `"NX"` canvas texture.
 - **Manhattan Night Skyline (`src/assets/lobbyNycSkylineAsset.js`)**: 100% original procedural `THREE.InstancedMesh` city towers, suspension bridge, helicopters, sky dome & rain-on-glass GLSL shaders, and fictional rooftop billboards (zero real brands or copyrighted logos).
 
-## 4K Overhaul — Newly Added Poly Haven CC0 PBR Textures (`assets/pbr/ph/`)
+## 4K Overhaul — Newly Added Poly Haven CC0 PBR Textures & Sky HDRI (`assets/pbr/ph/`, `assets/hdr/`)
 - **`asphalt_04` (2K WebP: Diffuse, nor_gl, Rough)** — Authors: Jenelle van Heerden (Processing), Sergej Majboroda (Photography) — License: CC0 1.0 Universal — Source: https://polyhaven.com/a/asphalt_04
 - **`aerial_grass_rock` (2K WebP: Diffuse, nor_gl)** — Author: Rob Tuytel — License: CC0 1.0 Universal — Source: https://polyhaven.com/a/aerial_grass_rock
 - **`rock_face_03` (1K WebP: Diffuse, nor_gl)** — Authors: Dario Barresi (Photography), Rico Cilliers (Processing) — License: CC0 1.0 Universal — Source: https://polyhaven.com/a/rock_face_03
+- **`kloofendal_28d_misty_puresky` (1K HDR -> `assets/hdr/snow.hdr`)** — Authors: Greg Zaal (Processing), Jenelle van Heerden (Photography) — License: CC0 1.0 Universal — Source: https://polyhaven.com/a/kloofendal_28d_misty_puresky

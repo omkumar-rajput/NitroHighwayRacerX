@@ -368,13 +368,15 @@ export function createTerrainPBR(anisotropy = 16) {
 
   const loader = new THREE.TextureLoader();
   const grassMap = loadTiledWebP(loader, './assets/pbr/ph/aerial_grass_rock_diff.webp', anisotropy, true);
+  const grassNor = loadTiledWebP(loader, './assets/pbr/ph/aerial_grass_rock_nor_gl.webp', anisotropy, false);
+  grassNor.repeat.set(4.2, 4.2);
   const cliffMap = loadTiledWebP(loader, './assets/pbr/ph/rock_face_03_diff.webp', anisotropy, true);
   const cliffNor = loadTiledWebP(loader, './assets/pbr/ph/rock_face_03_nor_gl.webp', anisotropy, false);
   const pebbleMap = loadTiledWebP(loader, './assets/pbr/ganges_river_pebbles_Diffuse.webp', anisotropy, true);
   const sandMap = loadTiledWebP(loader, './assets/pbr/damp_sand_Diffuse.webp', anisotropy, true);
   const snowMap = loadTiledWebP(loader, './assets/pbr/snow_diff.jpg', anisotropy, true);
 
-  return { map, normalMap, grassMap, cliffMap, cliffNor, pebbleMap, sandMap, snowMap };
+  return { map, normalMap, grassMap, grassNor, cliffMap, cliffNor, pebbleMap, sandMap, snowMap };
 }
 
 /**
