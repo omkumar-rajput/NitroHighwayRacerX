@@ -1610,3 +1610,289 @@ export function createLobbyShowroomAsset(scene, renderer) {
   showroomKey.castShadow = true;
   showroomKey.shadow.mapSize.set(2048, 2048);
   showroomKey.shadow.camera.near = 2;
+  showroomKey.shadow.camera.far = 32;
+  showroomKey.shadow.bias = -0.0004;
+  showroomKey.shadow.normalBias = 0.025;
+
+  const showroomFill = new THREE.SpotLight(0x7fa8dc, 1.1, 42, Math.PI / 2.6, 0.75, 0.7);
+  showroomFill.position.set(10.5, 8.0, 7.5);
+  showroomFill.target.position.set(TURN_X, 0.7, TURN_Z);
+
+  const showroomRim = new THREE.SpotLight(0x2aa8ff, 2.5, 42, Math.PI / 3.0, 0.65, 0.65);
+  showroomRim.position.set(7.8, 7.6, -10.2);
+  showroomRim.target.position.set(TURN_X, 0.9, TURN_Z);
+
+  const showroomTop = new THREE.PointLight(0xffefe0, 2.6, 30, 1.0);
+  showroomTop.position.set(TURN_X, 9.2, TURN_Z);
+
+  const wallWashBack = new THREE.PointLight(0xff6a2a, 1.6, 26, 1.2);
+  wallWashBack.position.set(0, 6.2, -11.5);
+
+  const showroomHemi = new THREE.HemisphereLight(0x9b7294, 0x241d29, 0.88);
+  root.add(
+    showroomKey, showroomKey.target,
+    showroomFill, showroomFill.target,
+    showroomRim, showroomRim.target,
+    showroomTop, wallWashBack, showroomHemi
+  );
+
+  let activeThemeId = getSavedLobbyTheme();
+  let activeTheme = LOBBY_THEMES[activeThemeId];
+
+  function applyTheme(themeId) {
+    const t = LOBBY_THEMES[themeId] || LOBBY_THEMES.sunset;
+    activeThemeId = t.id;
+    activeTheme = t;
+    saveLobbyTheme(t.id);
+
+    wallMats.forEach((m) => m.color.setHex(t.wallColor));
+    wallSecMats.forEach((m) => m.color.setHex(t.wallSecondary));
+    archMats.forEach((m) => m.color.setHex(t.archColor));
+    softboxMats.forEach((m) => m.color.setHex(t.softboxColor));
+    ledPrimaryMats.forEach((m) => m.color.setHex(t.ledPrimary));
+    ledSecondaryMats.forEach((m) => m.color.setHex(t.ledSecondary));
+
+    floorMat.uniforms.uFloorTint.value.setHex(t.floorTint);
+    floorMat.uniforms.uReflectStrength.value = t.reflectionStrength;
+    floorMat.uniforms.uAccentA.value.setHex(t.ledPrimary);
+    floorMat.uniforms.uAccentB.value.setHex(t.ledSecondary);
+
+    showroomKey.color.setHex(t.keyColor);
+    showroomKey.intensity = t.keyIntensity;
+    showroomFill.color.setHex(t.fillColor);
+    showroomFill.intensity = t.fillIntensity;
+    showroomRim.color.setHex(t.rimColor);
+    showroomRim.intensity = t.rimIntensity;
+    showroomTop.color.setHex(t.softboxColor);
+    showroomTop.intensity = t.softboxIntensity;
+    showroomHemi.color.setHex(t.hemiSky);
+    showroomHemi.groundColor.setHex(t.hemiGround);
+    showroomHemi.intensity = t.hemiIntensity;
+    wallWashBack.color.setHex(t.ledPrimary);
+
+    godRayMats.forEach((m, i) => {
+      m.uniforms.uColor.value.setHex(i === godRayMats.length - 1 ? t.softboxColor : t.shaftColor);
+      m.uniforms.uOpacity.value = i === godRayMats.length - 1 ? t.shaftOpacity * 0.52 : t.shaftOpacity;
+    });
+
+    dustMat.color.setHex(t.dustColor);
+    dustMat.opacity = t.dustOpacity;
+
+    skylineMat.uniforms.uSkyTop.value.set(t.skyTop);
+    skylineMat.uniforms.uSkyMid.value.set(t.skyMid);
+    skylineMat.uniforms.uSkyHorizon.value.set(t.skyHorizon);
+    skylineMat.uniforms.uSunColor.value.set(t.sunColor);
+    skylineMat.uniforms.uSunHeight.value = t.sunHeight;
+    skylineMat.uniforms.uCityColor.value.set(t.cityColor);
+    skylineMat.uniforms.uWindowLit.value.set(t.windowLit);
+    skylineMat.uniforms.uTrafficGlow.value = t.trafficGlow;
+
+    if (renderer) renderer.toneMappingExposure = t.exposure;
+    if (brandWall) brandWall.applyTheme(t);
+    return t;
+  }
+
+  applyTheme(activeThemeId);
+
+  function updateQuality(preset) {
+    if (!preset) return;
+    const isLow = preset.shadowMapSize <= 512;
+    const isMed = preset.shadowMapSize === 1024;
+    const isUltra = preset.shadowMapSize >= 4096;
+    const targetShadow = isLow ? 1024 : isUltra ? 4096 : 2048;
+    if (showroomKey.shadow.mapSize.x !== targetShadow) {
+      showroomKey.shadow.mapSize.set(targetShadow, targetShadow);
+      if (showroomKey.shadow.map) {
+        showroomKey.shadow.map.dispose();
+        showroomKey.shadow.map = null;
+      }
+    }
+    reflectEnabled = !isLow;
+    reflectSize = isMed ? 512 : isUltra ? 768 : 512;
+    if (reflectEnabled) ensureReflectRT(reflectSize);
+  }
+
+  const colA = new THREE.Color();
+  const colB = new THREE.Color();
+  function update(elapsedSec, dt, centerX = 0, groundY = 0, camYaw = 0) {
+    root.visible = true;
+    root.position.set(centerX, groundY, 0);
+
+    // Animate skyline window parallax & traffic streaks
+    skylineMat.uniforms.uTime.value = elapsedSec;
+    skylineMat.uniforms.uParallaxOffset.value = Math.sin(camYaw) * 0.22;
+
+    // Gentle floor shader pulse
+    floorMat.uniforms.uTime.value = elapsedSec;
+
+    // Animate turntable LED segments with sweeping orange/blue wave
+    colA.setHex(activeTheme.ledPrimary);
+    colB.setHex(activeTheme.ledSecondary);
+    for (let i = 0; i < ttLedSegments.length; i++) {
+      const seg = ttLedSegments[i];
+      const wave = 0.5 + 0.5 * Math.sin(elapsedSec * 2.1 - (i / SEG_COUNT) * Math.PI * 2);
+      const pulse = 0.65 + 0.35 * wave;
+      seg.mat.color.copy(colA).lerp(colB, wave).multiplyScalar(pulse * Math.min(1.4, activeTheme.neonBoost));
+    }
+
+    // Slow breathing light animation on ceiling LED bars
+    for (const bar of ceilingLedBars) {
+      const breath = 0.72 + 0.28 * Math.sin(elapsedSec * 1.15 + bar.phase);
+      bar.mat.color.setHex(bar.isPrimary ? activeTheme.ledPrimary : activeTheme.ledSecondary).multiplyScalar(breath);
+    }
+
+    // Animate Stage 2 brand wall & LED video wall
+    if (brandWall) brandWall.update(elapsedSec, dt, reduceMotion);
+
+    // Animate garage door roll-up during Stage 3 START RACE launch transition
+    garageDoor.position.y = FLOOR_Y + 2.7 + garageDoorOpen * 5.2;
+    garageDoor.scale.y = Math.max(0.05, 1 - garageDoorOpen * 0.92);
+
+    // Subtle god-ray breathing
+    const rayPulse = 0.88 + 0.12 * Math.sin(elapsedSec * 0.65);
+    for (const m of godRayMats) {
+      m.uniforms.uPulse.value = rayPulse;
+    }
+
+    // Drifting dust particles
+    const attr = dustGeo.getAttribute('position');
+    const arr = attr.array;
+    for (let i = 0; i < DUST_COUNT; i++) {
+      const ph = dustPhase[i];
+      arr[i * 3] += Math.sin(elapsedSec * 0.25 + ph) * dt * 0.08;
+      arr[i * 3 + 1] += dt * (0.04 + (i % 3) * 0.018);
+      if (arr[i * 3 + 1] > HALL_H - 0.8) arr[i * 3 + 1] = 0.4;
+    }
+    attr.needsUpdate = true;
+  }
+
+  function renderPlanarReflection(mainCamera) {
+    if (!reflectEnabled || !reflectRT || !root.visible) {
+      floorMat.uniforms.uHasReflect.value = 0.0;
+      return;
+    }
+
+    floorMesh.updateWorldMatrix(true, false);
+    reflectorWorldPos.setFromMatrixPosition(floorMesh.matrixWorld);
+    cameraWorldPos.setFromMatrixPosition(mainCamera.matrixWorld);
+
+    // Skip if camera is beneath the floor
+    if (cameraWorldPos.y <= reflectorWorldPos.y + 0.05) {
+      floorMat.uniforms.uHasReflect.value = 0.0;
+      return;
+    }
+
+    normal.set(0, 1, 0);
+    view.subVectors(reflectorWorldPos, cameraWorldPos);
+    if (view.dot(normal) > 0) return;
+
+    view.reflect(normal).negate();
+    view.add(reflectorWorldPos);
+
+    rotationMatrix.extractRotation(mainCamera.matrixWorld);
+    lookAtPosition.set(0, 0, -1).applyMatrix4(rotationMatrix).add(cameraWorldPos);
+
+    target.subVectors(reflectorWorldPos, lookAtPosition);
+    target.reflect(normal).negate();
+    target.add(reflectorWorldPos);
+
+    virtualCamera.position.copy(view);
+    virtualCamera.up.set(0, 1, 0).applyMatrix4(rotationMatrix).reflect(normal);
+    virtualCamera.lookAt(target);
+    virtualCamera.fov = mainCamera.fov;
+    virtualCamera.aspect = mainCamera.aspect;
+    virtualCamera.near = mainCamera.near;
+    virtualCamera.far = mainCamera.far;
+    virtualCamera.updateMatrixWorld();
+    virtualCamera.projectionMatrix.copy(mainCamera.projectionMatrix);
+
+    // Projective texture matrix matching floorMesh local plane coordinates
+    textureMatrix.set(
+      0.5, 0.0, 0.0, 0.5,
+      0.0, 0.5, 0.0, 0.5,
+      0.0, 0.0, 0.5, 0.5,
+      0.0, 0.0, 0.0, 1.0
+    );
+    textureMatrix.multiply(virtualCamera.projectionMatrix);
+    textureMatrix.multiply(virtualCamera.matrixWorldInverse);
+    textureMatrix.multiply(floorMesh.matrixWorld);
+    floorMat.uniforms.uTexMatrix.value.copy(textureMatrix);
+
+    // Oblique near-plane clipping so nothing below the floor reflects back
+    mirrorPlane.setFromNormalAndCoplanarPoint(normal, reflectorWorldPos);
+    mirrorPlane.applyMatrix4(virtualCamera.matrixWorldInverse);
+    clipPlane.set(mirrorPlane.normal.x, mirrorPlane.normal.y, mirrorPlane.normal.z, mirrorPlane.constant);
+    const proj = virtualCamera.projectionMatrix;
+    q.x = (Math.sign(clipPlane.x) + proj.elements[8]) / proj.elements[0];
+    q.y = (Math.sign(clipPlane.y) + proj.elements[9]) / proj.elements[5];
+    q.z = -1.0;
+    q.w = (1.0 + proj.elements[10]) / proj.elements[14];
+    clipPlane.multiplyScalar(2.0 / clipPlane.dot(q));
+    proj.elements[2] = clipPlane.x;
+    proj.elements[6] = clipPlane.y;
+    proj.elements[10] = clipPlane.z + 1.0 - 0.002;
+    proj.elements[14] = clipPlane.w;
+
+    const prevTarget = renderer.getRenderTarget();
+    const prevFloorVis = floorMesh.visible;
+    const prevShadowVis = shadowCatcher.visible;
+    const prevDustVis = dustPoints.visible;
+    const prevAutoUpdate = renderer.shadowMap.autoUpdate;
+
+    floorMesh.visible = false;
+    shadowCatcher.visible = false;
+    dustPoints.visible = false;
+    renderer.shadowMap.autoUpdate = false;
+
+    renderer.setRenderTarget(reflectRT);
+    renderer.state.buffers.depth.setMask(true);
+    renderer.clear();
+    renderer.render(scene, virtualCamera);
+
+    floorMesh.visible = prevFloorVis;
+    shadowCatcher.visible = prevShadowVis;
+    dustPoints.visible = prevDustVis;
+    renderer.shadowMap.autoUpdate = prevAutoUpdate;
+    renderer.setRenderTarget(prevTarget);
+
+    floorMat.uniforms.uHasReflect.value = 1.0;
+  }
+
+  function hide() {
+    root.visible = false;
+  }
+
+  function getTheme() {
+    return activeTheme;
+  }
+
+  function getThemeId() {
+    return activeThemeId;
+  }
+
+  function setLedWallMode(mode) {
+    if (brandWall) brandWall.setWallMode(mode);
+  }
+
+  function setReduceMotion(flag) {
+    reduceMotion = Boolean(flag);
+  }
+
+  function setGarageDoorOpen(amount) {
+    garageDoorOpen = Math.max(0, Math.min(1, amount));
+  }
+
+  return {
+    root,
+    update,
+    hide,
+    renderPlanarReflection,
+    applyTheme,
+    updateQuality,
+    setLedWallMode,
+    setReduceMotion,
+    setGarageDoorOpen,
+    getTheme,
+    getThemeId,
+  };
+}
