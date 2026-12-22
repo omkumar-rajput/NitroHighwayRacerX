@@ -1902,3 +1902,435 @@ body.is-mobile #gameOver {
   }
 }
 
+/* ===================================================
+   STAGE 4 & 5 — AAA PRO LOBBY UI/UX & POLISH
+=================================================== */
+.aaa-profile-strip {
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.aaa-profile-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
+  background: rgba(10, 15, 28, 0.82);
+  border: 1px solid rgba(42, 168, 255, 0.35);
+  backdrop-filter: blur(10px);
+}
+
+.aaa-avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #ff6a2a, #2aa8ff);
+  font-size: 15px;
+}
+
+.aaa-profile-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 120px;
+}
+
+.aaa-profile-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.aaa-rank-badge {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 106, 42, 0.22);
+  color: #ffb085;
+  border: 1px solid rgba(255, 106, 42, 0.45);
+}
+
+.aaa-xp-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.aaa-xp-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff6a2a, #2aa8ff);
+  transition: width 0.45s ease;
+}
+
+.aaa-currencies {
+  display: inline-flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.aaa-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 209, 102, 0.35);
+  background: rgba(12, 17, 30, 0.85);
+  color: #f8fafc;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+}
+
+.aaa-chip.nitro-chip {
+  border-color: rgba(42, 168, 255, 0.4);
+}
+
+.aaa-plus {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: rgba(255, 106, 42, 0.85);
+  color: #fff;
+  font-size: 11px;
+  line-height: 1;
+}
+
+/* Mode cards — sleek horizontal strip leaving room for huge START RACE button */
+.aaa-mode-cards {
+  left: 20px;
+  right: 268px;
+  bottom: 72px;
+  transform: none;
+  justify-content: flex-start;
+  max-width: none;
+  gap: 10px;
+}
+
+.mode-card-tag {
+  align-self: flex-start;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  margin-bottom: 3px;
+}
+
+.tag-live {
+  background: rgba(34, 197, 94, 0.22);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.45);
+}
+
+.tag-mp {
+  background: rgba(42, 168, 255, 0.22);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+
+.tag-soon {
+  background: rgba(148, 163, 184, 0.16);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.35);
+}
+
+.aaa-mode-live:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 106, 42, 0.75);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 16px rgba(255, 106, 42, 0.22);
+}
+
+.aaa-mode-locked {
+  opacity: 0.72;
+}
+
+/* Huge Asphalt-style START RACE Button */
+.aaa-start-btn {
+  position: absolute;
+  right: 22px;
+  bottom: 20px;
+  width: 230px;
+  padding: 16px 18px;
+  border: 1px solid rgba(255, 220, 185, 0.45);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #ff5520 0%, #ff7a18 55%, #ea3a28 100%);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+  overflow: hidden;
+  pointer-events: auto;
+  box-shadow: 0 12px 32px rgba(255, 90, 30, 0.48), 0 0 0 2px rgba(255, 106, 42, 0.2);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.aaa-start-btn:hover {
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 16px 40px rgba(255, 90, 30, 0.65);
+}
+
+.aaa-start-btn:active {
+  transform: scale(0.98);
+}
+
+.aaa-start-shine {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: aaaShine 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes aaaShine {
+  0%, 60% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+.aaa-start-main {
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.9px;
+}
+
+.aaa-start-sub {
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.92;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Bottom Icon Dock */
+.aaa-icon-dock {
+  position: absolute;
+  left: 20px;
+  bottom: 18px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  border-radius: 12px;
+  background: rgba(10, 15, 28, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+
+.dock-icon-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.dock-icon-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.dock-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #ff6a2a;
+}
+
+.dock-key-hint {
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(148, 163, 184, 0.8);
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  margin-left: 4px;
+}
+
+/* Garage Camera Angle Selector */
+.garage-cam-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+}
+
+.cam-pill-btn {
+  padding: 6px 4px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 23, 42, 0.72);
+  color: rgba(226, 232, 240, 0.8);
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.cam-pill-btn.active {
+  background: linear-gradient(90deg, #ff6a2a, #2aa8ff);
+  color: #fff;
+  border-color: transparent;
+}
+
+/* Settings & Modal */
+.aaa-setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 13px;
+  color: #e2e8f0;
+}
+
+.aaa-setting-row input[type="range"] {
+  width: 150px;
+  accent-color: #ff6a2a;
+}
+
+.aaa-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(4, 7, 15, 0.65);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  z-index: 40;
+  pointer-events: auto;
+}
+
+.aaa-modal-card {
+  width: min(460px, 92vw);
+  padding: 18px 20px;
+  border-radius: 16px;
+  background: rgba(14, 20, 34, 0.96);
+  border: 1px solid rgba(42, 168, 255, 0.35);
+  color: #f8fafc;
+}
+
+.aaa-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.aaa-modal-head h3 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.aaa-modal-body {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.aaa-store-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.aaa-leaderboard-list {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.aaa-lb-row {
+  display: grid;
+  grid-template-columns: 38px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 7px 12px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.05);
+  font-size: 13px;
+}
+
+body.reduce-motion .aaa-start-shine {
+  animation: none;
+}
+
+#screenLeaderboard .shell-panel {
+  left: 28px;
+  top: 108px;
+  transform: none;
+  width: min(340px, 34vw);
+}
+
+/* Mobile landscape (844x390) responsive polish */
+@media (max-width: 900px) and (max-height: 500px) {
+  #lobbyTopBar {
+    padding: 5px 10px;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  #lobbyTopBar .highway-badge,
+  #lobbyTopBar .lobby-kicker,
+  .aaa-profile-strip {
+    display: none !important;
+  }
+  #lobbyTopBar h1 {
+    font-size: 13px;
+    white-space: nowrap;
+  }
+  .lobby-theme-btn,
+  .nav-btn {
+    padding: 4px 7px;
+    font-size: 10px;
+  }
+  .aaa-mode-cards {
+    right: 190px;
+    bottom: 10px;
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+  .aaa-mode-cards .mode-card {
+    min-width: 118px;
+    padding: 8px;
+  }
+  .aaa-icon-dock {
+    display: none;
+  }
+  .aaa-start-btn {
+    width: 164px;
+    padding: 10px 12px;
+    right: 12px;
+    bottom: 10px;
+  }
+  .aaa-start-main {
+    font-size: 15px;
+  }
+}
