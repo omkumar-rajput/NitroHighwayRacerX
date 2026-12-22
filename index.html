@@ -280,25 +280,29 @@
 
     <!-- GARAGE SCREEN (STEP 5A): CAR LIST + DRIVER (LEFT) / SPECS + RACE PANELS (RIGHT) -->
     <div id="screenGarage" class="menu-screen" style="display: none;">
-    <div id="leftDock" class="side-dock">
-      <div class="section-label">SELECT MACHINE (1–5)</div>
-      <div id="carList" class="car-vertical-list"></div>
-
-      <div class="section-label" style="margin-top: 10px;">DRIVER / RIDER BESIDE CAR</div>
-      <div id="riderCharRow" class="gender-toggle" style="grid-template-columns: repeat(2, 1fr);">
+    <div id="leftDock" class="side-dock floating-garage-left">
+      <div id="riderCharRow" class="gender-toggle floating-rider-strip">
         <button class="gender-btn active" data-char="marco" type="button">👨 Marco</button>
         <button class="gender-btn" data-char="elena" type="button">👩 Elena</button>
       </div>
-
-      <div class="section-label" style="margin-top: 10px;">CAMERA VIEW</div>
-      <div id="garageCamRow" class="garage-cam-row">
-        <button class="cam-pill-btn active" data-cam-preset="hero" type="button">Orbit</button>
-        <button class="cam-pill-btn" data-cam-preset="wheel" type="button">Wheel</button>
-        <button class="cam-pill-btn" data-cam-preset="front" type="button">Front</button>
-        <button class="cam-pill-btn" data-cam-preset="rear" type="button">Rear</button>
-        <button class="cam-pill-btn" data-cam-preset="interior" type="button">Cabin</button>
-      </div>
+      <div id="carList" class="car-vertical-list floating-car-carousel"></div>
     </div>
+    <div id="garageCamRow" class="garage-cam-row floating-cam-pills">
+      <button class="cam-pill-btn active" data-cam-preset="hero" type="button">Orbit</button>
+      <button class="cam-pill-btn" data-cam-preset="wheel" type="button">Wheel</button>
+      <button class="cam-pill-btn" data-cam-preset="front" type="button">Front</button>
+      <button class="cam-pill-btn" data-cam-preset="rear" type="button">Rear</button>
+      <button class="cam-pill-btn" data-cam-preset="interior" type="button">Cabin</button>
+    </div>
+
+      <!-- Stage 2: Floating Garage Rotation + Camera Pill Toolbar (bottom-left) -->
+      <div id="garageControlsPill" class="floating-tt-toolbar">
+        <button id="ttPauseBtn" class="tt-btn" type="button" title="Pause / Resume Rotation (Space)">⏸</button>
+        <button id="ttDirBtn" class="tt-btn" type="button" title="Flip Direction">⇄</button>
+        <input id="ttSpeedSlider" class="tt-slider" type="range" min="0" max="60" value="14" title="Rotation Speed (deg/s)" />
+        <button id="ttSpin360Btn" class="tt-btn tt-btn-wide" type="button" title="Smooth 360° Spin">360°</button>
+        <button id="ttAutoShowcaseBtn" class="tt-btn tt-btn-wide" type="button" title="Auto Showcase Camera Cycling">Auto</button>
+      </div>
 
     <div id="rightDock" class="side-dock">
       <div class="mode-tabs" style="margin-bottom: 10px;">
