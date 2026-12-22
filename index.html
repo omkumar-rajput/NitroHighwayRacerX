@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.pages.dev; media-src 'self' data: blob: https://*.pages.dev; connect-src 'self' data: blob: https://nitro-highway-leaderboard.omkumarr85.workers.dev https://*.pages.dev https://*.peerjs.com wss://*.peerjs.com https://*.firebaseio.com wss://*.firebaseio.com; worker-src 'self' blob:;">
   <title>Nitro Highway Racer X 3D</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
@@ -484,11 +485,30 @@
         <h2>⚙ Settings</h2>
         <div class="section-label" style="margin-top: 10px;">GRAPHICS QUALITY PRESET</div>
         <div class="quality-toggle">
+          <button class="quality-btn" data-quality="COOL" type="button" title="45 fps · Cool Mac Mode">COOL</button>
           <button class="quality-btn" data-quality="LOW" type="button">LOW</button>
           <button class="quality-btn" data-quality="MEDIUM" type="button">MED</button>
           <button class="quality-btn active" data-quality="HIGH" type="button">HIGH</button>
           <button class="quality-btn" data-quality="ULTRA" type="button">ULTRA</button>
           <button class="quality-btn" data-quality="EXTREME" type="button">EXT</button>
+        </div>
+        <div class="aaa-setting-row" style="margin-top: 10px;">
+          <label for="fpsCapSelect">Frame Rate Cap</label>
+          <select id="fpsCapSelect" class="mini-select">
+            <option value="30">30 FPS (Coolest)</option>
+            <option value="45">45 FPS (Cool Mode)</option>
+            <option value="60" selected>60 FPS (Default)</option>
+            <option value="0">Uncapped (Hot)</option>
+          </select>
+        </div>
+        <div class="section-label" style="margin-top: 14px;">DOWNLOADS &amp; ASSET PACKS</div>
+        <div id="downloadsPanel" class="downloads-panel">
+          <div class="dl-row"><span>Core Pack (CC0 2K Roads &amp; Terrain)</span><strong class="dl-ok">41.1 MB · Ready</strong></div>
+          <div class="dl-row"><span>STD / HD / ULTRA 4K Stream Packs</span><span class="dl-note">Awaiting CDN login</span></div>
+          <div class="dl-actions">
+            <button id="dlClearCacheBtn" class="mini-btn" type="button">Clear Local Cache</button>
+            <span id="dlStatusMsg" class="dl-note">Offline SW cache active on HTTPS</span>
+          </div>
         </div>
         <div class="section-label" style="margin-top: 14px;">LOBBY AUDIO &amp; ACCESSIBILITY</div>
         <div class="aaa-setting-row">

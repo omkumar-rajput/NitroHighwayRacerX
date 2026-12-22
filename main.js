@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 
 import { createRenderPipeline } from './src/core/renderer.js';
+import { registerAssetServiceWorker } from './src/core/assetLoader.js';
+registerAssetServiceWorker();
 import { createLightingSystem, ENVIRONMENT_MODES } from './src/core/lighting.js';
 import { GRAPHICS_PRESETS, detectRecommendedQuality } from './src/config/graphics.js';
 import { SoundEngine } from './src/core/audio.js';
@@ -114,8 +116,22 @@ const {
     camera.far = (preset.drawDistance || 2400) + 1200;
     camera.updateProjectionMatrix();
     qualityBadgeUI.innerText = `⚙ ${preset.label} · AUTO`;
+    showCoolModeToast(`Cool Mode adjusted quality to ${preset.label} to stay smooth`);
   },
 });
+
+function showCoolModeToast(msg) {
+  let el = document.getElementById('coolModeToast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'coolModeToast';
+    document.body.appendChild(el);
+  }
+  el.textContent = `❄ ${msg}`;
+  el.style.display = 'block';
+  clearTimeout(showCoolModeToast._t);
+  showCoolModeToast._t = setTimeout(() => { el.style.display = 'none'; }, 4200);
+}
 
 const lighting = createLightingSystem(scene, renderer);
 const lobbyShowroom = createLobbyShowroomAsset(scene, renderer);
@@ -2593,8 +2609,32 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-const FRAME_CAP_MS = 1000 / 62; // default 60 fps thermal cap (prevents 120/144Hz MacBook overheating)
 const LOBBY_IDLE_CAP_MS = 1000 / 32; // 30 fps thermal cap when idle in lobby
+const FPS_CAP_KEY = 'nitrox_fps_cap';
+let userFpsCap = Number(localStorage.getItem(FPS_CAP_KEY) ?? 60);
+let frameCapMs = userFpsCap > 0 ? 1000 / (userFpsCap + 2) : 0;
+const fpsCapSelect = document.getElementById('fpsCapSelect');
+if (fpsCapSelect) {
+  fpsCapSelect.value = String(userFpsCap);
+  fpsCapSelect.addEventListener('change', () => {
+    userFpsCap = Number(fpsCapSelect.value);
+    localStorage.setItem(FPS_CAP_KEY, String(userFpsCap));
+    frameCapMs = userFpsCap > 0 ? 1000 / (userFpsCap + 2) : 0;
+  });
+}
+const dlClearCacheBtn = document.getElementById('dlClearCacheBtn');
+if (dlClearCacheBtn) {
+  dlClearCacheBtn.addEventListener('click', async () => {
+    const msgEl = document.getElementById('dlStatusMsg');
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+      if (msgEl) msgEl.textContent = 'Cache cleared — reloads fresh';
+    } else if (msgEl) {
+      msgEl.textContent = 'No Cache Storage in browser';
+    }
+  });
+}
 let isWindowFocused = !document.hidden;
 window.addEventListener('blur', () => { isWindowFocused = false; });
 window.addEventListener('focus', () => { isWindowFocused = true; lastTime = performance.now(); });
@@ -2607,7 +2647,7 @@ function animate() {
 
   const now = performance.now();
   const elapsedMs = now - lastTime;
-  const activeCap = (gamePhase === 'lobby' && !lobbyTurntable.isUserRotating()) ? LOBBY_IDLE_CAP_MS : FRAME_CAP_MS;
+  const activeCap = (gamePhase === 'lobby' && !lobbyTurntable.isUserRotating()) ? LOBBY_IDLE_CAP_MS : frameCapMs;
   if (elapsedMs < activeCap) return;
   _frameIdx++;
 
@@ -2623,7 +2663,9 @@ function animate() {
   const step = dt * 60;
   const elapsedSec = now * 0.001;
 
-  reportFrameTime(dt);
+  // Only feed frame time to the quality governor while actively racing
+  // (never during the intentionally 30 fps idle lobby thermal cap!)
+  if (gamePhase !== 'lobby') reportFrameTime(dt);
 
   const instantFps = dt > 0 ? 1 / dt : 60;
   fpsSmooth = fpsSmooth * 0.9 + instantFps * 0.1;
@@ -3571,7 +3613,7 @@ function stepSimulation(isLastStep) {
       const isBehindOrTooFar = dz > 26 || dz < -(getActivePreset().drawDistance || 1850) * 0.85;
       traffic.visible = !isBehindOrTooFar;
       if (!isBehindOrTooFar && traffic.userData.setLod) {
-        const lodDist = 135 * (getActivePreset().lodDistanceScale || 1.0);
+        const lodDist = 82 * (getActivePreset().lodDistanceScale || 1.0);
         traffic.userData.setLod(dz < -lodDist);
       }
 

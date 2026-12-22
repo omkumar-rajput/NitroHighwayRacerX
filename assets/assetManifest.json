@@ -1,16 +1,24 @@
 {
-  "schemaVersion": 1,
-  "generatedAt": "2026-12-22T14:30:00.709Z",
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-22T14:36:43.748Z",
   "hosting": {
     "provider": "Cloudflare Pages Direct Upload",
     "maxFileBytes": 26214400,
+    "chunkTargetBytes": 16777216,
     "maxFilesPerProject": 20000,
-    "monthlyDeploysFree": 500
+    "monthlyDeploysFree": 500,
+    "projects": [
+      "nitro-assets-core",
+      "nitro-assets-std",
+      "nitro-assets-hd",
+      "nitro-assets-ultra"
+    ]
   },
   "totals": {
     "files": 75,
-    "bytes": 43065664,
-    "mb": 41.07
+    "bytes": 42681310,
+    "mb": 40.7,
+    "chunkedFiles": 0
   },
   "assets": [
     {
@@ -19,7 +27,10 @@
       "size": 512465,
       "sha256": "8625489da79a805f4f2a7d511c3e52d8b4085608a9d2a4d5f4f9de5db0aea04f",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/draco/draco_decoder.js",
+      "cdnProject": "https://nitro-assets-core.pages.dev/draco_decoder.8625489da79a.js",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/draco/draco_decoder.js"
     },
     {
@@ -28,7 +39,10 @@
       "size": 192420,
       "sha256": "a680d927bed9cb864ddbd63521868891af2bfbe755092761b4837487618df8ac",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/draco/draco_decoder.wasm",
+      "cdnProject": "https://nitro-assets-core.pages.dev/draco_decoder.a680d927bed9.wasm",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/draco/draco_decoder.wasm"
     },
     {
@@ -37,7 +51,10 @@
       "size": 58456,
       "sha256": "8bb2952d2ba7d67e1414f8df819410cb0434a666be53f671fff75f68843d76f6",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/draco/draco_wasm_wrapper.js",
+      "cdnProject": "https://nitro-assets-core.pages.dev/draco_wasm_wrapper.8bb2952d2ba7.js",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/draco/draco_wasm_wrapper.js"
     },
     {
@@ -46,7 +63,10 @@
       "size": 1195816,
       "sha256": "2dbbbbb1323a8e8989db2e8306bd13099b215539e5adba41b85738a250a7904e",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/hdr/cloudy.hdr",
+      "cdnProject": "https://nitro-assets-core.pages.dev/cloudy.2dbbbbb1323a.hdr",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/hdr/cloudy.hdr"
     },
     {
@@ -55,7 +75,10 @@
       "size": 1694136,
       "sha256": "3cc2486bdf545b1b3358ba8f2fa1ebb13211d2c6b45a376f39b8d3217ec7c028",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/hdr/night.hdr",
+      "cdnProject": "https://nitro-assets-core.pages.dev/night.3cc2486bdf54.hdr",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/hdr/night.hdr"
     },
     {
@@ -64,16 +87,22 @@
       "size": 1602599,
       "sha256": "916c1e15b924af1bd83e4ba359f163034759ee2f87bb1aa2702963bea7f64fef",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/hdr/rain.hdr",
+      "cdnProject": "https://nitro-assets-core.pages.dev/rain.916c1e15b924.hdr",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/hdr/rain.hdr"
     },
     {
       "path": "assets/hdr/snow.hdr",
       "tier": "core",
-      "size": 1620185,
-      "sha256": "d97326341ead6aa22d35c3275c2997f43bb421b2720f0d71590814995c9b9be0",
+      "size": 1235831,
+      "sha256": "43a9e877c0836c8559326d8fe766cd6c8cee8f24eb8dac246ac624b9e03aeb48",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/hdr/snow.hdr",
+      "cdnProject": "https://nitro-assets-core.pages.dev/snow.43a9e877c083.hdr",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/hdr/snow.hdr"
     },
     {
@@ -82,7 +111,10 @@
       "size": 1435119,
       "sha256": "fd94c84997b8a3c353b62c2125a9b44e19509956986a126e472684432a02d798",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/hdr/sunny.hdr",
+      "cdnProject": "https://nitro-assets-core.pages.dev/sunny.fd94c84997b8.hdr",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/hdr/sunny.hdr"
     },
     {
@@ -91,7 +123,10 @@
       "size": 1190247,
       "sha256": "cec532d8dd382bcdca98d7010fa951a782f3295f98e8bd72ee453be8d0a64e98",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/hdr/sunset.hdr",
+      "cdnProject": "https://nitro-assets-core.pages.dev/sunset.cec532d8dd38.hdr",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/hdr/sunset.hdr"
     },
     {
@@ -100,7 +135,10 @@
       "size": 1295776,
       "sha256": "76303bb58901554ab9c73dd073446be1f46bf39794c935abf8ecbac3a85e7582",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/cars/chevelle_ss.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/chevelle_ss.76303bb58901.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/cars/chevelle_ss.glb"
     },
     {
@@ -109,7 +147,10 @@
       "size": 1867916,
       "sha256": "51b2919f9eb128e9c44df2baad3f4e007d9961a13679be0a2b6969594350629c",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/cars/lamborghini_aventador.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/lamborghini_aventador.51b2919f9eb1.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/cars/lamborghini_aventador.glb"
     },
     {
@@ -118,7 +159,10 @@
       "size": 1299604,
       "sha256": "9d399dfecf3724f9ca8e878a89b8c581158401e1f5e468eb0ad7f85e8d3623b0",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/cars/mclaren_p1_gtr.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/mclaren_p1_gtr.9d399dfecf37.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/cars/mclaren_p1_gtr.glb"
     },
     {
@@ -127,7 +171,10 @@
       "size": 1106892,
       "sha256": "9d2c40faef4f47fce32d234674752668986fc0911f837ed2bc5af7f3f201c455",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/cars/porsche_911.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/porsche_911.9d2c40faef4f.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/cars/porsche_911.glb"
     },
     {
@@ -136,7 +183,10 @@
       "size": 72392,
       "sha256": "156f885a35f564ce706f285563a2ea8a017f021aafd9d4a1f39d74a1b5a61f94",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/chars/Parrot.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/Parrot.156f885a35f5.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/chars/Parrot.glb"
     },
     {
@@ -145,7 +195,10 @@
       "size": 59036,
       "sha256": "7d2dd7950186e0e7717f09b86e3a4dedfb9b960d9f3f1c4c2097e811fc8d8635",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/chars/Stork.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/Stork.7d2dd7950186.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/chars/Stork.glb"
     },
     {
@@ -154,7 +207,10 @@
       "size": 378532,
       "sha256": "0d6fbed6637bc0241b71e2ab7734781ca14c0cc31e32db9a89fbd6e021cf7e7a",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/chars/female_rider.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/female_rider.0d6fbed6637b.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/chars/female_rider.glb"
     },
     {
@@ -163,7 +219,10 @@
       "size": 446020,
       "sha256": "598bb521dff276985102511b4cba54ad695796fde4427bf43a8083bf7c1b497c",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/chars/male_rider.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/male_rider.598bb521dff2.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/chars/male_rider.glb"
     },
     {
@@ -172,7 +231,10 @@
       "size": 176568,
       "sha256": "8994567be73afb4b214f97f7904f149e38eedc8e3986e0d8d2665ed02a7d6532",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/boulder_01.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/boulder_01.8994567be73a.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/boulder_01.glb"
     },
     {
@@ -181,7 +243,10 @@
       "size": 194948,
       "sha256": "d095a04f6eec54c05fd2b5ef91f4a07083140368bf6145c79564e7f4e8581676",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/broadleaf_lod0.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/broadleaf_lod0.d095a04f6eec.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/broadleaf_lod0.glb"
     },
     {
@@ -190,7 +255,10 @@
       "size": 192956,
       "sha256": "5192ca9b3953499fa3b71fc3002ed5865b558b163b16eb3c7cab6bde455d7540",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/broadleaf_lod1.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/broadleaf_lod1.5192ca9b3953.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/broadleaf_lod1.glb"
     },
     {
@@ -199,7 +267,10 @@
       "size": 125796,
       "sha256": "631604889653c1b7f615836704af4632d27acb06da92bcd1934727713ff3e7f4",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/concrete_road_barrier_02.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/concrete_road_barrier_02.631604889653.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/concrete_road_barrier_02.glb"
     },
     {
@@ -208,7 +279,10 @@
       "size": 66772,
       "sha256": "e97fc277d1e0e700d05d7a82246e5ed6ee65cd19c2633b18e4e27f03137b27a1",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/fern_02.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/fern_02.e97fc277d1e0.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/fern_02.glb"
     },
     {
@@ -217,7 +291,10 @@
       "size": 183884,
       "sha256": "ab2bb457fe7bdcf3ff686925ea859405d0693f95ef4c910e6003f39866504671",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/grass_medium_01.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/grass_medium_01.ab2bb457fe7b.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/grass_medium_01.glb"
     },
     {
@@ -226,7 +303,10 @@
       "size": 57228,
       "sha256": "07d7b01e5c40f34bb6f411eebc01c6b5693be3c163a6ad5078d95c12f3c46537",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/grass_medium_02.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/grass_medium_02.07d7b01e5c40.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/grass_medium_02.glb"
     },
     {
@@ -235,7 +315,10 @@
       "size": 202660,
       "sha256": "438f8186747fb2c00c61bd9ade5b4f58b9de0071d64c10bd5ed87710598b9348",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/pine_lod0.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/pine_lod0.438f8186747f.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/pine_lod0.glb"
     },
     {
@@ -244,7 +327,10 @@
       "size": 199884,
       "sha256": "123c0538664d4f080d065701e6081ad2e9387755e8d934f6942a346cb8393657",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/pine_lod1.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/pine_lod1.123c0538664d.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/pine_lod1.glb"
     },
     {
@@ -253,7 +339,10 @@
       "size": 158792,
       "sha256": "3481d792252dc17ac1cf1caa18e709032c26f4c2f6c48a84c3f3eb4460ab8696",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/rock_face_01.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/rock_face_01.3481d792252d.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/rock_face_01.glb"
     },
     {
@@ -262,7 +351,10 @@
       "size": 180864,
       "sha256": "4751c4e7e997a07b9621dbdf81b9217091d4fbf98bd19849865d7fd5e3b076bd",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/rock_face_02.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/rock_face_02.4751c4e7e997.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/rock_face_02.glb"
     },
     {
@@ -271,7 +363,10 @@
       "size": 102996,
       "sha256": "ccf16002436de23bf26eea615f47b9d1ecf02d3ef3f4af73907e2d4f890434fc",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/rock_moss_set_01.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/rock_moss_set_01.ccf16002436d.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/rock_moss_set_01.glb"
     },
     {
@@ -280,7 +375,10 @@
       "size": 82592,
       "sha256": "1b9328073590d9aade54f5fdcc72d3a265dd0112b081bed9f35aa7ec83a7418a",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/shrub_02.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/shrub_02.1b9328073590.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/shrub_02.glb"
     },
     {
@@ -289,7 +387,10 @@
       "size": 93520,
       "sha256": "5710d027d7fbaf1c58332be06ddda2b44c042aa935966bef842ec34fd70ccb31",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/shrub_03.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/shrub_03.5710d027d7fb.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/shrub_03.glb"
     },
     {
@@ -298,7 +399,10 @@
       "size": 88984,
       "sha256": "4d14aff754e4880199b1462ac41dcd17d3955c4006e74f43dd0eb498faa6bdae",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/shrub_04.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/shrub_04.4d14aff754e4.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/shrub_04.glb"
     },
     {
@@ -307,7 +411,10 @@
       "size": 64588,
       "sha256": "14f528781d0025839584bfd2aacdb2232e1860548fe00f5fbaf9428867d3b190",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/env/street_lamp_01.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/street_lamp_01.14f528781d00.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/env/street_lamp_01.glb"
     },
     {
@@ -316,7 +423,10 @@
       "size": 910964,
       "sha256": "f636d1c300ff9edd321023385cc1b2cff2d78c0bb382877e21ff6a4fc280ab17",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/ferrari.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/ferrari.f636d1c300ff.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/ferrari.glb"
     },
     {
@@ -325,7 +435,10 @@
       "size": 120816,
       "sha256": "1477abf0d5e78904a9d562d67b0438682b20ee96866b70ad2a86c1ccc7ebacf7",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/traffic/city_coupe.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/city_coupe.1477abf0d5e7.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/traffic/city_coupe.glb"
     },
     {
@@ -334,7 +447,10 @@
       "size": 415424,
       "sha256": "a42685420630b39e312f92a0aca6fe7902347ec490d735f4c0b7c23ff217a49c",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/traffic/dodge_charger.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/dodge_charger.a42685420630.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/traffic/dodge_charger.glb"
     },
     {
@@ -343,7 +459,10 @@
       "size": 300600,
       "sha256": "203f8e9a0d530e45803c05e1b38818e2c214971ec4c4b59373a08b49037a2b50",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/models/traffic/jeep_srt8.glb",
+      "cdnProject": "https://nitro-assets-core.pages.dev/jeep_srt8.203f8e9a0d53.glb",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/models/traffic/jeep_srt8.glb"
     },
     {
@@ -352,7 +471,10 @@
       "size": 731707,
       "sha256": "1aa5ce99f58a625c71d48cfc3e68b65ca85ccb00f39e045c0a928608a0ea25ed",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/asphalt_diff.jpg",
+      "cdnProject": "https://nitro-assets-core.pages.dev/asphalt_diff.1aa5ce99f58a.jpg",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/asphalt_diff.jpg"
     },
     {
@@ -361,7 +483,10 @@
       "size": 1240122,
       "sha256": "42a1c381b53204e83a982db2864479a30bc127bbdeebb1006f8ee51bff099df3",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/asphalt_nor.jpg",
+      "cdnProject": "https://nitro-assets-core.pages.dev/asphalt_nor.42a1c381b532.jpg",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/asphalt_nor.jpg"
     },
     {
@@ -370,7 +495,10 @@
       "size": 1226120,
       "sha256": "fd3fe3498b091fd2812b519a2996bc166953479241cf67b999d2cd7b6374bd8c",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/asphalt_rough.jpg",
+      "cdnProject": "https://nitro-assets-core.pages.dev/asphalt_rough.fd3fe3498b09.jpg",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/asphalt_rough.jpg"
     },
     {
@@ -379,7 +507,10 @@
       "size": 779438,
       "sha256": "c7de3072c2320934a3d9f5bc6c9cb58819952c0b3bd04f4e71b24cf89dbb6ad6",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/bark_diff.jpg",
+      "cdnProject": "https://nitro-assets-core.pages.dev/bark_diff.c7de3072c232.jpg",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/bark_diff.jpg"
     },
     {
@@ -388,7 +519,10 @@
       "size": 1438304,
       "sha256": "9d5a771315a85c2d890526af9826843e7967ed3330da49bef7e86c3e5a6c0b6a",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/bark_nor.jpg",
+      "cdnProject": "https://nitro-assets-core.pages.dev/bark_nor.9d5a771315a8.jpg",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/bark_nor.jpg"
     },
     {
@@ -397,7 +531,10 @@
       "size": 979678,
       "sha256": "e95d9655dbb91b9be744718bb79e3ff1ad5c00dd4eed8de69bd6c381e8d8b0e9",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/bark_rough.jpg",
+      "cdnProject": "https://nitro-assets-core.pages.dev/bark_rough.e95d9655dbb9.jpg",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/bark_rough.jpg"
     },
     {
@@ -406,7 +543,10 @@
       "size": 186854,
       "sha256": "fc1fa734e5edb5879a1bf2857662e49bc3c31180b494cc35fda368358797323e",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/cliff_side_Diffuse.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/cliff_side_Diffuse.fc1fa734e5ed.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/cliff_side_Diffuse.webp"
     },
     {
@@ -415,7 +555,10 @@
       "size": 29646,
       "sha256": "70aae789b63bc0f7b794ee74bde3697307237344e565ceef2fa05a3ee81e10e9",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/cliff_side_Rough.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/cliff_side_Rough.70aae789b63b.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/cliff_side_Rough.webp"
     },
     {
@@ -424,7 +567,10 @@
       "size": 226146,
       "sha256": "784ea0f026294feca30b9768f324bcba00d43004fa54070f6c0fbe2c33a91650",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/cliff_side_nor_gl.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/cliff_side_nor_gl.784ea0f02629.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/cliff_side_nor_gl.webp"
     },
     {
@@ -433,7 +579,10 @@
       "size": 114788,
       "sha256": "2315bb8b64a98b4a29219db0b80cc831062e1b61879390ce96dc64b6d59193f9",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/concrete_panels_Diffuse.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/concrete_panels_Diffuse.2315bb8b64a9.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/concrete_panels_Diffuse.webp"
     },
     {
@@ -442,7 +591,10 @@
       "size": 9846,
       "sha256": "85d3275989a3bdd8a8548177684ebd86e62012fcebbb9fda8ab704e869f47ab8",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/concrete_panels_Rough.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/concrete_panels_Rough.85d3275989a3.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/concrete_panels_Rough.webp"
     },
     {
@@ -451,7 +603,10 @@
       "size": 119768,
       "sha256": "ddfa3cd4145b7c52312b0bb63546356c37e8e9483229d1060a8ca44555a26e0e",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/concrete_panels_nor_gl.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/concrete_panels_nor_gl.ddfa3cd4145b.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/concrete_panels_nor_gl.webp"
     },
     {
@@ -460,7 +615,10 @@
       "size": 236122,
       "sha256": "9aeeecd37cddc6f7bb751a1356fcca63627dc34ee61ba9d5ada4221bc9c24320",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/damp_sand_Diffuse.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/damp_sand_Diffuse.9aeeecd37cdd.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/damp_sand_Diffuse.webp"
     },
     {
@@ -469,7 +627,10 @@
       "size": 29406,
       "sha256": "ecc478828d65b4bb13da1d060fc7b50324eac0229dad7bc0c6b9090e5945af25",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/damp_sand_Rough.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/damp_sand_Rough.ecc478828d65.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/damp_sand_Rough.webp"
     },
     {
@@ -478,7 +639,10 @@
       "size": 353792,
       "sha256": "44d7e66436ac7e5a630d53414cae57f509f709343953e4565b873e919440f6c1",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/damp_sand_nor_gl.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/damp_sand_nor_gl.44d7e66436ac.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/damp_sand_nor_gl.webp"
     },
     {
@@ -487,7 +651,10 @@
       "size": 199658,
       "sha256": "804ba6b165a7af593d4be5d64d72274945a806881706271e937ab2a7990303df",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/ganges_river_pebbles_Diffuse.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/ganges_river_pebbles_Diffuse.804ba6b165a7.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ganges_river_pebbles_Diffuse.webp"
     },
     {
@@ -496,7 +663,10 @@
       "size": 66538,
       "sha256": "e8934199b93a66e45a4c160008821f4423626d98c0be8bc9fc97239b3740e1b4",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/ganges_river_pebbles_Rough.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/ganges_river_pebbles_Rough.e8934199b93a.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ganges_river_pebbles_Rough.webp"
     },
     {
@@ -505,7 +675,10 @@
       "size": 320618,
       "sha256": "4da0ed46815db21799f3b04f1d43f1a421a337c1a98ddb75240276686697fc17",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/ganges_river_pebbles_nor_gl.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/ganges_river_pebbles_nor_gl.4da0ed46815d.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ganges_river_pebbles_nor_gl.webp"
     },
     {
@@ -514,7 +687,10 @@
       "size": 833711,
       "sha256": "3dd6875cb3908e022a3c45ebbffa5e84c670ff2691fbbb6dc9ea4bff88523800",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/grass_diff.jpg",
+      "cdnProject": "https://nitro-assets-core.pages.dev/grass_diff.3dd6875cb390.jpg",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/grass_diff.jpg"
     },
     {
@@ -523,7 +699,10 @@
       "size": 1428763,
       "sha256": "32528a7cdee962cc0b248ee4023a74d0df175737ea90e1eb425122351e0bdab4",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/grass_nor.jpg",
+      "cdnProject": "https://nitro-assets-core.pages.dev/grass_nor.32528a7cdee9.jpg",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/grass_nor.jpg"
     },
     {
@@ -532,7 +711,10 @@
       "size": 1291777,
       "sha256": "96a71fb1da063f58eede1d7f251ec0e5cde3e61de910ff9ba2ed0a83ab9875ad",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/grass_rough.jpg",
+      "cdnProject": "https://nitro-assets-core.pages.dev/grass_rough.96a71fb1da06.jpg",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/grass_rough.jpg"
     },
     {
@@ -541,7 +723,10 @@
       "size": 949464,
       "sha256": "8dd2f0584f7ee9fb2fdf5a06643566806ce9c780a012d2dff569707082d4dae6",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/ph/aerial_grass_rock_diff.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/aerial_grass_rock_diff.8dd2f0584f7e.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ph/aerial_grass_rock_diff.webp"
     },
     {
@@ -550,7 +735,10 @@
       "size": 1036226,
       "sha256": "63c2068810d066f434cc2c7e77369f3989eaebf01b9741e1659e25e7c4320d0c",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/ph/aerial_grass_rock_nor_gl.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/aerial_grass_rock_nor_gl.63c2068810d0.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ph/aerial_grass_rock_nor_gl.webp"
     },
     {
@@ -559,7 +747,10 @@
       "size": 1376082,
       "sha256": "8bee9dc824fe5baebec3eac96254d1047f748658f0631cc9b42a64ab87fa7706",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/ph/asphalt_04_diff.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/asphalt_04_diff.8bee9dc824fe.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ph/asphalt_04_diff.webp"
     },
     {
@@ -568,7 +759,10 @@
       "size": 1261728,
       "sha256": "a146fb5d3846ff1d5bb42c308ec660da03bf52013d4da00fa16031a3da66dae9",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/ph/asphalt_04_nor_gl.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/asphalt_04_nor_gl.a146fb5d3846.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ph/asphalt_04_nor_gl.webp"
     },
     {
@@ -577,7 +771,10 @@
       "size": 355116,
       "sha256": "04cb6a96aaaebaa62e65515f18654b8ae5943cf11094afd77e4447603ced246e",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/ph/asphalt_04_rough.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/asphalt_04_rough.04cb6a96aaae.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ph/asphalt_04_rough.webp"
     },
     {
@@ -586,7 +783,10 @@
       "size": 226406,
       "sha256": "c7bb3590f5cf1e69484da1fab9349e19ace5baca5bbc29281e1965bbddf30a89",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/ph/rock_face_03_diff.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/rock_face_03_diff.c7bb3590f5cf.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ph/rock_face_03_diff.webp"
     },
     {
@@ -595,7 +795,10 @@
       "size": 300288,
       "sha256": "811c3b48646d9c294b0f042ce0b7e50d0c9810138ee96ee32be3d80a7e3f8af6",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/ph/rock_face_03_nor_gl.webp",
+      "cdnProject": "https://nitro-assets-core.pages.dev/rock_face_03_nor_gl.811c3b48646d.webp",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/ph/rock_face_03_nor_gl.webp"
     },
     {
@@ -604,7 +807,10 @@
       "size": 785923,
       "sha256": "708373b2af7fd07ac8de1500556006aaf904c41a99985a849cacc78874f38eac",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/rock_diff.jpg",
+      "cdnProject": "https://nitro-assets-core.pages.dev/rock_diff.708373b2af7f.jpg",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/rock_diff.jpg"
     },
     {
@@ -613,7 +819,10 @@
       "size": 1177932,
       "sha256": "6df5263ba6c30e9343ee324d87078b926024d710b0b349025083600369df8d25",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/rock_nor.jpg",
+      "cdnProject": "https://nitro-assets-core.pages.dev/rock_nor.6df5263ba6c3.jpg",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/rock_nor.jpg"
     },
     {
@@ -622,7 +831,10 @@
       "size": 768666,
       "sha256": "eee33c8ede976da3b0e8087a13595c1e6692334457d061511f126acb3a3f2ece",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/rock_rough.jpg",
+      "cdnProject": "https://nitro-assets-core.pages.dev/rock_rough.eee33c8ede97.jpg",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/rock_rough.jpg"
     },
     {
@@ -631,7 +843,10 @@
       "size": 325497,
       "sha256": "523a4e69c90b96d787dd69b897f29a2b3761a017024405c60aa630d1e8e9009a",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/snow_diff.jpg",
+      "cdnProject": "https://nitro-assets-core.pages.dev/snow_diff.523a4e69c90b.jpg",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/snow_diff.jpg"
     },
     {
@@ -640,7 +855,10 @@
       "size": 1081858,
       "sha256": "9495ec680616b8340e2cbecbd151bff84c690cfad4209e90cc98d2d0ba81f810",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/pbr/snow_nor.jpg",
+      "cdnProject": "https://nitro-assets-core.pages.dev/snow_nor.9495ec680616.jpg",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/pbr/snow_nor.jpg"
     },
     {
@@ -649,7 +867,10 @@
       "size": 374880,
       "sha256": "584f245aff45318bff707f2a54698c634b2f17bbb6a553c037035c2c20d3ab61",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/sounds/engine_idle.mp3",
+      "cdnProject": "https://nitro-assets-core.pages.dev/engine_idle.584f245aff45.mp3",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/sounds/engine_idle.mp3"
     },
     {
@@ -658,7 +879,10 @@
       "size": 1127653,
       "sha256": "46fc6d0cb4fa2e177fd4d6515b302ae40e332018da984c2a5f357020cf26cd1b",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/sounds/engine_run.mp3",
+      "cdnProject": "https://nitro-assets-core.pages.dev/engine_run.46fc6d0cb4fa.mp3",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/sounds/engine_run.mp3"
     },
     {
@@ -667,7 +891,10 @@
       "size": 38400,
       "sha256": "93f9a598d1cce018625b53db7cfb082f1f996cec8d9551773b441d5101760806",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/sounds/horn.mp3",
+      "cdnProject": "https://nitro-assets-core.pages.dev/horn.93f9a598d1cc.mp3",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/sounds/horn.mp3"
     },
     {
@@ -676,7 +903,10 @@
       "size": 48946,
       "sha256": "b00e8cc001103141dba02144043a03f01e24d529ef23744eee5bf2d25326fc57",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/sounds/nitro.mp3",
+      "cdnProject": "https://nitro-assets-core.pages.dev/nitro.b00e8cc00110.mp3",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/sounds/nitro.mp3"
     },
     {
@@ -685,7 +915,10 @@
       "size": 39350,
       "sha256": "304c25840de076206e9e51d084ac120b41c357fabab00ad14c33a355478501ce",
       "overPagesLimit": false,
+      "chunked": false,
+      "chunks": [],
       "primaryUrl": "./assets/textures/ferrari_ao.png",
+      "cdnProject": "https://nitro-assets-core.pages.dev/ferrari_ao.304c25840de0.png",
       "mirrorUrl": "https://omkumar-rajput.github.io/NitroHighwayRacerX/assets/textures/ferrari_ao.png"
     }
   ]

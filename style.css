@@ -2670,18 +2670,97 @@ body.hide-ui #lobbyOverlay > * {
   display: block !important;
 }
 
-/* Slim translucent top-left HUD strip (no bulky opaque box blocking scenery!) */
+/* Slim Forza-style borderless floating corner telemetry (minimal screen coverage!) */
 #hud {
   top: 14px !important;
   left: 14px !important;
-  padding: 8px 12px !important;
+  padding: 6px 10px !important;
   min-width: 0 !important;
-  max-width: 310px !important;
-  background: rgba(10, 14, 24, 0.34) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-  border-radius: 12px !important;
-  backdrop-filter: blur(8px) !important;
+  max-width: 340px !important;
+  background: rgba(8, 12, 20, 0.24) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 10px !important;
+  backdrop-filter: blur(6px) !important;
   box-shadow: none !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 2px 10px !important;
+}
+#hud[style*="display: none"], #hud[style*="display:none"] {
+  display: none !important;
+}
+#speed {
+  display: none !important; /* shown crisply inside bottom-right analog speedometer */
+}
+#distance, #score, #bestScore {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.03em !important;
+  color: rgba(248, 250, 252, 0.92) !important;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.65) !important;
+}
+#nitroContainer {
+  width: 100% !important;
+  margin-top: 2px !important;
+}
+#statusBadges {
+  width: 100% !important;
+  gap: 3px !important;
+  margin-top: 3px !important;
+}
+#carMiniLabel {
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  font-size: 7.5px !important;
+  max-width: 108px !important;
+  letter-spacing: 0.04em !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.mini-select {
+  background: rgba(15, 23, 42, 0.85);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 11px;
+}
+.downloads-panel {
+  background: rgba(15, 23, 42, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dl-row, .dl-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.dl-ok { color: #34d399; font-weight: 700; }
+.dl-note { color: rgba(203, 213, 225, 0.78); font-size: 10px; }
+#coolModeToast {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(14, 116, 144, 0.88);
+  color: #f0f9ff;
+  border: 1px solid rgba(125, 211, 252, 0.55);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 12px;
+  font-weight: 700;
+  z-index: 9999;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
 }
 
 #hud .hud-row,
@@ -2752,10 +2831,37 @@ body.hide-ui #lobbyOverlay > * {
 
 #stuntBanner {
   background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: none !important;
   box-shadow: none !important;
   color: #fde047 !important;
   font-weight: 900 !important;
   font-style: italic !important;
-  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65) !important;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.72) !important;
+}
+@media (max-width: 900px) and (max-height: 500px) {
+  #hud {
+    top: 8px !important;
+    left: 8px !important;
+    padding: 4px 8px !important;
+    max-width: 260px !important;
+  }
+  #minimapCard {
+    width: 96px !important;
+    height: 96px !important;
+    bottom: 10px !important;
+    left: 10px !important;
+  }
+  #speedometer {
+    right: 10px !important;
+    bottom: 10px !important;
+    transform: scale(0.68) !important;
+    transform-origin: bottom right !important;
+  }
+  #stuntBanner {
+    top: 66px !important;
+    font-size: 13px !important;
+    white-space: nowrap !important;
+  }
 }

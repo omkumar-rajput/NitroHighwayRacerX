@@ -1,18 +1,41 @@
 #!/usr/bin/env node
 /**
- * Stage 2 — Cloudflare Pages Direct Upload Asset Manifest Builder.
- * - Walks ./assets/, hashes every file with SHA-256
- * - Enforces Cloudflare Pages 25 MiB per-file limit
- * - Writes ./assets/assetManifest.json with tier, size, hash & fallback URLs
- * - Zero credentials stored in repo (authenticate via `npx wrangler login`).
+ * Stage 2 — Cloudflare Pages Direct Upload Asset Manifest & Chunking Pipeline.
+ *
+ * Verified Cloudflare Pages Free Plan limits (docs.cloudflare.com):
+ * - Max file size: 25 MiB per file (we split any file > 16 MiB into numbered chunks!)
+ * - Max files per project: 20,000 files (Direct Upload via Wrangler)
+ * - Monthly deploys: 500 builds/month (batch uploads only changed files)
+ * - Zero credentials stored in repo: authenticate via `npx wrangler login`,
+ *   deploy each tier project (`nitro-assets-core`, `nitro-assets-std`,
+ *   `nitro-assets-hd`, `nitro-assets-ultra`), then run `npx wrangler logout`.
+ *
+ * Usage:
+ *   node scripts/upload_assets.mjs [--tier=core] [--src=assets] [--out-stage=cdn_stage]
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-const ASSETS_DIR = path.resolve('assets');
+const args = Object.fromEntries(
+  process.argv.slice(2).map((a) => {
+    const [k, v = 'true'] = a.replace(/^--/, '').split('=');
+    return [k, v];
+  })
+);
+
+const TIER = args.tier || 'core';
+const ASSETS_DIR = path.resolve(args.src || 'assets');
 const OUT_FILE = path.join(ASSETS_DIR, 'assetManifest.json');
+const STAGE_DIR = args['out-stage'] ? path.resolve(args['out-stage'], `nitro-assets-${TIER}`) : null;
+const HEADERS_TEMPLATE = path.resolve('scripts/pages_headers.template');
+
 const MAX_FILE_BYTES = 25 * 1024 * 1024; // 25 MiB Cloudflare Pages Direct Upload limit
+const CHUNK_BYTES = 16 * 1024 * 1024; // 16 MiB safe chunk size for parallel Worker reassembly
+
+function sha256(buf) {
+  return crypto.createHash('sha256').update(buf).digest('hex');
+}
 
 function walk(dir, list = []) {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -27,39 +50,74 @@ const files = fs.existsSync(ASSETS_DIR) ? walk(ASSETS_DIR) : [];
 const entries = [];
 let totalBytes = 0;
 
+if (STAGE_DIR) {
+  fs.mkdirSync(STAGE_DIR, { recursive: true });
+  if (fs.existsSync(HEADERS_TEMPLATE)) {
+    fs.copyFileSync(HEADERS_TEMPLATE, path.join(STAGE_DIR, '_headers'));
+  }
+}
+
 for (const file of files) {
   const buf = fs.readFileSync(file);
   const size = buf.length;
   totalBytes += size;
-  const sha256 = crypto.createHash('sha256').update(buf).digest('hex');
+  const fullHash = sha256(buf);
+  const shortHash = fullHash.slice(0, 12);
   const rel = path.relative(path.resolve('.'), file).replace(/\\/g, '/');
+  const ext = path.extname(file);
+  const baseName = path.basename(file, ext);
+
+  const chunks = [];
+  if (size > CHUNK_BYTES) {
+    let offset = 0;
+    let idx = 0;
+    while (offset < size) {
+      const slice = buf.subarray(offset, Math.min(size, offset + CHUNK_BYTES));
+      const cHash = sha256(slice);
+      const chunkFile = `${baseName}.${shortHash}.part${String(idx).padStart(3, '0')}${ext}`;
+      chunks.push({ index: idx, size: slice.length, sha256: cHash, file: chunkFile });
+      if (STAGE_DIR) fs.writeFileSync(path.join(STAGE_DIR, chunkFile), slice);
+      offset += slice.length;
+      idx++;
+    }
+  } else if (STAGE_DIR) {
+    const hashedName = `${baseName}.${shortHash}${ext}`;
+    fs.writeFileSync(path.join(STAGE_DIR, hashedName), buf);
+  }
+
   entries.push({
     path: rel,
-    tier: 'core',
+    tier: TIER,
     size,
-    sha256,
+    sha256: fullHash,
     overPagesLimit: size > MAX_FILE_BYTES,
+    chunked: chunks.length > 0,
+    chunks,
     primaryUrl: `./${rel}`,
+    cdnProject: `https://nitro-assets-${TIER}.pages.dev/${baseName}.${shortHash}${ext}`,
     mirrorUrl: `https://omkumar-rajput.github.io/NitroHighwayRacerX/${rel}`,
   });
 }
 
 const manifest = {
-  schemaVersion: 1,
+  schemaVersion: 2,
   generatedAt: new Date().toISOString(),
   hosting: {
     provider: 'Cloudflare Pages Direct Upload',
     maxFileBytes: MAX_FILE_BYTES,
+    chunkTargetBytes: CHUNK_BYTES,
     maxFilesPerProject: 20000,
     monthlyDeploysFree: 500,
+    projects: ['nitro-assets-core', 'nitro-assets-std', 'nitro-assets-hd', 'nitro-assets-ultra'],
   },
   totals: {
     files: entries.length,
     bytes: totalBytes,
     mb: Number((totalBytes / (1024 * 1024)).toFixed(2)),
+    chunkedFiles: entries.filter((e) => e.chunked).length,
   },
   assets: entries,
 };
 
 fs.writeFileSync(OUT_FILE, JSON.stringify(manifest, null, 2));
-console.log(`Wrote ${OUT_FILE}: ${entries.length} files, ${manifest.totals.mb} MB`);
+console.log(`Wrote ${OUT_FILE}: ${entries.length} files, ${manifest.totals.mb} MB (${manifest.totals.chunkedFiles} chunked)${STAGE_DIR ? `, staged to ${STAGE_DIR}` : ''}`);
