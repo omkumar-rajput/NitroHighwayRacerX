@@ -23,8 +23,9 @@ export function createLobbyCameraRig(camera) {
   let targetRoll = 0;
 
   let activeScreen = 'hub';
-  let garagePreset = 'hero'; // 'hero' | 'wheel' | 'front' | 'rear' | 'interior'
+  let garagePreset = 'hero'; // 'hero' | 'wheel' | 'front' | 'rear' | 'interior' | 'high'
   let reduceMotion = false;
+  let carFitRadius = 9.0; // updated per-car for 8-12% safe padding across all 5 cars
 
   // 4s skippable intro cinematic
   let introActive = true;
