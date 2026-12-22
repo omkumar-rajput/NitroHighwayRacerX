@@ -126,3 +126,173 @@ export const LOBBY_THEMES = {
     sunHeight: 0.55,
     cityColor: '#090d1c',
     windowLit: '#60b8ff',
+    trafficGlow: 1.25,
+    neonBoost: 1.55,
+  },
+};
+
+export function getSavedLobbyTheme() {
+  try {
+    const saved = localStorage.getItem(LOBBY_THEME_STORAGE_KEY);
+    if (saved && LOBBY_THEMES[saved]) return saved;
+  } catch (_) {}
+  return 'sunset';
+}
+
+export function saveLobbyTheme(themeId) {
+  try {
+    if (LOBBY_THEMES[themeId]) localStorage.setItem(LOBBY_THEME_STORAGE_KEY, themeId);
+  } catch (_) {}
+}
+
+function makeCanvasTexture(width, height, drawFn, repeat = [1, 1], srgb = true) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  drawFn(ctx, width, height);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeat[0], repeat[1]);
+  tex.anisotropy = 4;
+  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createFloorTextures() {
+  // High-gloss epoxy concrete floor with painted bay lanes, safety stripes, tire marks & subtle puddles
+  const colorTex = makeCanvasTexture(1024, 1024, (ctx, w, h) => {
+    ctx.fillStyle = '#252a33';
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle concrete tile modulation
+    const tiles = 8;
+    const tw = w / tiles;
+    const th = h / tiles;
+    for (let gx = 0; gx < tiles; gx++) {
+      for (let gy = 0; gy < tiles; gy++) {
+        const shade = 34 + ((gx * 7 + gy * 13) % 9);
+        ctx.fillStyle = `rgb(${shade}, ${shade + 4}, ${shade + 11})`;
+        ctx.fillRect(gx * tw + 2, gy * th + 2, tw - 4, th - 4);
+      }
+    }
+
+    // Expansion joint seams
+    ctx.strokeStyle = 'rgba(10, 13, 18, 0.72)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i <= tiles; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * tw, 0);
+      ctx.lineTo(i * tw, h);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(0, i * th);
+      ctx.lineTo(w, i * th);
+      ctx.stroke();
+    }
+
+    // Fine micro-aggregate speckle
+    for (let i = 0; i < 6500; i++) {
+      const x = Math.random() * w;
+      const y = Math.random() * h;
+      const a = 0.04 + Math.random() * 0.08;
+      ctx.fillStyle = Math.random() > 0.5 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${a * 1.4})`;
+      ctx.fillRect(x, y, 2, 2);
+    }
+
+    // Tire marks leading from exit garage door toward turntable center
+    const cx = w * 0.484;
+    const drawTireStreak = (xPos) => {
+      const grad = ctx.createLinearGradient(0, h * 0.55, 0, h * 0.98);
+      grad.addColorStop(0, 'rgba(6, 7, 10, 0.0)');
+      grad.addColorStop(0.25, 'rgba(6, 7, 10, 0.42)');
+      grad.addColorStop(1, 'rgba(6, 7, 10, 0.12)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(xPos - 9, h * 0.55, 18, h * 0.43);
+      ctx.fillRect(xPos - 6, h * 0.55, 3, h * 0.43);
+      ctx.fillRect(xPos + 3, h * 0.55, 3, h * 0.43);
+    };
+    drawTireStreak(cx - 26);
+    drawTireStreak(cx + 26);
+
+    // Painted showroom bay lane lines
+    ctx.strokeStyle = 'rgba(226, 234, 246, 0.36)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(110, 120, w - 220, h - 240);
+
+    // Center runway dashes from door to turntable
+    ctx.strokeStyle = 'rgba(255, 106, 42, 0.55)';
+    ctx.lineWidth = 5;
+    ctx.setLineDash([28, 22]);
+    ctx.beginPath();
+    ctx.moveTo(cx, h * 0.69);
+    ctx.lineTo(cx, h * 0.96);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Blue & orange painted perimeter rings around the turntable recess
+    const cy = h * 0.5;
+    ctx.strokeStyle = 'rgba(42, 168, 255, 0.46)';
+    ctx.lineWidth = 7;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 178, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 106, 42, 0.58)';
+    ctx.lineWidth = 4;
+    ctx.setLineDash([36, 18]);
+    ctx.beginPath();
+    ctx.arc(cx, cy, 198, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Diagonal hazard safety stripes near the garage door
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(cx - 125, h * 0.92, 250, 26);
+    ctx.clip();
+    ctx.fillStyle = 'rgba(255, 160, 36, 0.62)';
+    ctx.fillRect(cx - 125, h * 0.92, 250, 26);
+    ctx.fillStyle = 'rgba(18, 20, 26, 0.85)';
+    for (let sx = -150; sx < 280; sx += 30) {
+      ctx.beginPath();
+      ctx.moveTo(cx + sx, h * 0.92 + 26);
+      ctx.lineTo(cx + sx + 15, h * 0.92 + 26);
+      ctx.lineTo(cx + sx + 35, h * 0.92);
+      ctx.lineTo(cx + sx + 20, h * 0.92);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }, [1, 1], true);
+  colorTex.wrapS = THREE.ClampToEdgeWrapping;
+  colorTex.wrapT = THREE.ClampToEdgeWrapping;
+
+  // Gloss / puddle variation mask (darker = glossier reflection, brighter = rougher epoxy)
+  const roughTex = makeCanvasTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#484848';
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle brushed polish zones
+    for (let i = 0; i < 160; i++) {
+      const x = Math.random() * w;
+      const y = Math.random() * h;
+      const r = 18 + Math.random() * 62;
+      const g = ctx.createRadialGradient(x, y, 2, x, y, r);
+      const bright = Math.random() > 0.45;
+      g.addColorStop(0, bright ? 'rgba(110,110,110,0.18)' : 'rgba(18,18,18,0.28)');
+      g.addColorStop(1, 'rgba(72,72,72,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Crisp glossy puddle/clearcoat patches reflecting lights
+    const puddles = [
+      [w * 0.32, h * 0.46, 54],
+      [w * 0.68, h * 0.56, 62],
+      [w * 0.48, h * 0.78, 70],
+      [w * 0.38, h * 0.28, 48],
+      [w * 0.66, h * 0.34, 44],
