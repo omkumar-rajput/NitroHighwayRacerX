@@ -42,3 +42,35 @@ export function createLobbyTurntable() {
   let onAutoShowcaseAngle = null;
 
   // Drag-to-spin state
+  let dragging = false;
+
+  function markInteraction() {
+    idleSinceInput = 0;
+    showcaseIdleSec = 0;
+  }
+
+  function startDrag() {
+    dragging = true;
+    spin360Active = false;
+    velocity = 0;
+    blendFactor = 0;
+    markInteraction();
+  }
+
+  function dragByDeltaX(dx) {
+    if (!dragging) return;
+    const dAngle = dx * 0.0085;
+    angle += dAngle;
+    velocity = Math.max(-4.0, Math.min(4.0, dAngle * 42));
+    markInteraction();
+  }
+
+  function endDrag() {
+    dragging = false;
+  }
+
+  function nudge(deltaRad) {
+    spin360Active = false;
+    angle += deltaRad;
+    velocity = Math.max(-3.0, Math.min(3.0, deltaRad * 14));
+    blendFactor = 0;
