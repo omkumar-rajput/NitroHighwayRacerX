@@ -446,3 +446,223 @@ function createPosterTexture(title, accentA, accentB) {
       ctx.stroke();
     }
 
+    // Sleek abstract coupe silhouette
+    ctx.fillStyle = 'rgba(5, 8, 15, 0.88)';
+    ctx.beginPath();
+    ctx.moveTo(30, 320);
+    ctx.lineTo(68, 265);
+    ctx.quadraticCurveTo(165, 200, 265, 222);
+    ctx.lineTo(350, 270);
+    ctx.lineTo(358, 322);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing wheel arcs
+    ctx.strokeStyle = accentB;
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.arc(110, 322, 32, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(285, 322, 32, Math.PI, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 38px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(title, 28, 76);
+    ctx.fillStyle = accentB;
+    ctx.font = '700 18px system-ui, sans-serif';
+    ctx.fillText('SERIES // X-CLASS', 28, 108);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.font = '600 16px system-ui, sans-serif';
+    ctx.fillText('NOCTURNE GRAND PRIX', 28, h - 38);
+  }, [1, 1], true);
+}
+
+function createNeonSignTexture(text, colorHex) {
+  return makeCanvasTexture(512, 128, (ctx, w, h) => {
+    ctx.clearRect(0, 0, w, h);
+    ctx.shadowColor = colorHex;
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 54px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(text, w / 2, h / 2);
+    ctx.strokeStyle = colorHex;
+    ctx.lineWidth = 3;
+    ctx.strokeText(text, w / 2, h / 2);
+  }, [1, 1], true);
+}
+
+function createGarageDoorTexture() {
+  return makeCanvasTexture(512, 512, (ctx, w, h) => {
+    ctx.fillStyle = '#2c323c';
+    ctx.fillRect(0, 0, w, h);
+    const slats = 18;
+    const sh = h / slats;
+    for (let i = 0; i < slats; i++) {
+      const y = i * sh;
+      const g = ctx.createLinearGradient(0, y, 0, y + sh);
+      g.addColorStop(0, '#444d5b');
+      g.addColorStop(0.25, '#2e343f');
+      g.addColorStop(0.8, '#232832');
+      g.addColorStop(1, '#12151c');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, y, w, sh);
+    }
+    // Frosted industrial window row near eye height
+    ctx.fillStyle = 'rgba(130, 185, 235, 0.25)';
+    for (let i = 0; i < 4; i++) {
+      ctx.fillRect(28 + i * 120, h * 0.44, 96, 26);
+      ctx.strokeStyle = '#11151c';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(28 + i * 120, h * 0.44, 96, 26);
+    }
+    // Subtle bottom hazard band
+    ctx.fillStyle = 'rgba(255, 106, 42, 0.72)';
+    ctx.fillRect(0, h - 22, w, 22);
+    ctx.fillStyle = '#14171f';
+    for (let x = -32; x < w + 32; x += 48) {
+      ctx.beginPath();
+      ctx.moveTo(x, h);
+      ctx.lineTo(x + 22, h);
+      ctx.lineTo(x + 40, h - 22);
+      ctx.lineTo(x + 18, h - 22);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }, [1, 1], true);
+}
+
+function createWindowSkylineMaterial() {
+  return new THREE.ShaderMaterial({
+    side: THREE.FrontSide,
+    uniforms: {
+      uTime: { value: 0 },
+      uSkyTop: { value: new THREE.Color('#1a1a3d') },
+      uSkyMid: { value: new THREE.Color('#8b3e5b') },
+      uSkyHorizon: { value: new THREE.Color('#ff9048') },
+      uSunColor: { value: new THREE.Color('#ffd485') },
+      uSunHeight: { value: 0.24 },
+      uCityColor: { value: new THREE.Color('#1d1629') },
+      uWindowLit: { value: new THREE.Color('#ffcf87') },
+      uTrafficGlow: { value: 0.85 },
+      uParallaxOffset: { value: 0.0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform vec3 uSkyTop;
+      uniform vec3 uSkyMid;
+      uniform vec3 uSkyHorizon;
+      uniform vec3 uSunColor;
+      uniform float uSunHeight;
+      uniform vec3 uCityColor;
+      uniform vec3 uWindowLit;
+      uniform float uTrafficGlow;
+      uniform float uParallaxOffset;
+      varying vec2 vUv;
+
+      float hash(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+
+      float noise(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash(i);
+        float b = hash(i + vec2(1.0, 0.0));
+        float c = hash(i + vec2(0.0, 1.0));
+        float d = hash(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+
+      void main() {
+        vec2 uv = vUv;
+        float h = uv.y;
+
+        // Sky gradient
+        vec3 col = mix(uSkyHorizon, uSkyMid, smoothstep(0.18, 0.56, h));
+        col = mix(col, uSkyTop, smoothstep(0.48, 0.98, h));
+
+        // Sun / Moon orb + atmospheric glow
+        vec2 sunPos = vec2(0.54 + uParallaxOffset * 0.06, uSunHeight + 0.16);
+        float dSun = length((uv - sunPos) * vec2(2.2, 1.0));
+        col += uSunColor * (exp(-dSun * 4.5) * 0.52 + smoothstep(0.085, 0.05, dSun) * 0.85);
+
+        // Moving layered clouds
+        vec2 cloudUv = vec2(uv.x * 4.5 + uTime * 0.012 + uParallaxOffset, uv.y * 5.0);
+        float cl = noise(cloudUv) * 0.6 + noise(cloudUv * 2.1 + 3.2) * 0.4;
+        float cloudMask = smoothstep(0.46, 0.78, cl) * smoothstep(0.28, 0.62, h) * (1.0 - smoothstep(0.84, 1.0, h));
+        col = mix(col, mix(uSkyHorizon, vec3(1.0), 0.35), cloudMask * 0.34);
+
+        // Far mountain ridge
+        float mtn = 0.25 + 0.09 * sin((uv.x + uParallaxOffset * 0.2) * 9.0) + 0.045 * sin((uv.x + uParallaxOffset * 0.2) * 23.0 + 1.4);
+        if (h < mtn) {
+          col = mix(uCityColor * 1.35, uSkyHorizon * 0.42, 0.35);
+        }
+
+        // City tower silhouettes (parallax layer)
+        float cx = (uv.x + uParallaxOffset * 0.35) * 34.0;
+        float bid = floor(cx);
+        float bx = fract(cx);
+        float bHeight = 0.18 + hash(vec2(bid, 4.7)) * 0.26;
+        if (hash(vec2(bid, 1.3)) > 0.22 && h < bHeight && bx > 0.08 && bx < 0.92) {
+          col = uCityColor;
+          // Lit office windows
+          vec2 wGrid = vec2(bx * 5.0, h * 46.0);
+          vec2 wid = floor(wGrid);
+          vec2 wf = fract(wGrid);
+          float lit = step(0.62, hash(vec2(bid * 13.0 + wid.x, wid.y)));
+          float winMask = step(0.22, wf.x) * step(wf.x, 0.78) * step(0.25, wf.y) * step(wf.y, 0.76);
+          float twinkle = 0.8 + 0.2 * sin(uTime * 0.8 + hash(wid + bid) * 20.0);
+          col += uWindowLit * lit * winMask * twinkle * 0.55 * (0.4 + uTrafficGlow * 0.6);
+        }
+
+        // Distant highway deck + animated headlight / taillight streaks
+        if (h < 0.14) {
+          col = mix(uCityColor * 0.75, uCityColor * 0.4, h / 0.14);
+          // Warm red taillights moving right
+          float lane1 = smoothstep(0.012, 0.0, abs(h - 0.095));
+          float streak1 = pow(max(0.0, sin((uv.x * 18.0 - uTime * 2.4) * 3.14159)), 10.0);
+          col += vec3(1.0, 0.22, 0.12) * lane1 * streak1 * 1.4 * uTrafficGlow;
+
+          // Cool white/blue headlights moving left
+          float lane2 = smoothstep(0.012, 0.0, abs(h - 0.068));
+          float streak2 = pow(max(0.0, sin((uv.x * 16.0 + uTime * 3.1 + 1.5) * 3.14159)), 10.0);
+          col += vec3(0.95, 0.92, 0.78) * lane2 * streak2 * 1.35 * uTrafficGlow;
+
+          // Highway orange sodium lamp dots
+          float lamps = pow(max(0.0, sin(uv.x * 48.0)), 22.0) * smoothstep(0.018, 0.0, abs(h - 0.122));
+          col += vec3(1.0, 0.68, 0.28) * lamps * 0.9 * uTrafficGlow;
+        }
+
+        // Subtle atmospheric glass reflection tint
+        col += mix(uSkyHorizon, uSkyTop, 0.5) * 0.04;
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+}
+
+function createGodRayMaterial(colorHex, opacity) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uColor: { value: new THREE.Color(colorHex) },
+      uOpacity: { value: opacity },
+      uPulse: { value: 1.0 },
+    },
+    vertexShader: /* glsl */ `
