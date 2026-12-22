@@ -901,6 +901,15 @@ window.addEventListener('keydown', (e) => {
     document.body.classList.toggle('hide-ui');
     return;
   }
+  if (e.key === 'F3') {
+    e.preventDefault();
+    if (fpsUI) fpsUI.style.display = fpsUI.style.display === 'none' ? 'block' : 'none';
+  }
+
+  if (e.key === '?') {
+    if (controlsHintUI) controlsHintUI.classList.toggle('show-controls');
+  }
+
   if (e.key === 'q' || e.key === 'Q') {
     const idx = LOBBY_TAB_ORDER.indexOf(currentMenuScreen);
     showMenuScreen(LOBBY_TAB_ORDER[(idx - 1 + LOBBY_TAB_ORDER.length) % LOBBY_TAB_ORDER.length]);
@@ -2503,6 +2512,15 @@ document.addEventListener('keydown', (e) => {
     }
   }
 
+  if (e.key === 'F3') {
+    e.preventDefault();
+    if (fpsUI) fpsUI.style.display = fpsUI.style.display === 'none' ? 'block' : 'none';
+  }
+
+  if (e.key === '?') {
+    if (controlsHintUI) controlsHintUI.classList.toggle('show-controls');
+  }
+
   if (e.key === 'q' || e.key === 'Q') {
     togglePauseSolo();
   }
@@ -2575,13 +2593,18 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+const FRAME_CAP_MS = 1000 / 62; // default 60 fps thermal cap (prevents 120/144Hz MacBook overheating)
 function animate() {
   requestAnimationFrame(animate);
   if (isTabHidden) return;
-  _frameIdx++;
+  if (isPaused && gamePhase === 'racing') return;
 
   const now = performance.now();
-  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  const elapsedMs = now - lastTime;
+  if (elapsedMs < FRAME_CAP_MS) return;
+  _frameIdx++;
+
+  const dt = Math.min(elapsedMs / 1000, 0.05);
   lastTime = now;
   const step = dt * 60;
   const elapsedSec = now * 0.001;

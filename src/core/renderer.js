@@ -121,9 +121,10 @@ export function createRenderPipeline(scene, camera, options = {}) {
 
   const rtWidth = Math.max(1, window.innerWidth);
   const rtHeight = Math.max(1, window.innerHeight);
+  // Stage 1 thermal fix: disable expensive HalfFloat MSAA (samples: 0); use lightweight SMAA on ULTRA/EXTREME only
   const renderTarget = new THREE.WebGLRenderTarget(rtWidth, rtHeight, {
     type: THREE.HalfFloatType,
-    samples: 2,
+    samples: 0,
   });
 
   const composer = new EffectComposer(renderer, renderTarget);
