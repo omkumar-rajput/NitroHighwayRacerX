@@ -1,0 +1,59 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "queue": {
+      "sprint-10": {
+        ".read": true,
+        ".indexOn": ["ts", "hb"],
+        "$entryId": {
+          ".write": "(!data.exists() && newData.exists()) || (data.exists() && !newData.exists()) || (data.exists() && newData.exists() && newData.child('peerNonce').val() === data.child('peerNonce').val())",
+          ".validate": "newData.hasChildren(['name', 'carId', 'peerNonce', 'ts', 'hb'])",
+          "name": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+          },
+          "carId": {
+            ".validate": "newData.isString() && (newData.val() === 'apex-rs' || newData.val() === 'viper-gtr' || newData.val() === 'solaris-v10' || newData.val() === 'nitro-xgt' || newData.val() === 'hyperion-450')"
+          },
+          "peerNonce": {
+            ".validate": "newData.isString() && newData.val().length >= 8 && newData.val().length <= 64"
+          },
+          "ts": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+          },
+          "hb": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+          },
+          "claimedBy": {
+            ".validate": "newData.isString() && (!data.exists() || data.val() === newData.val())"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "matches": {
+      ".read": true,
+      "$matchId": {
+        ".write": "(!data.exists() && newData.exists()) || (data.exists() && !newData.exists()) || (data.exists() && newData.exists() && !data.child('roomCode').exists() && newData.child('roomCode').exists())",
+        ".validate": "newData.hasChildren(['hostEntry', 'guestEntry', 'ts'])",
+        "hostEntry": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+        },
+        "guestEntry": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 80"
+        },
+        "roomCode": {
+          ".validate": "newData.isString() && newData.val().length >= 4 && newData.val().length <= 12"
+        },
+        "ts": {
+          ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    }
+  }
+}
