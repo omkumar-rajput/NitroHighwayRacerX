@@ -296,3 +296,153 @@ function createFloorTextures() {
       [w * 0.48, h * 0.78, 70],
       [w * 0.38, h * 0.28, 48],
       [w * 0.66, h * 0.34, 44],
+    ];
+    for (const [px, py, pr] of puddles) {
+      const g = ctx.createRadialGradient(px, py, 6, px, py, pr);
+      g.addColorStop(0, 'rgba(6,6,6,0.92)');
+      g.addColorStop(0.6, 'rgba(14,14,14,0.55)');
+      g.addColorStop(1, 'rgba(72,72,72,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(px, py, pr, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }, [1, 1], false);
+  roughTex.wrapS = THREE.ClampToEdgeWrapping;
+  roughTex.wrapT = THREE.ClampToEdgeWrapping;
+
+  return { colorTex, roughTex };
+}
+
+function createTurntableDeckTexture() {
+  return makeCanvasTexture(1024, 1024, (ctx, w, h) => {
+    const cx = w / 2;
+    const cy = h / 2;
+    const bg = ctx.createRadialGradient(cx, cy, 40, cx, cy, w * 0.5);
+    bg.addColorStop(0, '#1e2430');
+    bg.addColorStop(0.7, '#141923');
+    bg.addColorStop(1, '#0c1017');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // Brushed radial grooves
+    ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+    for (let r = 60; r < 500; r += 8) {
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    // Precision degree ticks around perimeter
+    for (let deg = 0; deg < 360; deg += 5) {
+      const rad = (deg * Math.PI) / 180;
+      const major = deg % 30 === 0;
+      const rIn = major ? 416 : 434;
+      const rOut = 456;
+      ctx.strokeStyle = major ? 'rgba(42, 168, 255, 0.72)' : 'rgba(226, 232, 240, 0.25)';
+      ctx.lineWidth = major ? 4 : 2;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(rad) * rIn, cy + Math.sin(rad) * rIn);
+      ctx.lineTo(cx + Math.cos(rad) * rOut, cy + Math.sin(rad) * rOut);
+      ctx.stroke();
+    }
+
+    // Center subtle brand ring + alignment hairlines
+    ctx.strokeStyle = 'rgba(255, 106, 42, 0.46)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 290, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(cx - 380, cy);
+    ctx.lineTo(cx + 380, cy);
+    ctx.moveTo(cx, cy - 380);
+    ctx.lineTo(cx, cy + 380);
+    ctx.stroke();
+  }, [1, 1], true);
+}
+
+function createBannerTexture(title, subtitle, accentHex, bgHex = '#101520') {
+  return makeCanvasTexture(256, 640, (ctx, w, h) => {
+    ctx.fillStyle = bgHex;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle carbon diagonal weave
+    ctx.strokeStyle = 'rgba(255,255,255,0.035)';
+    ctx.lineWidth = 2;
+    for (let i = -h; i < w + h; i += 16) {
+      ctx.beginPath();
+      ctx.moveTo(i, 0);
+      ctx.lineTo(i + 120, h);
+      ctx.stroke();
+    }
+
+    // Bold accent bar
+    ctx.fillStyle = accentHex;
+    ctx.fillRect(0, 0, w, 18);
+    ctx.fillRect(0, h - 76, w, 76);
+
+    // Geometric emblem
+    ctx.save();
+    ctx.translate(w / 2, 165);
+    ctx.strokeStyle = accentHex;
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.moveTo(0, -58);
+    ctx.lineTo(54, 0);
+    ctx.lineTo(0, 58);
+    ctx.lineTo(-54, 0);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 42px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(title.slice(0, 1), 0, 2);
+    ctx.restore();
+
+    // Vertical speed stripes
+    ctx.fillStyle = 'rgba(255,255,255,0.1)';
+    for (let i = 0; i < 4; i++) {
+      ctx.fillRect(28 + i * 24, 270, 10, 120);
+    }
+
+    // Brand name
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '900 34px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(title, w / 2, 468);
+
+    ctx.fillStyle = accentHex;
+    ctx.font = '700 18px system-ui, sans-serif';
+    ctx.fillText(subtitle, w / 2, 508);
+
+    ctx.fillStyle = '#090c12';
+    ctx.font = '800 20px system-ui, sans-serif';
+    ctx.fillText('MOTORSPORT DIV.', w / 2, h - 32);
+  }, [1, 1], true);
+}
+
+function createPosterTexture(title, accentA, accentB) {
+  return makeCanvasTexture(384, 512, (ctx, w, h) => {
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, '#0c111d');
+    g.addColorStop(0.55, accentA);
+    g.addColorStop(1, '#080a12');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    // Stylized speed-lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    for (let i = 0; i < 12; i++) {
+      ctx.lineWidth = 1 + (i % 3);
+      ctx.beginPath();
+      ctx.moveTo(0, 110 + i * 28);
+      ctx.lineTo(w, 60 + i * 22);
+      ctx.stroke();
+    }
+
