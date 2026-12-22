@@ -405,13 +405,15 @@ export function createLightingSystem(scene, renderer) {
     sunLight.castShadow = preset.shadowMapSize >= 512;
   }
 
-  function setShowcaseMode(enabled, centerX = 0, groundY = 0) {
-    studioGroup.visible = Boolean(enabled);
-    // Step 5a: the dark garage replaces the sky in the menu — hide the
-    // fallback sky dome while showcasing; restore it for races only if no
-    // HDR sky has loaded yet (the HDR texture replaces it otherwise).
+  function setShowcaseMode(enabled, centerX = 0, groundY = 0, useExternalShowroom = false) {
+    // When the Stage 1 enclosed showroom hall is active, keep the legacy flat
+    // disc/cylinder enclosure hidden and suppress outdoor sun/hemi so the
+    // showroom's own calibrated lighting rig owns the look cleanly.
+    studioGroup.visible = Boolean(enabled) && !useExternalShowroom;
     fallbackSky.visible = enabled ? false : !hdrLoaded;
-    if (enabled) {
+    sunLight.visible = !enabled;
+    hemiLight.visible = !enabled;
+    if (enabled && !useExternalShowroom) {
       studioGroup.position.set(centerX, groundY, 0);
     }
   }
