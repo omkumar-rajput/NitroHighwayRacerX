@@ -1186,3 +1186,137 @@ export function createLobbyShowroomAsset(scene, renderer) {
   const skylineMat = createWindowSkylineMaterial();
 
   for (const side of [-1, 1]) {
+    const wallX = side * (HALL_W / 2);
+
+    // Low concrete dado wainscot wall
+    const dado = new THREE.Mesh(new THREE.BoxGeometry(0.45, 1.15, HALL_D), secWallMat);
+    dado.position.set(wallX, FLOOR_Y + 0.57, 0);
+    root.add(dado);
+
+    // Animated exterior skyline plane just behind the glass window
+    const skylinePlane = new THREE.Mesh(new THREE.PlaneGeometry(HALL_D - 0.6, HALL_H - 1.3), skylineMat);
+    skylinePlane.position.set(wallX + side * 0.48, FLOOR_Y + 1.1 + (HALL_H - 1.3) / 2, 0);
+    skylinePlane.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
+    root.add(skylinePlane);
+
+    // Subtle interior glass pane with architectural mullions
+    const glassPane = new THREE.Mesh(new THREE.PlaneGeometry(HALL_D - 1, HALL_H - 1.5), glassMat);
+    glassPane.position.set(wallX + side * 0.14, FLOOR_Y + 1.15 + (HALL_H - 1.5) / 2, 0);
+    glassPane.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
+    root.add(glassPane);
+
+    // Horizontal aluminum mullions
+    for (const my of [4.2, 7.6]) {
+      const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, HALL_D), steelMat);
+      mullion.position.set(wallX, my, 0);
+      root.add(mullion);
+    }
+
+    // 5 monumental arched architectural ribs per side with recessed LED strips
+    for (let i = 0; i < 5; i++) {
+      const z = -12 + i * 6;
+      // Vertical pillar leg
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.9, HALL_H - 2.4, 1.05), archMat);
+      pillar.position.set(wallX - side * 0.35, FLOOR_Y + (HALL_H - 2.4) / 2, z);
+      root.add(pillar);
+
+      // Curved upper haunch joining wall to ceiling truss
+      const haunch = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.9, 1.02), archMat);
+      haunch.position.set(wallX - side * 1.4, HALL_H - 1.65, z);
+      haunch.rotation.z = side * 0.58;
+      root.add(haunch);
+
+      // Recessed LED strip glowing along the inner arch rib
+      const ledStrip = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, HALL_H - 3.0, 0.1),
+        i % 2 === 0 ? ledMatPrimary : ledMatSecondary
+      );
+      ledStrip.position.set(wallX - side * 0.82, FLOOR_Y + (HALL_H - 2.2) / 2, z);
+      root.add(ledStrip);
+    }
+
+    // Volumetric god-ray shafts slanting in from the tall windows
+    for (const z of [-6, 0, 6]) {
+      const rayMat = createGodRayMaterial(0xff9b54, 0.11);
+      godRayMats.push(rayMat);
+      const ray = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 13.5), rayMat);
+      ray.position.set(wallX - side * 5.2, 4.4, z);
+      ray.rotation.y = side === -1 ? Math.PI / 2 : -Math.PI / 2;
+      ray.rotation.z = side * 0.56;
+      root.add(ray);
+    }
+  }
+
+  // ======================
+  // 6. STEEL-TRUSS CEILING, SOFTBOX, LIGHT BARS & TRACK SPOTS
+  // ======================
+  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(HALL_W, HALL_D), secWallMat);
+  ceiling.rotation.x = Math.PI / 2;
+  ceiling.position.set(0, FLOOR_Y + HALL_H, 0);
+  root.add(ceiling);
+
+  // Longitudinal & transverse steel truss beams
+  for (let z = -12; z <= 12; z += 6) {
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(HALL_W, 0.42, 0.48), steelMat);
+    beam.position.set(0, FLOOR_Y + HALL_H - 0.55, z);
+    root.add(beam);
+  }
+  for (let x = -15; x <= 15; x += 7.5) {
+    const cross = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.34, HALL_D), steelMat);
+    cross.position.set(x, FLOOR_Y + HALL_H - 0.72, 0);
+    root.add(cross);
+  }
+
+  // Huge overhead automotive softbox centered over the turntable
+  const sbHousing = new THREE.Mesh(new THREE.BoxGeometry(12.8, 0.45, 7.0), steelMat);
+  sbHousing.position.set(TURN_X, FLOOR_Y + HALL_H - 1.55, TURN_Z);
+  root.add(sbHousing);
+  for (const dx of [-3.9, 0, 3.9]) {
+    const panel = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 6.2), softboxMat);
+    panel.rotation.x = Math.PI / 2;
+    panel.position.set(TURN_X + dx, FLOOR_Y + HALL_H - 1.79, TURN_Z);
+    root.add(panel);
+  }
+
+  // Animated long LED light bars across the ceiling wings
+  const ceilingLedBars = [];
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const z = -9 + i * 6;
+      const barMat = new THREE.MeshBasicMaterial({ color: i % 2 === 0 ? 0xff6a2a : 0x2aa8ff });
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.08, 0.16), barMat);
+      bar.position.set(side * 12.2, FLOOR_Y + HALL_H - 1.12, z);
+      root.add(bar);
+      ceilingLedBars.push({ mat: barMat, phase: i * 0.9 + (side > 0 ? 1.5 : 0), isPrimary: i % 2 === 0 });
+    }
+  }
+
+  // Soft downward overhead volumetric light cone over the turntable
+  const topConeMat = createGodRayMaterial(0xffefe0, 0.055);
+  godRayMats.push(topConeMat);
+  const topCone = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 7.2, 10.2, 24, 1, true), topConeMat);
+  topCone.position.set(TURN_X, 4.9, TURN_Z);
+  root.add(topCone);
+
+  // ======================
+  // 7. HANGING FICTIONAL TEAM BANNERS
+  // ======================
+  const bannerSpecs = [
+    [-13.5, -8.5, 'APEXLINE', 'PERFORMANCE', '#ff6a2a'],
+    [-13.5, 4.5, 'VOLTIX', 'HYBRID TECH', '#2aa8ff'],
+    [13.5, -8.5, 'TORQWORKS', 'FORGED ALLOYS', '#2aa8ff'],
+    [13.5, 4.5, 'KINETIC-X', 'AERO LABS', '#ff6a2a'],
+  ];
+  for (const [bx, bz, title, sub, acc] of bannerSpecs) {
+    const tex = createBannerTexture(title, sub, acc);
+    const banner = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.1, 5.2),
+      new THREE.MeshStandardMaterial({ map: tex, roughness: 0.65, side: THREE.DoubleSide })
+    );
+    banner.position.set(bx, 7.6, bz);
+    banner.rotation.y = bx < 0 ? 0.35 : -0.35;
+    root.add(banner);
+    const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 2.35, 8), brushedMat);
+    bar.rotation.z = Math.PI / 2;
+    bar.position.set(bx, 10.22, bz);
+    bar.rotation.y = bx < 0 ? 0.35 : -0.35;
