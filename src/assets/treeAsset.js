@@ -9,6 +9,7 @@ import {
   createBiomeResult,
 } from '../core/roadSpline.js';
 import { ridgedTerrainHeight } from './terrainAsset.js';
+import { getHd4kBaseUrl } from '../core/assetLoader.js';
 
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('./assets/draco/');
@@ -137,7 +138,7 @@ export function createTreeAsset(scene, barkPBR) {
   const FERN_MAX = 42;
   const GRASS_MAX = 22;
   const SPAN = 2100;
-  const LOD_SPLIT_Z = -110;
+  const LOD_SPLIT_Z = getHd4kBaseUrl() ? -58 : -110;
 
   const lodInst = {
     pine0: null, // { trunk, leaves }
@@ -230,21 +231,116 @@ export function createTreeAsset(scene, barkPBR) {
   const oakPalette = [0xe89c2e, 0xd46d22, 0xc44724, 0x9aa434, 0xf2b949, 0x7c8e35];
   const birchPalette = [0xf5c84c, 0xe8a228, 0xc7d94c, 0xdfb94e, 0xf7d868];
 
+  const hdBase = getHd4kBaseUrl();
+  // Real 4K/local multi-species botanical upgrades (keeps Core 2K GLBs as instant fallback!)
+  function upgradeSingleMeshGlb(url, maxCount, palette, isPine, isBroadleaf, targetHeight, cb) {
+    envLoader.load(url, (gltf) => {
+      gltf.scene.updateMatrixWorld(true);
+      const trunkGeos = [];
+      const leafGeos = [];
+      let trunkMat = null;
+      let leafMat = null;
+      gltf.scene.traverse((o) => {
+        if (!o.isMesh || !o.geometry) return;
+        const mn = (o.material?.name || o.name || '').toLowerCase();
+        const isLeaf = mn.includes('leaf') || mn.includes('needle') || mn.includes('twig') || mn.includes('foliage') || mn.includes('branch_card') || (o.material?.alphaTest > 0 || o.material?.transparent || o.material?.alphaMap);
+        const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        g.applyMatrix4(o.matrixWorld);
+        for (const k of Object.keys(g.attributes)) {
+          if (k !== 'position' && k !== 'normal' && k !== 'uv') g.deleteAttribute(k);
+        }
+        if (!g.attributes.normal) g.computeVertexNormals();
+        if (!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count * 2), 2));
+        if (isLeaf) {
+          leafGeos.push(g);
+          if (!leafMat) leafMat = tuneFoliageMat(o.material.clone(), isPine, isBroadleaf);
+        } else {
+          trunkGeos.push(g);
+          if (!trunkMat) trunkMat = o.material.clone();
+        }
+      });
+      if (!trunkGeos.length && !leafGeos.length) return;
+      const tGeo = trunkGeos.length ? (trunkGeos.length === 1 ? trunkGeos[0] : mergeGeometries(trunkGeos, false)) : null;
+      const lGeo = leafGeos.length ? (leafGeos.length === 1 ? leafGeos[0] : mergeGeometries(leafGeos, false)) : null;
+      // Compute uniform scale from combined height to normalize cleanly to world meters
+      const box = new THREE.Box3();
+      if (tGeo) { tGeo.computeBoundingBox(); box.union(tGeo.boundingBox); }
+      if (lGeo) { lGeo.computeBoundingBox(); box.union(lGeo.boundingBox); }
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      const sc = size.y > 0.1 ? targetHeight / size.y : 1;
+      for (const g of [tGeo, lGeo]) {
+        if (!g) continue;
+        g.translate(-center.x, -box.min.y, -center.z);
+        g.scale(sc, sc, sc);
+      }
+      if (!tGeo || !lGeo || !trunkMat || !leafMat) {
+        const onlyGeo = lGeo || tGeo;
+        const onlyMat = leafMat || trunkMat;
+        if (!onlyGeo || !onlyMat) return;
+        const inst = new THREE.InstancedMesh(onlyGeo, onlyMat, maxCount);
+        inst.receiveShadow = true;
+        inst.frustumCulled = false;
+        scene.add(inst);
+        cb({ single: inst });
+        return;
+      }
+      const trunkInst = new THREE.InstancedMesh(tGeo, trunkMat, maxCount);
+      const leavesInst = new THREE.InstancedMesh(lGeo, leafMat, maxCount);
+      trunkInst.receiveShadow = true;
+      leavesInst.receiveShadow = true;
+      trunkInst.frustumCulled = false;
+      leavesInst.frustumCulled = false;
+      const tmp = new THREE.Color();
+      for (let i = 0; i < maxCount; i++) {
+        tmp.setHex(palette[i % palette.length]);
+        leavesInst.setColorAt(i, tmp);
+      }
+      if (leavesInst.instanceColor) leavesInst.instanceColor.needsUpdate = true;
+      scene.add(trunkInst, leavesInst);
+      cb({ trunk: trunkInst, leaves: leavesInst });
+    });
+  }
+
   setupTreeLod('./assets/models/env/pine_lod0.glb', PINE_MAX, 'Trunk', 'Needles', pinePalette, true, (r) => {
-    lodInst.pine0 = r;
+    if (!lodInst.pine0) lodInst.pine0 = r;
   });
   setupTreeLod('./assets/models/env/pine_lod1.glb', PINE_MAX, 'Trunk', 'Needles', pinePalette, true, (r) => {
     lodInst.pine1 = r;
   });
   setupTreeLod('./assets/models/env/broadleaf_lod0.glb', OAK_MAX, 'Trunk', 'Leaves', oakPalette, false, (r) => {
-    lodInst.oak0 = r;
+    if (!lodInst.oak0) lodInst.oak0 = r;
   });
   setupTreeLod('./assets/models/env/broadleaf_lod1.glb', OAK_MAX, 'Trunk', 'Leaves', oakPalette, false, (r) => {
     lodInst.oak1 = r;
   });
   setupTreeLod('./assets/models/env/broadleaf_lod1.glb', BIRCH_MAX, 'Trunk', 'Leaves', birchPalette, false, (r) => {
-    lodInst.birch = r;
+    if (!lodInst.birch) lodInst.birch = r;
   });
+
+  if (hdBase) {
+    // Swap near-field LOD0 slots with genuine high-detail Poly Haven CC0 trees once loaded!
+    upgradeSingleMeshGlb(`${hdBase}/models/fir_sapling.glb`, PINE_MAX, pinePalette, true, false, 14.5, (r) => {
+      if (r.trunk && r.leaves) {
+        if (lodInst.pine0) { scene.remove(lodInst.pine0.trunk, lodInst.pine0.leaves); }
+        lodInst.pine0 = r;
+      }
+    });
+    upgradeSingleMeshGlb(`${hdBase}/models/island_tree_02.glb`, OAK_MAX, oakPalette, false, true, 12.5, (r) => {
+      if (r.trunk && r.leaves) {
+        if (lodInst.oak0) { scene.remove(lodInst.oak0.trunk, lodInst.oak0.leaves); }
+        lodInst.oak0 = r;
+      }
+    });
+    upgradeSingleMeshGlb(`${hdBase}/models/searsia_lucida.glb`, BIRCH_MAX, birchPalette, false, true, 10.5, (r) => {
+      if (r.trunk && r.leaves) {
+        if (lodInst.birch) { scene.remove(lodInst.birch.trunk, lodInst.birch.leaves); }
+        lodInst.birch = r;
+      }
+    });
+  }
 
   envLoader.load('./assets/models/env/grass_medium_01.glb', (gltf) => {
     const baked = mergePlantGlb(gltf.scene);
@@ -257,7 +353,7 @@ export function createTreeAsset(scene, barkPBR) {
     lodInst.grass = inst;
   });
 
-  envLoader.load('./assets/models/env/shrub_02.glb', (gltf) => {
+  envLoader.load(hdBase ? `${hdBase}/models/shrub_01.glb` : './assets/models/env/shrub_02.glb', (gltf) => {
     const baked = mergePlantGlb(gltf.scene);
     if (!baked) return;
     tuneFoliageMat(baked.material, false, false);
@@ -286,8 +382,8 @@ export function createTreeAsset(scene, barkPBR) {
     const sideSign = i % 2 === 0 ? -1 : 1;
     const band = Math.random();
     const distFromRoad = isPine
-      ? 6.5 + Math.pow(band, 1.35) * 140
-      : 4.0 + Math.pow(band, 1.15) * 82;
+      ? 7.2 + Math.pow(band, 1.35) * 140
+      : 6.5 + Math.pow(band, 1.15) * 82;
     const scale = isPine ? 0.92 + Math.random() * 1.15 : 0.85 + Math.random() * 0.78;
     const z = 140 - (i / TREE_MAX) * SPAN + (Math.random() - 0.5) * 18;
     trees.push({
@@ -368,8 +464,8 @@ export function createTreeAsset(scene, barkPBR) {
       // Skip close trees inside viaduct drop-off directly or submerged inside river water!
       const lxRel = t.sideSign * (19.4 + t.distFromRoad);
       if (b.viaductWeight > 0.42 && t.distFromRoad < 32) continue;
-      if (b.riverPresence > 0.25 && Math.sign(b.riverCenterOffset) === t.sideSign) {
-        if (Math.abs(lxRel - b.riverCenterOffset) < b.riverHalfWidth + 4.2) continue;
+      if (b.riverPresence > 0.15 && Math.sign(b.riverCenterOffset) === t.sideSign) {
+        if (Math.abs(lxRel - b.riverCenterOffset) < b.riverHalfWidth * 1.15 + 11.5) continue;
       }
       // Canyon sparse zones keep hardy pines out of bare cliff faces
       if (b.canyonWeight > 0.55 && t.densitySeed > 0.36) continue;

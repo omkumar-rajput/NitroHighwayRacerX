@@ -116,6 +116,7 @@ export function createTerrainAsset(scene, terrainPBR) {
   });
 
   const snowThemeUniform = { value: 0.0 };
+  const roadDistUniform = { value: 0.0 };
 
   // Custom GLSL detail splatting across vertex world UVs so close-up terrain looks ultra-sharp
   terrainMat.onBeforeCompile = (shader) => {
@@ -126,6 +127,7 @@ export function createTerrainAsset(scene, terrainPBR) {
     shader.uniforms.uSandMap = { value: terrainPBR.sandMap };
     shader.uniforms.uSnowMap = { value: terrainPBR.snowMap };
     shader.uniforms.uSnowTheme = snowThemeUniform;
+    shader.uniforms.uRoadDist = roadDistUniform;
 
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aSplat;\nvarying vec4 vSplat;\nvarying vec2 vTerUv;\nvarying vec3 vWorldPos;\nvarying vec3 vWorldNorm;')
@@ -142,6 +144,7 @@ export function createTerrainAsset(scene, terrainPBR) {
         uniform sampler2D uSandMap;
         uniform sampler2D uSnowMap;
         uniform float uSnowTheme;
+        uniform float uRoadDist;
         varying vec4 vSplat;
         varying vec2 vTerUv;
         varying vec3 vWorldPos;
@@ -161,6 +164,9 @@ export function createTerrainAsset(scene, terrainPBR) {
         '#include <map_fragment>',
         `#include <map_fragment>
         vec4 spl = vSplat;
+        // Anchor ALL triplanar/procedural terrain detail to world-space distance (uRoadDist - vWorldPos.z)
+        // so mountains NEVER appear to swim or move along with the player car!
+        vec3 wpScroll = vec3(vWorldPos.x, vWorldPos.y, uRoadDist - vWorldPos.z);
         vec2 fineUv = vTerUv * 4.2;
         vec2 macroUv = vTerUv * 0.55;
         float baseW = max(0.01, 1.0 - min(1.0, spl.x + spl.y + spl.z + spl.w));
@@ -169,8 +175,8 @@ export function createTerrainAsset(scene, terrainPBR) {
           splatRgb += mix(texture2D(uGrassMap, fineUv).rgb, texture2D(uGrassMap, macroUv).rgb, 0.35) * baseW;
         }
         if (spl.x > 0.02) {
-          vec3 triFine = sampleTriplanarCliff(vWorldPos, vWorldNorm, 0.055);
-          vec3 triMacro = sampleTriplanarCliff(vWorldPos, vWorldNorm, 0.014);
+          vec3 triFine = sampleTriplanarCliff(wpScroll, vWorldNorm, 0.055);
+          vec3 triMacro = sampleTriplanarCliff(wpScroll, vWorldNorm, 0.014);
           splatRgb += mix(triFine, triMacro, 0.38) * spl.x;
         }
         if (spl.y > 0.02) {
@@ -189,8 +195,8 @@ export function createTerrainAsset(scene, terrainPBR) {
         diffuseColor.rgb = mix(diffuseColor.rgb, splatRgb * 1.92, 0.78);
         if (uSnowTheme <= 0.5) {
           // Forza-inspired rich alpine meadow / golden hillside / granite cliff / distant snowcaps
-          float meadowMacro = sin(vWorldPos.x * 0.017 + vWorldPos.z * 0.013) * cos(vWorldPos.z * 0.021 - vWorldPos.x * 0.011);
-          float detailBreak = sin(vWorldPos.x * 0.11 + vWorldPos.z * 0.09) * 0.5 + 0.5;
+          float meadowMacro = sin(wpScroll.x * 0.017 + wpScroll.z * 0.013) * cos(wpScroll.z * 0.021 - wpScroll.x * 0.011);
+          float detailBreak = sin(wpScroll.x * 0.11 + wpScroll.z * 0.09) * 0.5 + 0.5;
           float upMask = smoothstep(0.22, 0.80, vWorldNorm.y);
           vec3 goldenMeadow = vec3(0.54, 0.58, 0.21);
           vec3 richAlpine = vec3(0.18, 0.36, 0.14);
@@ -200,11 +206,11 @@ export function createTerrainAsset(scene, terrainPBR) {
           diffuseColor.rgb *= (0.86 + 0.22 * detailBreak);
           // Crisp rock strata on steeper hillsides so slopes read as carved rock, never smooth brown clay
           float cliffMask = smoothstep(0.68, 0.26, vWorldNorm.y);
-          float strata = 0.80 + 0.24 * sin(vWorldPos.y * 0.62 + vWorldPos.z * 0.045 + sin(vWorldPos.x * 0.08) * 1.5);
-          vec3 rockBreak = sampleTriplanarCliff(vWorldPos, vWorldNorm, 0.048) * 1.55;
+          float strata = 0.80 + 0.24 * sin(wpScroll.y * 0.62 + wpScroll.z * 0.045 + sin(wpScroll.x * 0.08) * 1.5);
+          vec3 rockBreak = sampleTriplanarCliff(wpScroll, vWorldNorm, 0.048) * 1.55;
           diffuseColor.rgb = mix(diffuseColor.rgb, rockBreak * strata, cliffMask * 0.62);
           // Subtle sunlit snowcaps on high distant alpine ridges
-          float peakSnow = smoothstep(70.0, 155.0, vWorldPos.y) * smoothstep(0.16, 0.58, vWorldNorm.y);
+          float peakSnow = smoothstep(70.0, 155.0, wpScroll.y) * smoothstep(0.16, 0.58, vWorldNorm.y);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.92, 0.98), peakSnow * 0.88);
         }
         if (uSnowTheme > 0.5) {
@@ -276,12 +282,14 @@ export function createTerrainAsset(scene, terrainPBR) {
     const splatAttr = new THREE.BufferAttribute(splats, 4);
     splatAttr.setUsage(THREE.DynamicDrawUsage);
 
+    const uvAttr = new THREE.BufferAttribute(uvs, 2);
+    uvAttr.setUsage(THREE.DynamicDrawUsage);
     geo.setAttribute('position', posAttr);
     geo.setAttribute('normal', normAttr);
     geo.setAttribute('color', colAttr);
     geo.setAttribute('aSplat', splatAttr);
-    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-    geo.setAttribute('uv1', geo.attributes.uv);
+    geo.setAttribute('uv', uvAttr);
+    geo.setAttribute('uv1', uvAttr);
     geo.setIndex(indices);
 
     const mesh = new THREE.Mesh(geo, terrainMat);
@@ -289,7 +297,7 @@ export function createTerrainAsset(scene, terrainPBR) {
     mesh.frustumCulled = false;
     scene.add(mesh);
 
-    return { geo, posAttr, normAttr, colAttr, splatAttr, uvs, cols, sideSign };
+    return { geo, posAttr, normAttr, colAttr, splatAttr, uvAttr, uvs, cols, sideSign };
   }
 
   const leftTerrain = createTerrainRibbon(-1);
@@ -447,10 +455,12 @@ export function createTerrainAsset(scene, terrainPBR) {
     normAttr.needsUpdate = true;
     colAttr.needsUpdate = true;
     splatAttr.needsUpdate = true;
+    ribbon.uvAttr.needsUpdate = true;
   }
 
   function update(roadDistance, isSnow = false) {
     snowThemeUniform.value = isSnow ? 1.0 : 0.0;
+    roadDistUniform.value = roadDistance;
     updateRibbon(leftTerrain, roadDistance, isSnow);
     updateRibbon(rightTerrain, roadDistance, isSnow);
   }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { getHd4kBaseUrl } from '../core/assetLoader.js';
 import {
   getRoadFrameInto,
   getHighwayBiomeAtDistanceInto,
@@ -211,42 +212,134 @@ export function createRoadsidePropsAsset(scene) {
   });
 
   // ======================
-  // HIGHWAY REST AREA & PETROL STATION
+  // HIGHWAY REST AREA & PHOTOREAL SERVICE PLAZA (replaces boxy flat cubes!)
   // ======================
-  const restArea = new THREE.Group();
-  const padMat = new THREE.MeshStandardMaterial({ color: 0x2b303a, roughness: 0.85 });
-  const canopyMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.25 });
-  const accentMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.65, roughness: 0.3 });
-  const pumpMat = new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.35, metalness: 0.4 });
-  const storeMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.65 });
-  const winGlowMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfbbf24, emissiveIntensity: 0.9, roughness: 0.15 });
+  const hdBase = getHd4kBaseUrl();
+  const texLoader = new THREE.TextureLoader();
+  const concreteDiff = texLoader.load(hdBase ? `${hdBase}/pbr/concrete_layers/concrete_layers_4k_diffuse.jpg` : './assets/pbr/concrete_panels_Diffuse.webp');
+  concreteDiff.wrapS = concreteDiff.wrapT = THREE.RepeatWrapping;
+  concreteDiff.repeat.set(3, 5);
+  concreteDiff.colorSpace = THREE.SRGBColorSpace;
+  const concreteNor = texLoader.load(hdBase ? `${hdBase}/pbr/concrete_layers/concrete_layers_4k_nor_gl.jpg` : './assets/pbr/concrete_panels_nor_gl.webp');
+  concreteNor.wrapS = concreteNor.wrapT = THREE.RepeatWrapping;
+  concreteNor.repeat.set(3, 5);
 
-  const pad = new THREE.Mesh(new THREE.BoxGeometry(24, 0.28, 42), padMat);
-  pad.position.set(0, 0.04, 0);
+  const restArea = new THREE.Group();
+  const padMat = new THREE.MeshStandardMaterial({ map: concreteDiff, normalMap: concreteNor, color: 0x6b7280, roughness: 0.88 });
+  const canopyMat = new THREE.MeshStandardMaterial({ color: 0xdbe4ee, roughness: 0.34, metalness: 0.42 });
+  const steelDarkMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.42, metalness: 0.72 });
+  const accentMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.75, roughness: 0.28 });
+  const pumpMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.28, metalness: 0.55 });
+  const screenMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 1.15, roughness: 0.12 });
+  const storeMat = new THREE.MeshStandardMaterial({ map: concreteDiff, normalMap: concreteNor, color: 0x9ca3af, roughness: 0.76 });
+  const winGlowMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfbbf24, emissiveIntensity: 0.95, roughness: 0.12, metalness: 0.1 });
+
+  // Station apron + parking bays
+  const pad = new THREE.Mesh(new THREE.BoxGeometry(26, 0.32, 46), padMat);
+  pad.position.set(0, 0.02, 0);
   pad.receiveShadow = true;
   restArea.add(pad);
 
-  // Merged fuel canopy + 4 columns (1 DC instead of 5!) and merged 3 pumps (1 DC instead of 3!)
-  const canopyGeos = [new THREE.BoxGeometry(11.5, 0.65, 18).translate(-4.5, 5.4, 2).toNonIndexed()];
-  for (const cx of [-8.8, -0.2]) {
-    for (const cz of [-4.5, 8.5]) {
-      canopyGeos.push(new THREE.CylinderGeometry(0.28, 0.32, 5.2, 8).translate(cx, 2.6, cz).toNonIndexed());
+  // Canopy fascia branding canvas ("APEX FUEL · 24H")
+  const signCanvas = document.createElement('canvas');
+  signCanvas.width = 512; signCanvas.height = 96;
+  const sctx = signCanvas.getContext('2d');
+  sctx.fillStyle = '#ea580c'; sctx.fillRect(0, 0, 512, 96);
+  sctx.fillStyle = '#0f172a'; sctx.fillRect(0, 72, 512, 24);
+  sctx.fillStyle = '#ffffff'; sctx.font = 'bold 42px Arial, sans-serif'; sctx.textAlign = 'center';
+  sctx.fillText('APEX FUEL · 24H', 256, 52);
+  sctx.fillStyle = '#fde047'; sctx.font = 'bold 16px Arial, sans-serif';
+  sctx.fillText('HIGHWAY SERVICE PLAZA · UNLEADED · N₂O · COFFEE', 256, 89);
+  const fasciaTex = new THREE.CanvasTexture(signCanvas);
+  fasciaTex.colorSpace = THREE.SRGBColorSpace;
+  const fasciaSignMat = new THREE.MeshStandardMaterial({ map: fasciaTex, emissiveMap: fasciaTex, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.25 });
+
+  // Detailed steel truss fuel canopy + under-canopy LED strips + columns with protective bases
+  const canopyGeos = [
+    new THREE.BoxGeometry(12.2, 0.85, 19.5).translate(-4.6, 5.55, 2).toNonIndexed(),
+    new THREE.BoxGeometry(11.6, 0.16, 18.8).translate(-4.6, 5.05, 2).toNonIndexed(),
+  ];
+  const baseGeos = [];
+  for (const cx of [-8.8, -0.4]) {
+    for (const cz of [-5.2, 9.2]) {
+      canopyGeos.push(new THREE.CylinderGeometry(0.24, 0.26, 4.9, 12).translate(cx, 2.7, cz).toNonIndexed());
+      baseGeos.push(new THREE.CylinderGeometry(0.46, 0.52, 0.65, 12).translate(cx, 0.45, cz).toNonIndexed());
     }
   }
   restArea.add(new THREE.Mesh(mergeGeometries(canopyGeos, false), canopyMat));
-  const fascia = new THREE.Mesh(new THREE.BoxGeometry(11.7, 0.38, 18.2), accentMat);
-  fascia.position.set(-4.5, 5.75, 2);
+  restArea.add(new THREE.Mesh(mergeGeometries(baseGeos, false), steelDarkMat));
+  const fascia = new THREE.Mesh(new THREE.BoxGeometry(12.4, 0.92, 19.7), accentMat);
+  fascia.position.set(-4.6, 5.85, 2);
   restArea.add(fascia);
-  const pumpGeos = [-2.5, 2.0, 6.5].map((pz) => new THREE.BoxGeometry(0.9, 1.8, 1.3).translate(-4.5, 1.0, pz).toNonIndexed());
-  restArea.add(new THREE.Mesh(mergeGeometries(pumpGeos, false), pumpMat));
+  const fasciaFace = new THREE.Mesh(new THREE.PlaneGeometry(19.4, 0.88), fasciaSignMat);
+  fasciaFace.position.set(-10.82, 5.85, 2);
+  fasciaFace.rotation.y = -Math.PI / 2;
+  restArea.add(fasciaFace);
+  // Glowing LED tubes underneath canopy ceiling
+  const ledMat = new THREE.MeshBasicMaterial({ color: 0xf0f9ff });
+  const ledGeos = [-5.0, 2.0, 9.0].map((lz) => new THREE.BoxGeometry(8.5, 0.08, 0.36).translate(-4.6, 4.95, lz).toNonIndexed());
+  restArea.add(new THREE.Mesh(mergeGeometries(ledGeos, false), ledMat));
 
-  // Convenience store with glowing windows
-  const store = new THREE.Mesh(new THREE.BoxGeometry(8.5, 4.2, 16), storeMat);
-  store.position.set(6.5, 2.1, -2);
-  restArea.add(store);
-  const storeWin = new THREE.Mesh(new THREE.BoxGeometry(0.18, 2.0, 11.5), winGlowMat);
-  storeWin.position.set(2.2, 2.1, -2);
+  // Multi-part fuel dispenser islands (curb island + stainless housing + blue side trim + glowing screens + overhead hoses + yellow bollards!)
+  const pumpBodyGeos = [];
+  const pumpTrimGeos = [];
+  const pumpScreenGeos = [];
+  const bollardGeos = [];
+  for (const pz of [-2.8, 2.0, 6.8]) {
+    pumpTrimGeos.push(new THREE.BoxGeometry(1.15, 2.25, 0.92).translate(-4.6, 1.32, pz).toNonIndexed());
+    pumpBodyGeos.push(new THREE.BoxGeometry(1.42, 0.24, 3.2).translate(-4.6, 0.24, pz).toNonIndexed());
+    pumpBodyGeos.push(new THREE.BoxGeometry(1.36, 0.22, 1.15).translate(-4.6, 2.52, pz).toNonIndexed());
+    pumpBodyGeos.push(new THREE.CylinderGeometry(0.18, 0.18, 2.1, 8).translate(-5.15, 1.25, pz).toNonIndexed());
+    pumpScreenGeos.push(new THREE.BoxGeometry(0.08, 0.42, 0.62).translate(-5.2, 1.72, pz).toNonIndexed());
+    pumpScreenGeos.push(new THREE.BoxGeometry(0.08, 0.42, 0.62).translate(-4.0, 1.72, pz).toNonIndexed());
+    bollardGeos.push(new THREE.CylinderGeometry(0.09, 0.09, 0.95, 8).translate(-5.25, 0.62, pz - 1.35).toNonIndexed());
+    bollardGeos.push(new THREE.CylinderGeometry(0.09, 0.09, 0.95, 8).translate(-5.25, 0.62, pz + 1.35).toNonIndexed());
+  }
+  restArea.add(new THREE.Mesh(mergeGeometries(pumpBodyGeos, false), steelDarkMat));
+  restArea.add(new THREE.Mesh(mergeGeometries(pumpTrimGeos, false), pumpMat));
+  restArea.add(new THREE.Mesh(mergeGeometries(pumpScreenGeos, false), screenMat));
+  restArea.add(new THREE.Mesh(mergeGeometries(bollardGeos, false), new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.35 })));
+
+  // Detailed Convenience Store & Garage Service Bay (textured concrete walls + parapet roof + mullions + awning + glowing sign!)
+  const storeBodyGeos = [
+    new THREE.BoxGeometry(9.2, 4.6, 18.0).translate(6.8, 2.4, -2).toNonIndexed(),
+    new THREE.BoxGeometry(9.8, 0.48, 18.6).translate(6.8, 4.9, -2).toNonIndexed(),
+  ];
+  restArea.add(new THREE.Mesh(mergeGeometries(storeBodyGeos, false), storeMat));
+  const awning = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.24, 17.6), accentMat);
+  awning.position.set(1.75, 3.65, -2);
+  restArea.add(awning);
+  const storeWin = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.4, 10.6), winGlowMat);
+  storeWin.position.set(2.16, 1.85, -4.4);
   restArea.add(storeWin);
+  // Dark window mullions splitting storefront glass into realistic bays
+  const mullionGeos = [-9.6, -7.0, -4.4, -1.8, 0.8].map((mz) => new THREE.BoxGeometry(0.24, 2.55, 0.14).translate(2.14, 1.85, mz).toNonIndexed());
+  restArea.add(new THREE.Mesh(mergeGeometries(mullionGeos, false), steelDarkMat));
+
+  // Mount real Poly Haven CC0 props on the service plaza when local 4K pack is present!
+  if (hdBase) {
+    const placeStationProp = (file, pos, rotY, targetH, onLoaded) => {
+      propLoader.load(`${hdBase}/models/${file}`, (gltf) => {
+        const obj = gltf.scene;
+        const box = new THREE.Box3().setFromObject(obj);
+        const sz = new THREE.Vector3(); box.getSize(sz);
+        const c = new THREE.Vector3(); box.getCenter(c);
+        const sc = sz.y > 0.05 ? targetH / sz.y : 1;
+        obj.scale.setScalar(sc);
+        obj.position.set(pos[0] - c.x * sc, pos[1] - box.min.y * sc, pos[2] - c.z * sc);
+        obj.rotation.y = rotY;
+        restArea.add(obj);
+        if (onLoaded) onLoaded(obj);
+      });
+    };
+    placeStationProp('rollershutter_door.glb', [2.12, 0.18, 4.2], -Math.PI / 2, 3.2);
+    placeStationProp('exterior_aircon_unit.glb', [2.1, 2.75, 1.2], -Math.PI / 2, 0.82);
+    placeStationProp('old_tyre.glb', [2.8, 0.18, 8.2], 0.4, 0.72);
+    placeStationProp('old_tyre.glb', [2.8, 0.56, 8.2], 1.1, 0.72);
+    placeStationProp('metal_trash_can.glb', [1.4, 0.18, -1.5], 0.2, 0.95);
+    placeStationProp('fire_hydrant.glb', [-9.8, 0.18, -10.5], 0, 0.85);
+    placeStationProp('modular_chainlink_fence.glb', [10.5, 0.18, 12.0], Math.PI / 2, 2.3);
+  }
 
   restArea.userData = { z: -480, offsetX: 33.5 };
   scene.add(restArea);

@@ -8,6 +8,7 @@ import {
   createBiomeResult,
 } from '../core/roadSpline.js';
 import { ridgedTerrainHeight } from './terrainAsset.js';
+import { getHd4kBaseUrl } from '../core/assetLoader.js';
 
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('./assets/draco/');
@@ -119,23 +120,40 @@ export function createMountainDecorAsset(scene, glowTexture) {
   const _biome = createBiomeResult();
   const dummy = new THREE.Object3D();
 
-  // 1. Pitched-Roof Mountain Chalets & Glowing Windows (deep stone foundation so zero ever float on slopes)
+  // 1. Multi-Part Alpine Timber Chalets & Stone Foundations (textured bark/siding + wide pitched eaves + chimney!)
+  const hdBaseM = getHd4kBaseUrl();
+  const mTexLoader = new THREE.TextureLoader();
+  const woodDiff = mTexLoader.load(hdBaseM ? `${hdBaseM}/pbr/bark_brown_02/bark_brown_02_4k_diffuse.jpg` : './assets/pbr/bark_diff.jpg');
+  woodDiff.wrapS = woodDiff.wrapT = THREE.RepeatWrapping;
+  woodDiff.colorSpace = THREE.SRGBColorSpace;
   const VILLAGE_COUNT = 120;
-  const chaletGeo = new THREE.BoxGeometry(2.6, 5.2, 2.8);
+  const chaletGeo = new THREE.BoxGeometry(3.2, 5.4, 3.6);
   const chaletMat = new THREE.MeshStandardMaterial({
-    color: 0x454952,
+    map: woodDiff,
+    color: 0x8b6f55,
     emissive: 0xffb347,
     emissiveIntensity: 0.08,
-    roughness: 0.78,
+    roughness: 0.86,
   });
   const chaletInst = new THREE.InstancedMesh(chaletGeo, chaletMat, VILLAGE_COUNT);
   chaletInst.castShadow = false;
   chaletInst.frustumCulled = false;
   scene.add(chaletInst);
 
-  const roofGeo = new THREE.ConeGeometry(2.3, 1.3, 4);
-  roofGeo.rotateY(Math.PI / 4);
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x4a2f22, roughness: 0.85 });
+  // Overhanging gabled alpine roof + chimney merged into one InstancedMesh!
+  const roofCone = new THREE.ConeGeometry(3.1, 1.85, 4).toNonIndexed();
+  roofCone.rotateY(Math.PI / 4);
+  const chimney = new THREE.BoxGeometry(0.45, 1.6, 0.45).translate(0.9, 0.8, 0.4).toNonIndexed();
+  const roofGeo = new THREE.BufferGeometry();
+  const rPos = new Float32Array((roofCone.attributes.position.count + chimney.attributes.position.count) * 3);
+  const rNor = new Float32Array((roofCone.attributes.normal.count + chimney.attributes.normal.count) * 3);
+  rPos.set(roofCone.attributes.position.array, 0);
+  rPos.set(chimney.attributes.position.array, roofCone.attributes.position.array.length);
+  rNor.set(roofCone.attributes.normal.array, 0);
+  rNor.set(chimney.attributes.normal.array, roofCone.attributes.normal.array.length);
+  roofGeo.setAttribute('position', new THREE.BufferAttribute(rPos, 3));
+  roofGeo.setAttribute('normal', new THREE.BufferAttribute(rNor, 3));
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x45261b, roughness: 0.85 });
   const roofInst = new THREE.InstancedMesh(roofGeo, roofMat, VILLAGE_COUNT);
   roofInst.frustumCulled = false;
   scene.add(roofInst);
@@ -261,11 +279,32 @@ export function createMountainDecorAsset(scene, glowTexture) {
     roughness: 0.94,
     metalness: 0.03,
   });
-  const rockInst = new THREE.InstancedMesh(craggyGeo, rockMat, ROCK_COUNT);
+  let rockInst = new THREE.InstancedMesh(craggyGeo, rockMat, ROCK_COUNT);
   rockInst.castShadow = false;
   rockInst.receiveShadow = true;
   rockInst.frustumCulled = false;
   scene.add(rockInst);
+
+  if (hdBaseM) {
+    envLoader.load(`${hdBaseM}/models/rock_07.glb`, (gltf) => {
+      let g = null;
+      let m = null;
+      gltf.scene.traverse((o) => {
+        if (o.isMesh && !g) {
+          g = o.geometry;
+          m = o.material.clone();
+        }
+      });
+      if (g && m) {
+        scene.remove(rockInst);
+        rockInst = new THREE.InstancedMesh(g, m, ROCK_COUNT);
+        rockInst.castShadow = false;
+        rockInst.receiveShadow = true;
+        rockInst.frustumCulled = false;
+        scene.add(rockInst);
+      }
+    });
+  }
 
   const rocks = [];
   for (let i = 0; i < ROCK_COUNT; i++) {

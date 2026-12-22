@@ -74,12 +74,42 @@ export function createScenicSkyAsset(scene) {
 
   for (let i = 0; i < 6; i++) {
     const pal = balloonPalettes[i % balloonPalettes.length];
-    const envMerged = mergeGeometries([
-      normColoredGeo(new THREE.SphereGeometry(7.5, 16, 12), pal[0], 0, 14, 0, 1, 1.25, 1),
-      normColoredGeo(new THREE.CylinderGeometry(7.35, 5.6, 5.2, 16), pal[1], 0, 10.2, 0),
-      normColoredGeo(new THREE.CylinderGeometry(5.55, 2.2, 4.4, 16), pal[2], 0, 5.4, 0),
-    ], false);
-    const group = new THREE.Mesh(envMerged, envelopeMat);
+    // Smooth 14-point LatheGeometry teardrop hot-air balloon envelope with vertical gore striping
+    const profilePts = [
+      new THREE.Vector2(1.9, 4.1),
+      new THREE.Vector2(3.6, 5.4),
+      new THREE.Vector2(5.6, 7.6),
+      new THREE.Vector2(7.1, 10.6),
+      new THREE.Vector2(7.7, 13.8),
+      new THREE.Vector2(7.3, 16.8),
+      new THREE.Vector2(5.8, 19.6),
+      new THREE.Vector2(3.5, 21.6),
+      new THREE.Vector2(0.4, 22.6),
+    ];
+    const envGeo = new THREE.LatheGeometry(profilePts, 24).toNonIndexed();
+    envGeo.computeVertexNormals();
+    const pos = envGeo.attributes.position;
+    const cols = new Float32Array(pos.count * 3);
+    const c0 = new THREE.Color(pal[0]);
+    const c1 = new THREE.Color(pal[1]);
+    const c2 = new THREE.Color(pal[2]);
+    for (let k = 0; k < pos.count; k++) {
+      const x = pos.getX(k);
+      const y = pos.getY(k);
+      const z = pos.getZ(k);
+      const ang = Math.atan2(z, x) + Math.PI;
+      const gore = Math.floor((ang / (Math.PI * 2)) * 12) % 2;
+      let col = gore === 0 ? c0 : c2;
+      if (y > 9.4 && y < 13.4) col = c1;
+      else if (y < 6.5) col = c2;
+      // Subtle vertical gore crease darkening
+      const rib = 0.88 + 0.12 * Math.abs(Math.sin((ang / (Math.PI * 2)) * 12 * Math.PI));
+      cols[k * 3] = col.r * rib;
+      cols[k * 3 + 1] = col.g * rib;
+      cols[k * 3 + 2] = col.b * rib;
+    }
+    envGeo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    const group = new THREE.Mesh(envGeo, envelopeMat);
     const side = i % 2 === 0 ? -1 : 1;
     const baseY = 58 + (i % 3) * 24;
     group.position.set(side * (75 + Math.random() * 140), baseY, -380 - i * 440);
@@ -94,12 +124,12 @@ export function createScenicSkyAsset(scene) {
   }
 
   // ======================
-  // WIND TURBINES (2 InstancedMeshes instead of 60 draw calls!)
+  // WIND TURBINES (2 InstancedMeshes, tapered airfoil blades + sculpted rounded nacelle + plinth!)
   // ======================
   const turbineWhiteMat = new THREE.MeshStandardMaterial({
     color: 0xf1f5f9,
-    roughness: 0.35,
-    metalness: 0.2,
+    roughness: 0.3,
+    metalness: 0.25,
   });
   const turbines = [];
   const TURBINE_COUNT = 10;
@@ -107,13 +137,27 @@ export function createScenicSkyAsset(scene) {
   const TOTAL_TURBINE_SPAN = TURBINE_COUNT * TURBINE_SPACING;
 
   const towerMerged = mergeGeometries([
-    normPlainGeo(new THREE.CylinderGeometry(0.65, 1.45, 48, 10), 0, 16, 0),
-    normPlainGeo(new THREE.BoxGeometry(2.0, 2.1, 4.6), 0, 40.5, 0.6),
+    normPlainGeo(new THREE.CylinderGeometry(2.2, 2.8, 4.0, 12), 0, -6.5, 0),
+    normPlainGeo(new THREE.CylinderGeometry(0.62, 1.52, 48, 16), 0, 16, 0),
+    normPlainGeo(new THREE.CapsuleGeometry(1.18, 3.0, 6, 12), 0, 40.5, 0.3, Math.PI / 2),
   ], false);
-  const rotorParts = [normPlainGeo(new THREE.ConeGeometry(0.95, 2.2, 10), 0, 0, 0, Math.PI / 2)];
+  // Real tapered aerodynamic airfoil blades (wide root chord -> slender swept tip!)
+  const bladeShape = new THREE.Shape();
+  bladeShape.moveTo(-0.48, 0);
+  bladeShape.lineTo(0.48, 0);
+  bladeShape.lineTo(0.62, 4.2);
+  bladeShape.lineTo(0.32, 12.8);
+  bladeShape.lineTo(0.08, 18.2);
+  bladeShape.lineTo(-0.08, 18.2);
+  bladeShape.lineTo(-0.34, 12.8);
+  bladeShape.lineTo(-0.56, 4.2);
+  bladeShape.closePath();
+  const baseBladeGeo = new THREE.ExtrudeGeometry(bladeShape, { depth: 0.14, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.04, bevelSegments: 1 });
+  baseBladeGeo.translate(0, 0.3, -0.07);
+  const rotorParts = [normPlainGeo(new THREE.ConeGeometry(1.05, 2.5, 16), 0, 0, 0.4, Math.PI / 2)];
   for (let b = 0; b < 3; b++) {
     const ang = (b * Math.PI * 2) / 3;
-    const bg = normPlainGeo(new THREE.BoxGeometry(0.55, 16.5, 0.14), 0, 8.4, 0, 0, 0.18, 0);
+    const bg = normPlainGeo(baseBladeGeo, 0, 0, 0, 0, 0.16, 0);
     bg.rotateZ(ang);
     rotorParts.push(bg);
   }

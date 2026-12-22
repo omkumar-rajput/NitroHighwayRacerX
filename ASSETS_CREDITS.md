@@ -47,3 +47,23 @@ All Poly Haven CC0 1.0 Universal:
 - **`kloofendal_48d_partly_cloudy_puresky` (4K HDR)** — Greg Zaal, Jarod Guest — https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
 - **`kloofendal_28d_misty_puresky` (4K HDR)** — Greg Zaal, Jenelle van Heerden — https://polyhaven.com/a/kloofendal_28d_misty_puresky
 - **`industrial_sunset_puresky` (4K HDR)** — Jarod Guest, Sergej Majboroda — https://polyhaven.com/a/industrial_sunset_puresky
+
+### Real CC0 3D Models (Draco+WebP Optimized GLBs, Outside Repo: `../nitro-cdn-source/hd/models/`)
+All Poly Haven CC0 1.0 Universal:
+- **`pine_sapling_small`** — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/pine_sapling_small
+- **`fir_sapling`** — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/fir_sapling
+- **`island_tree_02`** — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/island_tree_02
+- **`searsia_lucida`** — James Ray Cock, Jenelle van Heerden — https://polyhaven.com/a/searsia_lucida
+- **`shrub_01`** — Rico Cilliers — https://polyhaven.com/a/shrub_01
+- **`Barrel_01` / `Barrel_02`** — Jorge Camacho — https://polyhaven.com/a/Barrel_01
+- **`propane_tank`** — Slinc — https://polyhaven.com/a/propane_tank
+- **`concrete_road_barrier`** — Amal Kumar — https://polyhaven.com/a/concrete_road_barrier
+- **`street_lamp_02`** — Josh Dean — https://polyhaven.com/a/street_lamp_02
+- **`old_tyre`** — MP — https://polyhaven.com/a/old_tyre
+- **`rollershutter_door`** — MP — https://polyhaven.com/a/rollershutter_door
+- **`fire_hydrant`** — Gonçalo Felício — https://polyhaven.com/a/fire_hydrant
+- **`metal_trash_can`** — GurJas Studios — https://polyhaven.com/a/metal_trash_can
+- **`exterior_aircon_unit`** — Monsta3D — https://polyhaven.com/a/exterior_aircon_unit
+- **`modular_chainlink_fence`** — James Ray Cock, Amal Kumar — https://polyhaven.com/a/modular_chainlink_fence
+- **`rock_07` / `rock_09`** — Jenelle van Heerden — https://polyhaven.com/a/rock_07
+- **`rock_moss_set_01`** — Kless Gyzen — https://polyhaven.com/a/rock_moss_set_01

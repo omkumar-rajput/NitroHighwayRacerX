@@ -1,6 +1,14 @@
 import * as THREE from 'three';
 import { getRoadFrameInto, createRoadFrame } from '../core/roadSpline.js';
 import { CHALLENGE_LANES, MEGA_RAMP_LANES } from '../config/cars.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { getHd4kBaseUrl } from '../core/assetLoader.js';
+
+const rampDraco = new DRACOLoader();
+rampDraco.setDecoderPath('./assets/draco/');
+const rampLoader = new GLTFLoader();
+rampLoader.setDRACOLoader(rampDraco);
 
 function createRampChevronTexture(bgColor, primaryColor, secondaryColor, labelText, glowBg = false) {
   const canvas = document.createElement('canvas');
@@ -456,6 +464,10 @@ export function createRampAsset(scene) {
   ];
 
   const TOTAL_CYCLE = 2640;
+  const hdBase = getHd4kBaseUrl();
+  const nitroTankSlots = [];
+  const barrelClusterSlots = [];
+  const smashBarrierSlots = [];
 
   function pickLaneForKind(kind) {
     const pool = kind === 'mega' ? MEGA_RAMP_LANES : CHALLENGE_LANES;
@@ -473,10 +485,13 @@ export function createRampAsset(scene) {
       mesh = buildBoostPad();
     } else if (cfg.kind === 'nitro') {
       mesh = buildNitroCylinder();
+      nitroTankSlots.push(mesh);
     } else if (cfg.kind === 'barrel') {
       mesh = buildExplosiveBarrelCluster();
+      barrelClusterSlots.push(mesh);
     } else if (cfg.kind === 'smashBarrier') {
       mesh = buildSmashBarrier();
+      smashBarrierSlots.push(mesh);
     } else {
       mesh = buildRoadworkHazard();
     }
@@ -492,6 +507,67 @@ export function createRampAsset(scene) {
       halfLen: cfg.length * 0.5,
       height: cfg.height,
       triggered: false,
+    });
+  }
+
+  // Swap road pickups/drums/barriers with real Poly Haven CC0 3D scans when local 4K pack is mounted!
+  if (hdBase) {
+    const loadNormalized = (file, targetH, cb) => {
+      rampLoader.load(`${hdBase}/models/${file}`, (gltf) => {
+        const root = gltf.scene;
+        const box = new THREE.Box3().setFromObject(root);
+        const sz = new THREE.Vector3(); box.getSize(sz);
+        const c = new THREE.Vector3(); box.getCenter(c);
+        const sc = sz.y > 0.05 ? targetH / sz.y : 1;
+        root.scale.setScalar(sc);
+        root.position.set(-c.x * sc, -box.min.y * sc, -c.z * sc);
+        cb(root);
+      });
+    };
+
+    loadNormalized('propane_tank.glb', 2.05, (proto) => {
+      proto.traverse((o) => {
+        if (o.isMesh && o.material) {
+          o.material = o.material.clone();
+          o.material.color?.setHex(0x38bdf8);
+          o.material.emissive?.setHex(0x0ea5e9);
+          if ('emissiveIntensity' in o.material) o.material.emissiveIntensity = 0.55;
+        }
+      });
+      for (const ng of nitroTankSlots) {
+        const spinner = ng.userData.spinner;
+        if (!spinner) continue;
+        // Remove primitive bottleGroup (keep holographic halos!)
+        const old = spinner.children.find((c) => c.type === 'Group');
+        if (old) spinner.remove(old);
+        const clone = proto.clone(true);
+        clone.position.y -= 1.02;
+        clone.rotation.z = 0.28;
+        spinner.add(clone);
+      }
+    });
+
+    loadNormalized('Barrel_01.glb', 1.38, (proto) => {
+      const offsets = [[-0.78, 0, 0.3], [0.78, 0, 0.3], [0, 0, -0.75], [0, 1.36, 0.05]];
+      for (const bg of barrelClusterSlots) {
+        bg.clear();
+        for (const [bx, by, bz] of offsets) {
+          const c = proto.clone(true);
+          c.position.x += bx; c.position.y += by; c.position.z += bz;
+          bg.add(c);
+        }
+      }
+    });
+
+    loadNormalized('concrete_road_barrier.glb', 1.12, (proto) => {
+      for (const sg of smashBarrierSlots) {
+        sg.clear();
+        for (const ox of [-1.2, 1.2]) {
+          const c = proto.clone(true);
+          c.position.x += ox;
+          sg.add(c);
+        }
+      }
     });
   }
 
