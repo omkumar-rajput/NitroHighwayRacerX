@@ -1,7 +1,12 @@
 import * as THREE from 'three';
 
 import { createRenderPipeline } from './src/core/renderer.js';
-import { registerAssetServiceWorker } from './src/core/assetLoader.js';
+import {
+  registerAssetServiceWorker,
+  downloadAssetPack,
+  clearDownloadedPack,
+  getDownloadedPackState,
+} from './src/core/assetLoader.js';
 registerAssetServiceWorker();
 import { createLightingSystem, ENVIRONMENT_MODES } from './src/core/lighting.js';
 import { GRAPHICS_PRESETS, detectRecommendedQuality } from './src/config/graphics.js';
@@ -2623,16 +2628,64 @@ if (fpsCapSelect) {
   });
 }
 const dlClearCacheBtn = document.getElementById('dlClearCacheBtn');
+const dlDownloadHdBtn = document.getElementById('dlDownloadHdBtn');
+const dlHdState = document.getElementById('dlHdState');
+const dlHdBarWrap = document.getElementById('dlHdBarWrap');
+const dlHdBar = document.getElementById('dlHdBar');
+let dlAbortCtrl = null;
+const savedHd = getDownloadedPackState('hd');
+if (savedHd && dlHdState && dlDownloadHdBtn) {
+  dlHdState.textContent = `${savedHd.mb} MB · Cached`;
+  dlDownloadHdBtn.textContent = 'Re-verify 4K';
+}
+if (dlDownloadHdBtn) {
+  dlDownloadHdBtn.addEventListener('click', async () => {
+    const msgEl = document.getElementById('dlStatusMsg');
+    if (dlAbortCtrl) {
+      dlAbortCtrl.abort();
+      dlAbortCtrl = null;
+      dlDownloadHdBtn.textContent = 'Download 4K';
+      if (msgEl) msgEl.textContent = 'Download cancelled';
+      return;
+    }
+    dlAbortCtrl = new AbortController();
+    dlDownloadHdBtn.textContent = 'Cancel';
+    if (dlHdBarWrap) dlHdBarWrap.style.display = 'block';
+    if (dlHdBar) dlHdBar.style.width = '2%';
+    try {
+      const state = await downloadAssetPack('hd', {
+        signal: dlAbortCtrl.signal,
+        onProgress: ({ loadedBytes, totalBytes, pct }) => {
+          if (dlHdBar) dlHdBar.style.width = `${pct}%`;
+          if (msgEl) msgEl.textContent = `Downloading HD 4K: ${pct}% (${(loadedBytes / 1048576).toFixed(1)}/${(totalBytes / 1048576).toFixed(1)} MB)`;
+        },
+      });
+      if (dlHdState) dlHdState.textContent = `${state.mb} MB · Cached`;
+      if (msgEl) msgEl.textContent = `Verified ${state.files} HD 4K files (SHA-256 OK)`;
+      dlDownloadHdBtn.textContent = 'Re-verify 4K';
+    } catch (err) {
+      if (err?.name !== 'AbortError' && msgEl) {
+        const localHint = location.origin === 'https://omkumar-rajput.github.io' ? '' : ' (CORS allows omkumar-rajput.github.io)';
+        msgEl.textContent = `Download paused${localHint}`;
+      }
+      dlDownloadHdBtn.textContent = 'Download 4K';
+    } finally {
+      dlAbortCtrl = null;
+    }
+  });
+}
 if (dlClearCacheBtn) {
   dlClearCacheBtn.addEventListener('click', async () => {
     const msgEl = document.getElementById('dlStatusMsg');
+    await clearDownloadedPack('hd');
     if ('caches' in window) {
       const keys = await caches.keys();
       await Promise.all(keys.map((k) => caches.delete(k)));
-      if (msgEl) msgEl.textContent = 'Cache cleared — reloads fresh';
-    } else if (msgEl) {
-      msgEl.textContent = 'No Cache Storage in browser';
     }
+    if (dlHdState) dlHdState.textContent = '247.9 MB · Live CDN';
+    if (dlHdBarWrap) dlHdBarWrap.style.display = 'none';
+    if (dlDownloadHdBtn) dlDownloadHdBtn.textContent = 'Download 4K';
+    if (msgEl) msgEl.textContent = 'Cache cleared — core loads from repo/CDN';
   });
 }
 let isWindowFocused = !document.hidden;

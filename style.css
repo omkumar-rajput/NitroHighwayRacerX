@@ -2745,6 +2745,8 @@ body.hide-ui #lobbyOverlay > * {
 }
 .dl-ok { color: #34d399; font-weight: 700; }
 .dl-note { color: rgba(203, 213, 225, 0.78); font-size: 10px; }
+.dl-bar-wrap { width: 100%; height: 5px; background: rgba(255, 255, 255, 0.12); border-radius: 999px; overflow: hidden; }
+.dl-bar { width: 0%; height: 100%; background: linear-gradient(90deg, #38bdf8, #34d399); transition: width 0.2s ease; }
 #coolModeToast {
   position: fixed;
   top: 16px;
