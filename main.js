@@ -3567,6 +3567,14 @@ function stepSimulation(isLastStep) {
       const absDx = Math.abs(dx);
       const pan = Math.max(-1, Math.min(1, dx / 18));
 
+      // Real traffic LOD switching + behind-camera cull (was defined in trafficAssets.js but never called!)
+      const isBehindOrTooFar = dz > 26 || dz < -(getActivePreset().drawDistance || 1850) * 0.85;
+      traffic.visible = !isBehindOrTooFar;
+      if (!isBehindOrTooFar && traffic.userData.setLod) {
+        const lodDist = 135 * (getActivePreset().lodDistanceScale || 1.0);
+        traffic.userData.setLod(dz < -lodDist);
+      }
+
       // Slipstream / Drafting detection right behind moving traffic
       if (dz < -5.0 && dz > -34.0 && absDx < 2.25 && speedKMH > 125) {
         isDraftingNow = true;

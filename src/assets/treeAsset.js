@@ -137,7 +137,7 @@ export function createTreeAsset(scene, barkPBR) {
   const FERN_MAX = 180;
   const GRASS_MAX = 60;
   const SPAN = 2250;
-  const LOD_SPLIT_Z = -180;
+  const LOD_SPLIT_Z = -135;
 
   const lodInst = {
     pine0: null, // { trunk, leaves }

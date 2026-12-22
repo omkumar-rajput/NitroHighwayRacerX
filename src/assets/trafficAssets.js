@@ -304,22 +304,24 @@ function createDetailedSemiHauler(paintMat, pools, envMap) {
   const chrome = new THREE.Mesh(s.chromeGeo, s.chromeMat);
   g.add(trailer, chassis, paintBody, windshield, chrome);
 
-  for (const [wx, wz] of [
-    [-1.32, -3.95],
-    [1.32, -3.95],
-    [-1.34, 1.15],
-    [1.34, 1.15],
-    [-1.34, 3.55],
-    [1.34, 3.55],
-  ]) {
-    const wGroup = new THREE.Group();
-    const t = new THREE.Mesh(s.tireGeo, s.tireMat);
-    const r = new THREE.Mesh(s.rimGeo, s.chromeMat);
-    wGroup.add(t, r);
-    wGroup.position.set(wx, 0.56, wz);
-    g.add(wGroup);
-    wheels.push(wGroup);
-  }
+  const wheelPositions = [
+    [-1.32, 0.56, -3.95],
+    [1.32, 0.56, -3.95],
+    [-1.34, 0.56, 1.15],
+    [1.34, 0.56, 1.15],
+    [-1.34, 0.56, 3.55],
+    [1.34, 0.56, 3.55],
+  ];
+  const tireMerged = mergeGeometries(
+    wheelPositions.map(([wx, wy, wz]) => s.tireGeo.clone().translate(wx, wy, wz)),
+    false
+  );
+  const rimMerged = mergeGeometries(
+    wheelPositions.map(([wx, wy, wz]) => s.rimGeo.clone().translate(wx, wy, wz)),
+    false
+  );
+  if (tireMerged) g.add(new THREE.Mesh(tireMerged, s.tireMat));
+  if (rimMerged) g.add(new THREE.Mesh(rimMerged, s.chromeMat));
 
   return { modelGroup: g, wheels, halfZ: 4.95, bodyW: 2.74, tailY: 1.05, shared: s };
 }
