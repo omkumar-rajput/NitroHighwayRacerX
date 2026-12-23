@@ -5,92 +5,8 @@ import {
   createRoadFrame,
   createBiomeResult,
 } from '../core/roadSpline.js';
-
-// Dedicated biome scratch for ridgedTerrainHeight: callers (terrain ribbons,
-// trees, mountain decor) hold their own biome/frame results across calls to
-// this helper, so it must never write into a caller-visible scratch.
-const _heightBiome = createBiomeResult();
-
-/**
- * Multi-octave ridged geological elevation function with continuous 6-biome modulation
- * (Mountain Peaks, Carved Parallel Riverbank/Riverbed, Timberland Forest, Red-Rock Canyon,
- * Grand Valley, and Elevated Skyline Viaduct) — zero per-frame allocations!
- */
-export function ridgedTerrainHeight(distFromRoad, s, sideSign = 1) {
-  if (distFromRoad <= 2.2) return -0.18;
-
-  const b = getHighwayBiomeAtDistanceInto(_heightBiome, s);
-  const viaductDrop = b.viaductWeight;
-  const valleyOpen = b.valleyWeight;
-  const canyonSteep = b.canyonWeight;
-
-  // River lateral signed distance from road shoulder boundary (distFromRoad = abs(x) - 19.35)
-  const worldAbsOffset = 19.35 + distFromRoad;
-  const xFromCenter = sideSign * worldAbsOffset;
-
-  // Roadside drainage shoulder vs viaduct cliff drop
-  let baseH;
-  if (distFromRoad < 9.5) {
-    const t = (distFromRoad - 2.2) / 7.3;
-    const swale = -0.35 * Math.sin(t * Math.PI);
-    const noise = Math.sin(s * 0.019 + sideSign) * 0.14;
-    const viadShoulder = -t * 14.5 * viaductDrop;
-    baseH = swale + noise * t + viadShoulder;
-  } else {
-    const d = distFromRoad - 9.5;
-    const asymPhase = sideSign > 0 ? 1.85 : -1.15;
-
-    const foothill =
-      (Math.sin(s * 0.0029 + asymPhase) * 0.5 + 0.5) *
-      (Math.cos(d * 0.011 + s * 0.0012) * 0.45 + 0.55) *
-      Math.min(1, d / 48) *
-      26;
-
-    const ridgeRawA = 1.0 - Math.abs(Math.sin(s * 0.0019 + d * 0.0038 + asymPhase * 0.8));
-    const ridgeRawB = 1.0 - Math.abs(Math.sin(s * 0.0041 - d * 0.0052 + sideSign * 2.1));
-    const ridgeFactor = Math.pow(ridgeRawA, 1.85) * 0.68 + Math.pow(ridgeRawB, 2.2) * 0.32;
-
-    const spur =
-      Math.sin(s * 0.012 + d * 0.026 + sideSign * 1.4) *
-      Math.cos(s * 0.0085 - d * 0.019) *
-      Math.min(1, d / 26) *
-      14;
-
-    const terrace = Math.sin(d * 0.085 + s * 0.022) * 2.1 * Math.min(1, d / 16);
-
-    const distGain = Math.pow(Math.min(d, 1080) / 1080, 1.08);
-    // Biome sculpt scaling: valleys push peaks further out; canyons rise sharply close to road; viaduct drops near floor
-    const valleyAtten = 1.0 - valleyOpen * Math.max(0, 1 - d / 210) * 0.78;
-    const canyonWall = canyonSteep * (1.0 - Math.exp(-d / 28)) * (46 + distGain * 110);
-    const farHorizonSil = Math.max(0, d - 160) * 0.15 * (0.55 + 0.45 * Math.sin(s * 0.0014 + sideSign * 2.1));
-    const mountainMass = (ridgeFactor * (32 + distGain * 390) + foothill + spur + terrace + farHorizonSil) * valleyAtten;
-    const viaductValleyFloor = -14.8 * viaductDrop * Math.exp(-d / 85);
-
-    baseH = Math.max(-16.0, mountainMass + canyonWall + viaductValleyFloor - 0.8);
-  }
-
-  // Smoothly slope the near shoulder & carve natural riverbed so driver sees wide shimmering river alongside guardrails!
-  if (b.riverPresence > 0.02 && Math.sign(b.riverCenterOffset) === sideSign) {
-    const absRiverCenter = Math.abs(b.riverCenterOffset);
-    const distFromRiver = Math.abs(xFromCenter - b.riverCenterOffset);
-    const chHalf = b.riverHalfWidth;
-    const bankOuter = chHalf + 20.0;
-    // Gently slope from shoulder down toward water level (-2.6m) with zero visual berm
-    if (worldAbsOffset < absRiverCenter - chHalf) {
-      const shoulderToRiverT = Math.max(0, Math.min(1, distFromRoad / Math.max(4.0, absRiverCenter - chHalf - 19.35)));
-      const slopeTarget = -0.35 - shoulderToRiverT * 2.35;
-      baseH = THREE.MathUtils.lerp(baseH, slopeTarget, b.riverPresence * 0.96);
-    }
-    if (distFromRiver < bankOuter) {
-      const bankT = Math.max(0, Math.min(1, (bankOuter - distFromRiver) / 20.0));
-      const smoothBank = bankT * bankT * (3 - 2 * bankT);
-      const bedDepth = distFromRiver < chHalf ? -6.2 : -2.45 * smoothBank;
-      baseH = THREE.MathUtils.lerp(baseH, bedDepth, b.riverPresence * smoothBank);
-    }
-  }
-
-  return baseH;
-}
+import { ridgedTerrainHeight } from '../core/terrainMath.js';
+export { ridgedTerrainHeight };
 
 /**
  * Photorealistic Procedural Multi-Biome Mountain Terrain:
@@ -203,12 +119,15 @@ export function createTerrainAsset(scene, terrainPBR) {
           vec3 oliveSlope = vec3(0.32, 0.39, 0.16);
           vec3 meadowTint = mix(richAlpine, mix(oliveSlope, goldenMeadow, clamp(0.45 + 0.45 * meadowMacro, 0.0, 1.0)), 0.65);
           diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.56 + meadowTint * 0.62, upMask * baseW * 0.52);
+          // Subtle forest-floor AO darkening under tree bands (bridges trees <-> earth!)
+          float forestBand = smoothstep(8.0, 26.0, abs(wpScroll.x) - 19.5) * smoothstep(140.0, 58.0, abs(wpScroll.x) - 19.5) * upMask;
+          diffuseColor.rgb *= mix(1.0, 0.78, forestBand * 0.65);
           diffuseColor.rgb *= (0.86 + 0.22 * detailBreak);
-          // Crisp rock strata on steeper hillsides so slopes read as carved rock, never smooth brown clay
-          float cliffMask = smoothstep(0.68, 0.26, vWorldNorm.y);
-          float strata = 0.80 + 0.24 * sin(wpScroll.y * 0.62 + wpScroll.z * 0.045 + sin(wpScroll.x * 0.08) * 1.5);
-          vec3 rockBreak = sampleTriplanarCliff(wpScroll, vWorldNorm, 0.048) * 1.55;
-          diffuseColor.rgb = mix(diffuseColor.rgb, rockBreak * strata, cliffMask * 0.62);
+          // Crisp rock strata only on genuinely steep cliffs so meadows stay lush sunlit alpine green
+          float cliffMask = smoothstep(0.56, 0.20, vWorldNorm.y);
+          float strata = 0.84 + 0.22 * sin(wpScroll.y * 0.62 + wpScroll.z * 0.045 + sin(wpScroll.x * 0.08) * 1.5);
+          vec3 rockBreak = sampleTriplanarCliff(wpScroll, vWorldNorm, 0.048) * 1.85;
+          diffuseColor.rgb = mix(diffuseColor.rgb, rockBreak * strata, cliffMask * 0.56);
           // Subtle sunlit snowcaps on high distant alpine ridges
           float peakSnow = smoothstep(70.0, 155.0, wpScroll.y) * smoothstep(0.16, 0.58, vWorldNorm.y);
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.88, 0.92, 0.98), peakSnow * 0.88);
@@ -224,19 +143,21 @@ export function createTerrainAsset(scene, terrainPBR) {
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
-        float steepRock = smoothstep(0.68, 0.30, vWorldNorm.y);
-        if (steepRock > 0.05) {
+        float steepRock = smoothstep(0.58, 0.22, vWorldNorm.y);
+        if (steepRock > 0.05 && uSnowTheme <= 0.5) {
           vec3 cn = texture2D(uCliffNor, vTerUv * 3.8).rgb * 2.0 - 1.0;
-          normal = normalize(normal + vec3(cn.xy * (0.95 * steepRock), 0.0));
+          normal = normalize(normal + vec3(cn.xy * (0.85 * steepRock), 0.0));
         }`
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
         if (uSnowTheme > 0.5) {
-          float iceNoise = sin(vTerUv.x * 48.0 + sin(vTerUv.y * 36.0)) * cos(vTerUv.y * 42.0);
-          float snowGlint = smoothstep(0.35, 0.88, iceNoise) * clamp(vSplat.w, 0.0, 1.0);
-          roughnessFactor = mix(0.92, 0.44, snowGlint);
+          // Organic world-locked multi-octave drift sheen (eliminates repeating circular bump spots!)
+          float wA = sin(wpScroll.x * 0.055 + wpScroll.z * 0.032) * cos(wpScroll.z * 0.048 - wpScroll.x * 0.021);
+          float wB = sin(wpScroll.x * 0.14 - wpScroll.z * 0.11 + wA * 2.1);
+          float snowGlint = smoothstep(0.65, 0.96, wA * 0.6 + wB * 0.4) * clamp(vSplat.w, 0.0, 1.0);
+          roughnessFactor = mix(0.95, 0.64, snowGlint);
         }`
       );
   };
@@ -461,6 +382,7 @@ export function createTerrainAsset(scene, terrainPBR) {
   function update(roadDistance, isSnow = false) {
     snowThemeUniform.value = isSnow ? 1.0 : 0.0;
     roadDistUniform.value = roadDistance;
+    terrainMat.normalScale.set(isSnow ? 0.42 : 1.65, isSnow ? 0.42 : 1.65);
     updateRibbon(leftTerrain, roadDistance, isSnow);
     updateRibbon(rightTerrain, roadDistance, isSnow);
   }

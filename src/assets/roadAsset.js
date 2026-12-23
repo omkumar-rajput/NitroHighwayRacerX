@@ -263,6 +263,37 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
   const leftCurbRibbon = buildRoadRibbon(-19.55, -HALF_WIDTH, 0.08, 1, 0.08, curbMat);
   const rightCurbRibbon = buildRoadRibbon(HALF_WIDTH, 19.55, 0.08, 1, 0.08, curbMat);
 
+  // Continuous gravel-to-grass transition skirts bridging the curb seam cleanly into terrain!
+  const skirtMat = new THREE.MeshStandardMaterial({
+    map: concretePBR.map,
+    normalMap: concretePBR.normalMap,
+    color: 0x6f685a,
+    roughness: 0.96,
+    metalness: 0.0,
+    transparent: true,
+    opacity: 0.92,
+    depthWrite: true,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+  });
+  skirtMat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vSkirtUv;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvSkirtUv = uv;');
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vSkirtUv;')
+      .replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        float edgeFade = smoothstep(0.0, 0.18, vSkirtUv.x) * smoothstep(1.0, 0.22, vSkirtUv.x);
+        float grit = 0.85 + 0.15 * sin(vSkirtUv.y * 42.0 + sin(vSkirtUv.x * 16.0) * 3.0);
+        diffuseColor.rgb *= grit;
+        diffuseColor.a *= edgeFade;`
+      );
+  };
+  const leftSkirtRibbon = buildRoadRibbon(-25.5, -19.45, -0.06, 1, 0.05, skirtMat);
+  const rightSkirtRibbon = buildRoadRibbon(19.45, 25.5, -0.06, 1, 0.05, skirtMat);
+
   function updateRibbon(ribbon, roadDistance) {
     const pos = ribbon.posAttr.array;
     const norm = ribbon.normAttr.array;
@@ -419,13 +450,31 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
     roughness: 0.84,
     metalness: 0.06,
   });
-  // Merge each concrete overpass bridge into 1 single draw call (3 total instead of 15!)
+  // Detailed concrete box-girder overpass bridge with chamfered haunches, pier caps, recessed parapets & steel guard railing!
   const bridgeParts = [
-    new THREE.BoxGeometry(58, 1.8, 9.2).translate(0, 12.2, 0),
-    new THREE.BoxGeometry(58, 1.1, 0.5).translate(0, 13.5, 4.35),
-    new THREE.BoxGeometry(58, 1.1, 0.5).translate(0, 13.5, -4.35),
-    new THREE.BoxGeometry(2.2, 13.2, 5.2).translate(-22.2, 6.2, 0),
-    new THREE.BoxGeometry(2.2, 13.2, 5.2).translate(22.2, 6.2, 0),
+    new THREE.BoxGeometry(58, 1.5, 9.6).translate(0, 12.25, 0),
+    new THREE.BoxGeometry(58, 0.42, 10.2).translate(0, 13.05, 0),
+    // Recessed soffit longitudinal box ribs underneath deck
+    new THREE.BoxGeometry(56, 0.65, 1.4).translate(0, 11.2, -2.8),
+    new THREE.BoxGeometry(56, 0.65, 1.4).translate(0, 11.2, 2.8),
+    // Chamfered haunches flaring cleanly onto side piers
+    new THREE.BoxGeometry(9.0, 1.2, 8.2).translate(-21.6, 11.1, 0),
+    new THREE.BoxGeometry(9.0, 1.2, 8.2).translate(21.6, 11.1, 0),
+    // Concrete side parapets + raised safety rails
+    new THREE.BoxGeometry(58, 0.95, 0.48).translate(0, 13.7, 4.75),
+    new THREE.BoxGeometry(58, 0.95, 0.48).translate(0, 13.7, -4.75),
+    new THREE.BoxGeometry(58, 0.16, 0.22).translate(0, 14.55, 4.75),
+    new THREE.BoxGeometry(58, 0.16, 0.22).translate(0, 14.55, -4.75),
+    // Twin flared piers + cap beams + foundations
+    new THREE.BoxGeometry(2.6, 11.2, 6.2).translate(-22.2, 5.2, 0),
+    new THREE.BoxGeometry(2.6, 11.2, 6.2).translate(22.2, 5.2, 0),
+    new THREE.BoxGeometry(3.8, 0.95, 7.6).translate(-22.2, 10.65, 0),
+    new THREE.BoxGeometry(3.8, 0.95, 7.6).translate(22.2, 10.65, 0),
+    // Railing verticals along front & back fascia
+    ...[-24, -18, -12, -6, 0, 6, 12, 18, 24].flatMap((rx) => [
+      new THREE.BoxGeometry(0.18, 0.8, 0.18).translate(rx, 14.25, 4.75),
+      new THREE.BoxGeometry(0.18, 0.8, 0.18).translate(rx, 14.25, -4.75),
+    ]),
   ].map((g) => (g.index ? g.toNonIndexed() : g));
   const mergedOverpassGeo = mergeGeometries(bridgeParts, false);
 
@@ -462,6 +511,8 @@ export function createRoadAsset(scene, asphaltPBR, concretePBR) {
     updateRibbon(asphaltRibbon, roadDistance);
     updateRibbon(leftCurbRibbon, roadDistance);
     updateRibbon(rightCurbRibbon, roadDistance);
+    updateRibbon(leftSkirtRibbon, roadDistance);
+    updateRibbon(rightSkirtRibbon, roadDistance);
 
     const baseMarkerS = Math.floor(roadDistance / MARKER_SPACING) * MARKER_SPACING;
     let mIdx = 0;

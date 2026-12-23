@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { getHd4kBaseUrl } from '../core/assetLoader.js';
 import {
   getRoadFrameInto,
   getHighwayBiomeAtDistanceInto,
@@ -22,10 +23,10 @@ export function createGuardrailAsset(scene) {
   const _frame = createRoadFrame();
   const _biome = createBiomeResult();
   const railMat = new THREE.MeshStandardMaterial({
-    color: 0xc2cad4,
-    metalness: 0.86,
-    roughness: 0.34,
-    envMapIntensity: 1.25,
+    color: 0xaeb7c2,
+    metalness: 0.88,
+    roughness: 0.36,
+    envMapIntensity: 1.15,
     side: THREE.DoubleSide,
   });
 
@@ -48,17 +49,29 @@ export function createGuardrailAsset(scene) {
   const RAIL_X = 19.62;
   const POST_X = 19.82;
 
+  // True 6-point corrugated W-beam galvanized steel highway guardrail profile!
+  const W_PROFILE = [
+    [0.02, 0.42, 0.85, -0.45],
+    [-0.10, 0.54, 0.92, 0.38],
+    [0.04, 0.66, 0.96, 0.0],
+    [-0.10, 0.78, 0.92, -0.38],
+    [0.02, 0.90, 0.85, 0.45],
+  ];
+  const PROF_LEN = W_PROFILE.length;
+
   function buildRailRibbon(xOffset) {
-    const vertCount = SLICE_COUNT * 2;
+    const vertCount = SLICE_COUNT * PROF_LEN;
     const positions = new Float32Array(vertCount * 3);
     const normals = new Float32Array(vertCount * 3);
     const indices = [];
     for (let i = 0; i < SLICE_COUNT - 1; i++) {
-      const a = i * 2;
-      const b = i * 2 + 1;
-      const c = (i + 1) * 2;
-      const d = (i + 1) * 2 + 1;
-      indices.push(a, c, b, b, c, d);
+      for (let p = 0; p < PROF_LEN - 1; p++) {
+        const a = i * PROF_LEN + p;
+        const b = a + 1;
+        const c = (i + 1) * PROF_LEN + p;
+        const d = c + 1;
+        indices.push(a, c, b, b, c, d);
+      }
     }
 
     const geo = new THREE.BufferGeometry();
@@ -89,23 +102,19 @@ export function createGuardrailAsset(scene) {
     for (let i = 0; i < SLICE_COUNT; i++) {
       const z = START_Z - i * SLICE_STEP;
       const f = getRoadFrameInto(_frame, roadDistance, z);
-      const pIdx = i * 6;
-      pos[pIdx] = f.x + ribbon.xOffset;
-      pos[pIdx + 1] = f.y + 0.42;
-      pos[pIdx + 2] = z;
-      pos[pIdx + 3] = f.x + ribbon.xOffset;
-      pos[pIdx + 4] = f.y + 1.02;
-      pos[pIdx + 5] = z;
+      const cosY = Math.cos(f.yaw);
+      const sinY = Math.sin(f.yaw);
+      for (let p = 0; p < PROF_LEN; p++) {
+        const [dxProf, dyProf, nxProf, nyProf] = W_PROFILE[p];
+        const idx3 = (i * PROF_LEN + p) * 3;
+        pos[idx3] = f.x + ribbon.xOffset + sideInward * (-dxProf);
+        pos[idx3 + 1] = f.y + dyProf;
+        pos[idx3 + 2] = z;
 
-      // Analytical inward normal (zero computeVertexNormals per frame!)
-      const nx = sideInward * Math.cos(f.yaw);
-      const nz = sideInward * Math.sin(f.yaw);
-      norm[pIdx] = nx;
-      norm[pIdx + 1] = 0.2;
-      norm[pIdx + 2] = nz;
-      norm[pIdx + 3] = nx;
-      norm[pIdx + 4] = 0.2;
-      norm[pIdx + 5] = nz;
+        norm[idx3] = sideInward * nxProf * cosY;
+        norm[idx3 + 1] = nyProf;
+        norm[idx3 + 2] = sideInward * nxProf * sinY;
+      }
     }
     ribbon.posAttr.needsUpdate = true;
     ribbon.normAttr.needsUpdate = true;
@@ -130,10 +139,12 @@ export function createGuardrailAsset(scene) {
   reflInst.frustumCulled = false;
   scene.add(reflInst);
 
-  // Photogrammetry Concrete Jersey Barriers along viaduct & canyon zones (near budget: 24 pairs <= 420m)
-  const BARRIER_PAIRS = 24;
+  // Photogrammetry Concrete Jersey Barriers (flushed strictly outside guardrail edge in viaduct/canyon — zero overlap!)
+  const BARRIER_PAIRS = 20;
   let barrierInst = null;
-  envLoader.load('./assets/models/env/concrete_road_barrier_02.glb', (gltf) => {
+  const hdBaseG = getHd4kBaseUrl();
+  const barrierUrl = hdBaseG ? `${hdBaseG}/lods/concrete_road_barrier_lod0.glb` : './assets/models/env/concrete_road_barrier_02.glb';
+  envLoader.load(barrierUrl, (gltf) => {
     let bGeo = null;
     let bMat = null;
     gltf.scene.traverse((o) => {
@@ -199,7 +210,8 @@ export function createGuardrailAsset(scene) {
         if (bio.viaductWeight < 0.35 && bio.canyonWeight < 0.45) continue;
         const f = getRoadFrameInto(_frame, roadDistance, z);
         for (const side of [-1, 1]) {
-          dummy.position.set(f.x + side * 19.15, f.y + 0.02, z);
+          // Place outside guardrail line (19.62) so concrete Jersey barriers never clip W-beam!
+          dummy.position.set(f.x + side * 20.55, f.y - 0.04, z);
           dummy.rotation.set(0, f.yaw, 0);
           dummy.scale.set(1.0, 1.0, 1.35);
           dummy.updateMatrix();
