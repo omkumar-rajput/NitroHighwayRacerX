@@ -57,8 +57,8 @@ export async function getStorageInfo() {
     if (!navigator.storage?.estimate) return { quotaMB: null, usageMB: null, freeMB: null, persisted: false };
     const est = await navigator.storage.estimate();
     const persisted = navigator.storage.persisted ? await navigator.storage.persisted() : false;
-    const quotaMB = est.quota ? Math.round(est.quota / 1048576) : null;
-    const usageMB = est.usage ? Math.round(est.usage / 1048576) : null;
+    const quotaMB = typeof est.quota === 'number' ? Math.round(est.quota / 1048576) : null;
+    const usageMB = typeof est.usage === 'number' ? Math.round(est.usage / 1048576) : null;
     return {
       quotaMB,
       usageMB,
@@ -166,19 +166,38 @@ export async function downloadHdPack({
   const totalBytes = manifest.totalBytes || entries.reduce((s, e) => s + (e.bytes || 0), 0);
   const cache = 'caches' in window ? await caches.open(HD_CACHE_NAME) : null;
 
+  // Prioritize roads, terrain, audio, core vehicles, trees, rocks, buildings & props first
+  // so even in browsers with <2 GB Cache Storage quota (Safari / Incognito), the highest-impact
+  // assets cache locally and any remaining files stream seamlessly on-demand once opted in!
+  const priorityScore = (e) => {
+    if (e.category === '01_roads_asphalt_decals') return 1;
+    if (e.category === '02_terrain_biomes_heightmaps') return 2;
+    if (e.category === '09_audio_sfx') return 3;
+    if (e.category === '03_foliage_atlases_trees_plants') return 4;
+    if (e.category === '04_rocks_cliffs_geology') return 5;
+    if (e.category === '05_buildings_bridges_structures') return 6;
+    if (e.category === '06_roadside_props_infrastructure') return 7;
+    if (e.category === '07_vehicles_traffic') return 8;
+    return 9; // 08_hdris_skies (large 20-28MB skies stream smoothly on demand if quota fills)
+  };
+  const ordered = [...entries].sort((a, b) => priorityScore(a) - priorityScore(b));
+
   let loadedBytes = 0;
+  let cachedBytes = 0;
+  let cachedFiles = 0;
   let completedFiles = 0;
+  let quotaHit = false;
   const startMs = performance.now();
   let nextIdx = 0;
   let downloadedAny = 0;
 
   async function worker() {
-    while (nextIdx < entries.length) {
+    while (nextIdx < ordered.length) {
       if (signal?.aborted) throw new DOMException('Paused', 'AbortError');
       if (isDrivingFast()) {
         await new Promise((r) => setTimeout(r, 120)); // gentle bandwidth/CPU throttle while racing fast
       }
-      const entry = entries[nextIdx++];
+      const entry = ordered[nextIdx++];
       const cKey = _cacheKeyFor(entry.path);
 
       // Resume: skip files already cached!
@@ -186,12 +205,14 @@ export async function downloadHdPack({
         const hit = await cache.match(cKey);
         if (hit) {
           loadedBytes += entry.bytes || 0;
+          cachedBytes += entry.bytes || 0;
+          cachedFiles++;
           completedFiles++;
           onProgress?.({
             loadedBytes,
             totalBytes,
             completedFiles,
-            totalFiles: entries.length,
+            totalFiles: ordered.length,
             pct: Math.min(100, Math.round((loadedBytes / Math.max(1, totalBytes)) * 100)),
             speedMBs: 0,
             file: entry.path,
@@ -199,6 +220,13 @@ export async function downloadHdPack({
           });
           continue;
         }
+      }
+
+      // If browser Cache Storage quota is full (e.g. Incognito / Safari ~1 GB cap),
+      // stop filling disk and switch remaining assets to on-demand opt-in CDN streaming!
+      if (quotaHit) {
+        completedFiles++;
+        continue;
       }
 
       let buf;
@@ -221,50 +249,64 @@ export async function downloadHdPack({
         buf = await fetchWithFailover(getEntryCandidates(entry, activeBase), entry.sha256, signal);
       }
 
-      if (cache) {
-        await cache.put(
-          cKey,
-          new Response(buf, {
-            headers: {
-              'Content-Type': entry.path.endsWith('.ktx2') ? 'image/ktx2'
-                : entry.path.endsWith('.glb') ? 'model/gltf-binary'
-                : entry.path.endsWith('.webp') ? 'image/webp'
-                : entry.path.endsWith('.ogg') ? 'audio/ogg'
-                : entry.path.endsWith('.wav') ? 'audio/wav'
-                : 'application/octet-stream',
-              'X-Nitro-Sha256': entry.sha256 || '',
-            },
-          })
-        );
+      if (cache && !quotaHit) {
+        try {
+          await cache.put(
+            cKey,
+            new Response(buf, {
+              headers: {
+                'Content-Type': entry.path.endsWith('.ktx2') ? 'image/ktx2'
+                  : entry.path.endsWith('.glb') ? 'model/gltf-binary'
+                  : entry.path.endsWith('.webp') ? 'image/webp'
+                  : entry.path.endsWith('.ogg') ? 'audio/ogg'
+                  : entry.path.endsWith('.wav') ? 'audio/wav'
+                  : 'application/octet-stream',
+                'X-Nitro-Sha256': entry.sha256 || '',
+              },
+            })
+          );
+          cachedBytes += buf.byteLength;
+          cachedFiles++;
+        } catch (qErr) {
+          if (qErr?.name === 'QuotaExceededError' || /quota/i.test(qErr?.message || '')) {
+            quotaHit = true;
+          } else {
+            throw qErr;
+          }
+        }
       }
       loadedBytes += buf.byteLength;
       downloadedAny += buf.byteLength;
       completedFiles++;
       const elapsedSec = Math.max(0.1, (performance.now() - startMs) / 1000);
-      if (completedFiles % 4 === 0 || completedFiles === entries.length) {
+      if (completedFiles % 4 === 0 || completedFiles === ordered.length || quotaHit) {
         onProgress?.({
-          loadedBytes,
+          loadedBytes: quotaHit ? cachedBytes : loadedBytes,
           totalBytes,
           completedFiles,
-          totalFiles: entries.length,
-          pct: Math.min(100, Math.round((loadedBytes / Math.max(1, totalBytes)) * 100)),
+          totalFiles: ordered.length,
+          pct: quotaHit ? 100 : Math.min(100, Math.round((loadedBytes / Math.max(1, totalBytes)) * 100)),
           speedMBs: +(downloadedAny / 1048576 / elapsedSec).toFixed(1),
           file: entry.path,
           resumed: false,
+          hybridStream: quotaHit,
         });
       }
     }
   }
 
   // Persist partial state in case of pause
-  const workerCount = Math.min(concurrency, Math.max(1, entries.length));
+  const workerCount = Math.min(concurrency, Math.max(1, ordered.length));
   await Promise.all(Array.from({ length: workerCount }, () => worker()));
 
   const status = {
     installed: true,
+    mode: quotaHit ? 'hybrid-stream' : 'full-offline',
     packVersion: manifest.packVersion,
     activeBase,
     totalEntries: entries.length,
+    cachedEntries: cachedFiles,
+    cachedMB: +(cachedBytes / 1048576).toFixed(1),
     totalFiles: manifest.totalFiles,
     bytes: totalBytes,
     mb: +(totalBytes / 1048576).toFixed(1),
@@ -315,7 +357,8 @@ export async function deleteHdPack() {
 
 /**
  * Fetches an HD asset from Cache Storage (preferred, 0 network) or falls back to
- * same-origin /cdn-local/ on localhost when pack is marked installed.
+ * on-demand opt-in streaming (same-origin /cdn-local/ on localhost, Cloudflare Pages
+ * primary -> mirror in production) ONLY when the HD pack is marked installed!
  */
 export async function fetchHdPackArrayBuffer(entry) {
   if (!entry) return null;
@@ -324,22 +367,21 @@ export async function fetchHdPackArrayBuffer(entry) {
     const hit = await cache.match(_cacheKeyFor(entry.path));
     if (hit) return await hit.arrayBuffer();
   }
-  if (isLocalDevHost()) {
-    if (entry.chunks?.length) {
-      const parts = [];
-      for (const ch of entry.chunks) {
-        const r = await fetch(`${HD_LOCAL_BASE}/${ch.path}`);
-        if (!r.ok) return null;
-        parts.push(new Uint8Array(await r.arrayBuffer()));
-      }
-      const total = parts.reduce((s, p) => s + p.byteLength, 0);
-      const joined = new Uint8Array(total);
-      let off = 0;
-      for (const p of parts) { joined.set(p, off); off += p.byteLength; }
-      return joined.buffer;
+  if (!isHdPackInstalled()) return null;
+  const { activeBase } = await loadHdManifest().catch(() => ({ activeBase: HD_CDN_PRIMARY }));
+  if (entry.chunks?.length) {
+    const parts = [];
+    for (const ch of entry.chunks) {
+      const urls = getChunkCandidates(ch.path, activeBase);
+      const buf = await fetchWithFailover(urls, ch.sha256).catch(() => null);
+      if (!buf) return null;
+      parts.push(new Uint8Array(buf));
     }
-    const r = await fetch(`${HD_LOCAL_BASE}/${entry.path}`);
-    return r.ok ? await r.arrayBuffer() : null;
+    const total = parts.reduce((s, p) => s + p.byteLength, 0);
+    const joined = new Uint8Array(total);
+    let off = 0;
+    for (const p of parts) { joined.set(p, off); off += p.byteLength; }
+    return joined.buffer;
   }
-  return null;
+  return await fetchWithFailover(getEntryCandidates(entry, activeBase), entry.sha256).catch(() => null);
 }

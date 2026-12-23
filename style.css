@@ -2653,13 +2653,19 @@ body.hide-ui #lobbyOverlay > * {
 #fps {
   display: none;
   position: static !important;
+  flex-basis: 100%;
   margin: 4px 0 !important;
-  background: rgba(6, 10, 18, 0.72);
-  padding: 3px 8px;
+  background: rgba(6, 10, 18, 0.84);
+  padding: 5px 8px;
   border-radius: 6px;
   font-size: 10px !important;
+  line-height: 1.38;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   color: #38bdf8;
+  white-space: pre-line;
+}
+#hud:has(#fps[style*="block"]) {
+  max-width: 680px !important;
 }
 
 /* Hide bottom controls strip by default; press ? to toggle */

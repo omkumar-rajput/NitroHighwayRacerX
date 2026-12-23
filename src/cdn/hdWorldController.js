@@ -909,8 +909,8 @@ export function createHdWorldController({
     const envIdx = getEnvModeIdx();
     const envMode = getEnvMode();
 
-    // Priority 1: Immediate sky, road, terrain & ridged mountain ring
-    await Promise.all([
+    // Priority 1: Immediate sky, road, terrain & ridged mountain ring (non-blocking settled so one hiccup never stalls forest/structures!)
+    await Promise.allSettled([
       applyHdHdri(token, reg, envIdx, 'alpine'),
       applyHdRoad(token, reg, envMode),
       applyHdTerrainAndPeaks(token, reg, 'alpine'),
@@ -918,10 +918,10 @@ export function createHdWorldController({
     if (token !== activateToken || !active) return;
 
     // Priority 2: Photoreal forest + impostors + cliffs + grounded structures + traffic + audio
-    buildPhotorealForest(token, reg).catch(() => {});
-    buildGroundedStructuresAndSkyProps(token, reg).catch(() => {});
-    swapTrafficFleetHd(token, reg).catch(() => {});
-    loadHdAudio(token, reg).catch(() => {});
+    buildPhotorealForest(token, reg).catch((e) => console.warn('[HD Forest]', e));
+    buildGroundedStructuresAndSkyProps(token, reg).catch((e) => console.warn('[HD Structures]', e));
+    swapTrafficFleetHd(token, reg).catch((e) => console.warn('[HD Traffic]', e));
+    loadHdAudio(token, reg).catch((e) => console.warn('[HD Audio]', e));
     syncProof();
   }
 

@@ -1,0 +1,351 @@
+{
+  "consoleErrors": [],
+  "pageErrors": [],
+  "webglWarnings": [],
+  "modeACdnRequestsCount": 0,
+  "modeBCdnRequestsCount": 1269,
+  "statsHighA": {
+    "fps": 60,
+    "frameMs": 17.2,
+    "calls": 484,
+    "triangles": 508254,
+    "geometries": 628,
+    "textures": 143,
+    "heapMB": 188.4,
+    "governor": {
+      "mode": "manual",
+      "rungIndex": 0,
+      "rungCount": 4,
+      "current": {
+        "presetId": "HIGH",
+        "prScale": 1
+      },
+      "emaMs": 17.03,
+      "targetMs": 16.67,
+      "overMs": 0,
+      "underMs": 0,
+      "changes": 0,
+      "lastEvent": null
+    },
+    "presetId": "HIGH",
+    "assetProof": {
+      "modeLabel": "BASE CORE (HIGH — LOW–ULTRA)",
+      "hdActive": false,
+      "tier": "core",
+      "baseUrl": "./assets",
+      "registryMapped": 0,
+      "registryTotal": 0,
+      "basicFallbackLeaks": 0,
+      "ktx2": true,
+      "ktx2LoadedCount": 0,
+      "hdri": "☀ SUNNY AFTERNOON · 1K Core (sunny.hdr)",
+      "modelsLoaded": 0,
+      "lods": {
+        "lod0": 0,
+        "lod1": 0,
+        "lod2": 0,
+        "lod3": 0
+      },
+      "csm": {
+        "enabled": false,
+        "cascades": 0,
+        "mapSize": 1024,
+        "maxFar": 230
+      },
+      "hdVramMB": 0,
+      "renderScale": 1,
+      "textures": {}
+    },
+    "sim": {
+      "stepHz": 60,
+      "maxSteps": 5,
+      "totalSteps": 250,
+      "simTimeSec": 4.1667,
+      "pendingSec": 0.01523,
+      "droppedSec": 0
+    }
+  },
+  "statsUltraA": {
+    "fps": 59,
+    "frameMs": 17.5,
+    "calls": 486,
+    "triangles": 557646,
+    "geometries": 635,
+    "textures": 144,
+    "heapMB": 193.7,
+    "governor": {
+      "mode": "manual",
+      "rungIndex": 0,
+      "rungCount": 4,
+      "current": {
+        "presetId": "ULTRA",
+        "prScale": 1
+      },
+      "emaMs": 17.46,
+      "targetMs": 16.67,
+      "overMs": 0,
+      "underMs": 0,
+      "changes": 0,
+      "lastEvent": null
+    },
+    "presetId": "ULTRA",
+    "assetProof": {
+      "modeLabel": "BASE CORE (ULTRA — LOW–ULTRA)",
+      "hdActive": false,
+      "tier": "core",
+      "baseUrl": "./assets",
+      "registryMapped": 0,
+      "registryTotal": 0,
+      "basicFallbackLeaks": 0,
+      "ktx2": true,
+      "ktx2LoadedCount": 0,
+      "hdri": "☀ SUNNY AFTERNOON · 1K Core (sunny.hdr)",
+      "modelsLoaded": 0,
+      "lods": {
+        "lod0": 0,
+        "lod1": 0,
+        "lod2": 0,
+        "lod3": 0
+      },
+      "csm": {
+        "enabled": false,
+        "cascades": 0,
+        "mapSize": 2048,
+        "maxFar": 230
+      },
+      "hdVramMB": 0,
+      "renderScale": 1,
+      "textures": {}
+    },
+    "sim": {
+      "stepHz": 60,
+      "maxSteps": 5,
+      "totalSteps": 388,
+      "simTimeSec": 6.4667,
+      "pendingSec": 0.01513,
+      "droppedSec": 0
+    }
+  },
+  "statsExtB": {
+    "fps": 22,
+    "frameMs": 45.3,
+    "calls": 494,
+    "triangles": 23298383,
+    "geometries": 712,
+    "textures": 314,
+    "heapMB": 516.8,
+    "governor": {
+      "mode": "manual",
+      "rungIndex": 1,
+      "rungCount": 4,
+      "current": {
+        "presetId": "EXTREME",
+        "prScale": 0.88
+      },
+      "emaMs": 46.74,
+      "targetMs": 16.67,
+      "overMs": 785,
+      "underMs": 0,
+      "changes": 1,
+      "lastEvent": {
+        "rungIndex": 1,
+        "reason": "shed",
+        "emaMs": 43.9,
+        "presetId": "EXTREME",
+        "prScale": 0.88
+      }
+    },
+    "presetId": "EXTREME",
+    "assetProof": {
+      "modeLabel": "HD REAL-WORLD PACK (EXTREME — 851/851 Registered)",
+      "hdActive": true,
+      "tier": "hd",
+      "baseUrl": "/cdn-local",
+      "registryMapped": 851,
+      "registryTotal": 851,
+      "basicFallbackLeaks": 0,
+      "ktx2": true,
+      "ktx2LoadedCount": 19,
+      "hdri": "☀ SUNNY AFTERNOON · 4K HDR (aristea_wreck_puresky)",
+      "modelsLoaded": 50,
+      "lods": {
+        "lod0": 128,
+        "lod1": 240,
+        "lod2": 48,
+        "lod3": 448
+      },
+      "csm": {
+        "enabled": true,
+        "cascades": 4,
+        "mapSize": 1024,
+        "maxFar": 440
+      },
+      "hdVramMB": 61.5,
+      "renderScale": 0.88,
+      "textures": {
+        "cliff": "1024px KTX2",
+        "terrain": "2048px KTX2",
+        "asphalt": "2048px KTX2"
+      }
+    },
+    "sim": {
+      "stepHz": 60,
+      "maxSteps": 5,
+      "totalSteps": 121,
+      "simTimeSec": 2.0167,
+      "pendingSec": 0.00123,
+      "droppedSec": 0
+    }
+  },
+  "hdStatusFinal": {
+    "hdRoadApplied": true,
+    "hdTerrainApplied": true,
+    "hdTreesReady": true,
+    "hdMountainRingActive": true,
+    "hdHdriApplied": true,
+    "hdStructuresCount": 9,
+    "hdTrafficSwapped": 44,
+    "hdAudioLoaded": true,
+    "hdDecalsCount": 8,
+    "lods": {
+      "lod0": 128,
+      "lod1": 240,
+      "lod2": 48,
+      "lod3": 448
+    },
+    "leakReport": {
+      "leaks": 0,
+      "details": []
+    }
+  },
+  "statsRollback": {
+    "fps": 56,
+    "frameMs": 18.9,
+    "calls": 480,
+    "triangles": 525016,
+    "geometries": 664,
+    "textures": 187,
+    "heapMB": 233.5,
+    "governor": {
+      "mode": "manual",
+      "rungIndex": 0,
+      "rungCount": 4,
+      "current": {
+        "presetId": "HIGH",
+        "prScale": 1
+      },
+      "emaMs": 18.89,
+      "targetMs": 16.67,
+      "overMs": 0,
+      "underMs": 0,
+      "changes": 0,
+      "lastEvent": null
+    },
+    "presetId": "HIGH",
+    "assetProof": {
+      "modeLabel": "BASE CORE (HIGH — LOW–ULTRA)",
+      "hdActive": false,
+      "tier": "core",
+      "baseUrl": "./assets",
+      "registryMapped": 851,
+      "registryTotal": 851,
+      "basicFallbackLeaks": 0,
+      "ktx2": true,
+      "ktx2LoadedCount": 0,
+      "hdri": "☀ SUNNY AFTERNOON · 1K Core (sunny.hdr)",
+      "modelsLoaded": 50,
+      "lods": {
+        "lod0": 0,
+        "lod1": 0,
+        "lod2": 0,
+        "lod3": 0
+      },
+      "csm": {
+        "enabled": false,
+        "cascades": 0,
+        "mapSize": 1024,
+        "maxFar": 230
+      },
+      "hdVramMB": 0,
+      "renderScale": 1,
+      "textures": {
+        "cliff": "1024px KTX2",
+        "terrain": "2048px KTX2",
+        "asphalt": "2048px KTX2"
+      }
+    },
+    "sim": {
+      "stepHz": 60,
+      "maxSteps": 5,
+      "totalSteps": 109,
+      "simTimeSec": 1.8167,
+      "pendingSec": 0.00153,
+      "droppedSec": 0
+    }
+  },
+  "stats4k": {
+    "fps": 23,
+    "frameMs": 39.5,
+    "calls": 519,
+    "triangles": 20856897,
+    "geometries": 719,
+    "textures": 355,
+    "heapMB": 528.4,
+    "governor": {
+      "mode": "manual",
+      "rungIndex": 0,
+      "rungCount": 1,
+      "current": {
+        "presetId": "ULTRA_4K",
+        "prScale": 1
+      },
+      "emaMs": 42.14,
+      "targetMs": 16.67,
+      "overMs": 1017,
+      "underMs": 0,
+      "changes": 0,
+      "lastEvent": null
+    },
+    "presetId": "ULTRA_4K",
+    "assetProof": {
+      "modeLabel": "HD REAL-WORLD PACK (ULTRA_4K — 851/851 Registered)",
+      "hdActive": true,
+      "tier": "hd",
+      "baseUrl": "/cdn-local",
+      "registryMapped": 851,
+      "registryTotal": 851,
+      "basicFallbackLeaks": 0,
+      "ktx2": true,
+      "ktx2LoadedCount": 19,
+      "hdri": "☀ SUNNY AFTERNOON · 4K HDR (aristea_wreck_puresky)",
+      "modelsLoaded": 50,
+      "lods": {
+        "lod0": 128,
+        "lod1": 240,
+        "lod2": 48,
+        "lod3": 448
+      },
+      "csm": {
+        "enabled": true,
+        "cascades": 4,
+        "mapSize": 2048,
+        "maxFar": 620
+      },
+      "hdVramMB": 53.2,
+      "renderScale": 1,
+      "textures": {
+        "cliff": "1024px KTX2",
+        "terrain": "2048px KTX2",
+        "asphalt": "2048px KTX2"
+      }
+    },
+    "sim": {
+      "stepHz": 60,
+      "maxSteps": 5,
+      "totalSteps": 59,
+      "simTimeSec": 0.9833,
+      "pendingSec": 0.01487,
+      "droppedSec": 0
+    }
+  }
+}

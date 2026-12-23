@@ -2721,11 +2721,17 @@ refreshStorageLabel();
 function syncDownloadsUi() {
   const saved = getPackStatus();
   if (saved?.installed) {
-    if (dlHdState) dlHdState.textContent = `${(saved.bytes / 1073741824).toFixed(2)} GB · Installed (${saved.totalFiles} files)`;
+    if (saved.mode === 'hybrid-stream') {
+      if (dlHdState) dlHdState.textContent = `${saved.cachedMB} MB cached + Stream · Installed`;
+    } else {
+      if (dlHdState) dlHdState.textContent = `${(saved.bytes / 1073741824).toFixed(2)} GB · Installed (${saved.totalFiles} files)`;
+    }
     if (dlDownloadHdBtn) dlDownloadHdBtn.textContent = 'Re-check';
     if (dlVerifyHdBtn) dlVerifyHdBtn.style.display = 'inline-block';
     if (dlStatusMsg) dlStatusMsg.textContent = isHdPreset(getActivePreset().id)
-      ? 'HD Real-World Pack ACTIVE on this preset.'
+      ? (saved.mode === 'hybrid-stream'
+        ? `HD Pack ACTIVE (Hybrid: ${saved.cachedMB} MB cached offline + remaining streams on-demand).`
+        : 'HD Real-World Pack ACTIVE on this preset.')
       : 'HD Pack ready. Switch to EXT or 4K to activate (LOW–ULTRA stay on Core).';
   } else {
     if (dlHdState) dlHdState.textContent = '1.92 GB · 2,682 files';
@@ -2765,7 +2771,11 @@ if (dlDownloadHdBtn) {
       dlPausedPartial = false;
       if (dlHdBar) dlHdBar.style.width = '100%';
       syncDownloadsUi();
-      if (dlStatusMsg) dlStatusMsg.textContent = `Verified & cached ${state.totalFiles} files (${state.mb} MB).`;
+      if (dlStatusMsg) {
+        dlStatusMsg.textContent = state.mode === 'hybrid-stream'
+          ? `Hybrid Pack ready: ${state.cachedMB} MB cached offline + remaining streams on-demand.`
+          : `Verified & cached ${state.totalFiles} files (${state.mb} MB).`;
+      }
       refreshStorageLabel();
       if (isHdPreset(getActivePreset().id)) {
         syncHdTier(getActivePreset());

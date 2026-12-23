@@ -71,13 +71,13 @@ export function createHdRuntimeLoader(renderer) {
 
     const buf = await fetchHdPackArrayBuffer(entry);
     if (!buf || !active) return null;
-    const tex = await new Promise((resolve, reject) => {
-      try {
-        ktx2Loader.parse(buf, resolve, reject);
-      } catch (e) {
-        reject(e);
-      }
-    }).catch(() => null);
+    const url = makeBlobUrl(buf, 'image/ktx2');
+    const tex = await ktx2Loader.loadAsync(url).catch((e) => {
+      console.warn('[KTX2] loadAsync failed:', entry.path, e);
+      return null;
+    });
+    URL.revokeObjectURL(url);
+    blobUrls.delete(url);
     if (!tex || !active) { tex?.dispose?.(); return null; }
 
     tex.wrapS = THREE.RepeatWrapping;
