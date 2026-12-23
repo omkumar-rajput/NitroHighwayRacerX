@@ -1,13 +1,24 @@
 import * as THREE from 'three';
 
 import { createRenderPipeline } from './src/core/renderer.js';
+import { registerAssetServiceWorker } from './src/core/assetLoader.js';
 import {
-  registerAssetServiceWorker,
-  downloadAssetPack,
-  clearDownloadedPack,
-  getDownloadedPackState,
-  isHd4kLocalActive,
-} from './src/core/assetLoader.js';
+  downloadHdPack,
+  verifyHdPack,
+  deleteHdPack,
+  getPackStatus,
+  getStorageInfo,
+  isHdPackInstalled,
+  isHdPreset,
+  isHdPackActiveForPreset,
+} from './src/cdn/hdPackManager.js';
+import { createHdRuntimeLoader } from './src/cdn/hdRuntimeLoader.js';
+import {
+  formatAssetProofText,
+  getAssetProofSnapshot,
+  setAssetProofMode,
+  setAssetProofVram,
+} from './src/core/assetProof.js';
 registerAssetServiceWorker();
 import { createLightingSystem, ENVIRONMENT_MODES } from './src/core/lighting.js';
 import { GRAPHICS_PRESETS, detectRecommendedQuality } from './src/config/graphics.js';
@@ -109,6 +120,7 @@ const {
   reportFrameTime,
   renderFrame,
   getRendererStats,
+  getAdaptiveScale,
   toggleBloom,
   resize,
 } = createRenderPipeline(scene, camera, {
@@ -119,6 +131,7 @@ const {
   onGovernorPreset: (preset) => {
     lighting.updateQuality(preset);
     lobbyShowroom.updateQuality(preset);
+    syncHdTier(preset);
     camera.far = (preset.drawDistance || 2400) + 1200;
     camera.updateProjectionMatrix();
     qualityBadgeUI.innerText = `⚙ ${preset.label} · AUTO`;
@@ -126,20 +139,39 @@ const {
   },
 });
 
-function showCoolModeToast(msg) {
+function showCoolModeToast(msg, icon = '❄') {
   let el = document.getElementById('coolModeToast');
   if (!el) {
     el = document.createElement('div');
     el.id = 'coolModeToast';
     document.body.appendChild(el);
   }
-  el.textContent = `❄ ${msg}`;
+  el.textContent = `${icon} ${msg}`;
   el.style.display = 'block';
   clearTimeout(showCoolModeToast._t);
-  showCoolModeToast._t = setTimeout(() => { el.style.display = 'none'; }, 4200);
+  showCoolModeToast._t = setTimeout(() => { el.style.display = 'none'; }, 5200);
 }
 
-const lighting = createLightingSystem(scene, renderer);
+const lighting = createLightingSystem(scene, renderer, camera);
+const hdLoader = createHdRuntimeLoader(renderer);
+let hdWorld = null; // Wired in Stage 3B/3C
+
+function syncHdTier(preset) {
+  const wantHd = isHdPackActiveForPreset(preset.id);
+  if (wantHd) {
+    lighting.enableCSM(true, preset);
+    if (hdWorld) {
+      hdWorld.activate(preset).catch((e) => console.warn('[HD World] activate error', e));
+    } else {
+      hdLoader.activate(preset.id).catch(() => {});
+    }
+  } else {
+    if (hdWorld) hdWorld.deactivate(preset.id);
+    else hdLoader.deactivate(preset.id);
+    lighting.enableCSM(false, preset);
+    setAssetProofMode({ hdActive: false, presetId: preset.id, baseUrl: './assets' });
+  }
+}
 const lobbyShowroom = createLobbyShowroomAsset(scene, renderer);
 const lobbyCameraRig = createLobbyCameraRig(camera);
 lobbyCameraRig.attachInput(window);
@@ -785,11 +817,26 @@ function cycleEnvironmentMode() {
   }
 }
 
-const QUALITY_ORDER = ['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'EXTREME'];
+const QUALITY_ORDER = ['COOL', 'LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'EXTREME', 'ULTRA_4K'];
 function setQualityPreset(levelKey, userSelected = false) {
   const preset = applyQualityPreset(levelKey, { userSelected });
   lighting.updateQuality(preset);
   lobbyShowroom.updateQuality(preset);
+  syncHdTier(preset);
+  if (userSelected && isHdPreset(preset.id) && !isHdPackInstalled()) {
+    showCoolModeToast(
+      'Download Real-World HD Pack (1.92 GB) in Settings > Downloads to unlock full real-world Forza/Asphalt graphics for EXTREME & 4K NATIVE.',
+      '⬇'
+    );
+  } else if (userSelected && preset.heatWarning) {
+    showCoolModeToast('4K NATIVE uses 2x Retina DPR & 4096 CSM — may warm MacBooks. Switch to COOL or HIGH anytime.', '🔥');
+  } else if (userSelected && preset.id === 'COOL') {
+    const sel = document.getElementById('fpsCapSelect');
+    if (sel) { sel.value = '45'; }
+    userFpsCap = 45;
+    frameCapMs = 1000 / 47;
+    showCoolModeToast('Cool Mode enabled: 45 FPS cap · 0.8x scale · reduced shadows', '❄');
+  }
   camera.far = (preset.drawDistance || 2400) + 1200;
   camera.updateProjectionMatrix();
   qualityBadgeUI.innerText = `⚙ ${preset.label}`;
@@ -926,7 +973,8 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.key === 'F3') {
     e.preventDefault();
-    if (fpsUI) fpsUI.style.display = fpsUI.style.display === 'none' ? 'block' : 'none';
+    // Handled once by the global keydown listener below so lobby never double-toggles
+    return;
   }
 
   if (e.key === '?') {
@@ -1327,7 +1375,7 @@ qualityBtns.forEach((btn) => {
 });
 
 function cycleQualityPreset() {
-  const curIdx = QUALITY_ORDER.indexOf(getActivePreset().label);
+  const curIdx = Math.max(0, QUALITY_ORDER.indexOf(getActivePreset().id));
   const nextKey = QUALITY_ORDER[(curIdx + 1) % QUALITY_ORDER.length];
   const p = setQualityPreset(nextKey, true);
   showStuntBanner(`⚙ GRAPHICS: ${p.label}`, 1.2);
@@ -2537,7 +2585,8 @@ document.addEventListener('keydown', (e) => {
 
   if (e.key === 'F3') {
     e.preventDefault();
-    if (fpsUI) fpsUI.style.display = fpsUI.style.display === 'none' ? 'block' : 'none';
+    // Handled once by the global keydown listener below so lobby never double-toggles
+    return;
   }
 
   if (e.key === '?') {
@@ -2631,68 +2680,118 @@ if (fpsCapSelect) {
 }
 const dlClearCacheBtn = document.getElementById('dlClearCacheBtn');
 const dlDownloadHdBtn = document.getElementById('dlDownloadHdBtn');
+const dlVerifyHdBtn = document.getElementById('dlVerifyHdBtn');
 const dlHdState = document.getElementById('dlHdState');
+const dlStorageInfo = document.getElementById('dlStorageInfo');
 const dlHdBarWrap = document.getElementById('dlHdBarWrap');
 const dlHdBar = document.getElementById('dlHdBar');
+const dlStatusMsg = document.getElementById('dlStatusMsg');
 let dlAbortCtrl = null;
-const savedHd = getDownloadedPackState('hd');
-if (isHd4kLocalActive() && dlHdState) {
-  dlHdState.textContent = '247.9 MB · ACTIVE (4K Local)';
-  const msgEl = document.getElementById('dlStatusMsg');
-  if (msgEl) msgEl.textContent = 'Loaded native 4096×4096 PBR & 4K HDRIs from /hd4k/';
-  if (dlDownloadHdBtn) dlDownloadHdBtn.style.display = 'none';
-} else if (savedHd && dlHdState && dlDownloadHdBtn) {
-  dlHdState.textContent = `${savedHd.mb} MB · Cached`;
-  dlDownloadHdBtn.textContent = 'Re-verify 4K';
+let dlPausedPartial = false;
+
+async function refreshStorageLabel() {
+  if (!dlStorageInfo) return;
+  const st = await getStorageInfo();
+  if (st.freeMB !== null) {
+    dlStorageInfo.textContent = `${(st.freeMB / 1024).toFixed(1)} GB free (${(st.usageMB / 1024).toFixed(2)} GB used)`;
+  } else {
+    dlStorageInfo.textContent = 'Available (estimate unsupported)';
+  }
 }
+refreshStorageLabel();
+
+function syncDownloadsUi() {
+  const saved = getPackStatus();
+  if (saved?.installed) {
+    if (dlHdState) dlHdState.textContent = `${(saved.bytes / 1073741824).toFixed(2)} GB · Installed (${saved.totalFiles} files)`;
+    if (dlDownloadHdBtn) dlDownloadHdBtn.textContent = 'Re-check';
+    if (dlVerifyHdBtn) dlVerifyHdBtn.style.display = 'inline-block';
+    if (dlStatusMsg) dlStatusMsg.textContent = isHdPreset(getActivePreset().id)
+      ? 'HD Real-World Pack ACTIVE on this preset.'
+      : 'HD Pack ready. Switch to EXT or 4K to activate (LOW–ULTRA stay on Core).';
+  } else {
+    if (dlHdState) dlHdState.textContent = '1.92 GB · 2,682 files';
+    if (dlDownloadHdBtn) dlDownloadHdBtn.textContent = dlPausedPartial ? 'Resume' : 'Download';
+    if (dlVerifyHdBtn) dlVerifyHdBtn.style.display = 'none';
+    if (dlStatusMsg) dlStatusMsg.textContent = 'Required only for EXTREME & 4K NATIVE. LOW–ULTRA always use bundled Core.';
+  }
+}
+syncDownloadsUi();
+
 if (dlDownloadHdBtn) {
   dlDownloadHdBtn.addEventListener('click', async () => {
-    const msgEl = document.getElementById('dlStatusMsg');
     if (dlAbortCtrl) {
       dlAbortCtrl.abort();
       dlAbortCtrl = null;
-      dlDownloadHdBtn.textContent = 'Download 4K';
-      if (msgEl) msgEl.textContent = 'Download cancelled';
+      dlPausedPartial = true;
+      dlDownloadHdBtn.textContent = 'Resume';
+      if (dlStatusMsg) dlStatusMsg.textContent = 'Paused — cached files kept for instant resume.';
       return;
     }
     dlAbortCtrl = new AbortController();
-    dlDownloadHdBtn.textContent = 'Cancel';
+    dlDownloadHdBtn.textContent = 'Pause';
     if (dlHdBarWrap) dlHdBarWrap.style.display = 'block';
-    if (dlHdBar) dlHdBar.style.width = '2%';
+    if (dlHdBar) dlHdBar.style.width = '1%';
     try {
-      const state = await downloadAssetPack('hd', {
+      const state = await downloadHdPack({
         signal: dlAbortCtrl.signal,
-        onProgress: ({ loadedBytes, totalBytes, pct }) => {
+        isDrivingFast: () => gamePhase === 'racing' && speed > 0.8,
+        onProgress: ({ loadedBytes, totalBytes, completedFiles, totalFiles, pct, speedMBs }) => {
           if (dlHdBar) dlHdBar.style.width = `${pct}%`;
-          if (msgEl) msgEl.textContent = `Downloading HD 4K: ${pct}% (${(loadedBytes / 1048576).toFixed(1)}/${(totalBytes / 1048576).toFixed(1)} MB)`;
+          if (dlStatusMsg) {
+            const sp = speedMBs > 0 ? ` · ${speedMBs} MB/s` : '';
+            dlStatusMsg.textContent = `Downloading HD Pack: ${pct}% (${(loadedBytes / 1048576).toFixed(0)}/${(totalBytes / 1048576).toFixed(0)} MB · ${completedFiles}/${totalFiles})${sp}`;
+          }
         },
       });
-      if (dlHdState) dlHdState.textContent = `${state.mb} MB · Cached`;
-      if (msgEl) msgEl.textContent = `Verified ${state.files} HD 4K files (SHA-256 OK)`;
-      dlDownloadHdBtn.textContent = 'Re-verify 4K';
-    } catch (err) {
-      if (err?.name !== 'AbortError' && msgEl) {
-        const localHint = location.origin === 'https://omkumar-rajput.github.io' ? '' : ' (CORS allows omkumar-rajput.github.io)';
-        msgEl.textContent = `Download paused${localHint}`;
+      dlPausedPartial = false;
+      if (dlHdBar) dlHdBar.style.width = '100%';
+      syncDownloadsUi();
+      if (dlStatusMsg) dlStatusMsg.textContent = `Verified & cached ${state.totalFiles} files (${state.mb} MB).`;
+      refreshStorageLabel();
+      if (isHdPreset(getActivePreset().id)) {
+        syncHdTier(getActivePreset());
       }
-      dlDownloadHdBtn.textContent = 'Download 4K';
+    } catch (err) {
+      if (err?.name !== 'AbortError' && dlStatusMsg) {
+        dlStatusMsg.textContent = `Download interrupted: ${err?.message || 'network error'} — click Resume.`;
+      }
+      dlPausedPartial = true;
+      dlDownloadHdBtn.textContent = 'Resume';
     } finally {
       dlAbortCtrl = null;
     }
   });
 }
+if (dlVerifyHdBtn) {
+  dlVerifyHdBtn.addEventListener('click', async () => {
+    if (dlStatusMsg) dlStatusMsg.textContent = 'Verifying SHA-256 integrity across cached pack…';
+    try {
+      const res = await verifyHdPack({
+        onProgress: ({ checked, missing, corrupt, total }) => {
+          if (dlStatusMsg) dlStatusMsg.textContent = `Verifying ${checked + missing}/${total} (missing ${missing}, corrupt ${corrupt})…`;
+        },
+      });
+      if (dlStatusMsg) {
+        dlStatusMsg.textContent = res.ok
+          ? `SHA-256 OK — all ${res.checked}/${res.total} cached entries intact.`
+          : `Integrity issue: ${res.missing} missing, ${res.corrupt} corrupt — click Download to repair.`;
+      }
+    } catch (e) {
+      if (dlStatusMsg) dlStatusMsg.textContent = `Verify failed: ${e?.message || 'error'}`;
+    }
+  });
+}
 if (dlClearCacheBtn) {
   dlClearCacheBtn.addEventListener('click', async () => {
-    const msgEl = document.getElementById('dlStatusMsg');
-    await clearDownloadedPack('hd');
-    if ('caches' in window) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
-    }
-    if (dlHdState) dlHdState.textContent = '247.9 MB · Live CDN';
+    if (dlAbortCtrl) { dlAbortCtrl.abort(); dlAbortCtrl = null; }
+    await deleteHdPack();
+    dlPausedPartial = false;
     if (dlHdBarWrap) dlHdBarWrap.style.display = 'none';
-    if (dlDownloadHdBtn) dlDownloadHdBtn.textContent = 'Download 4K';
-    if (msgEl) msgEl.textContent = 'Cache cleared — core loads from repo/CDN';
+    syncHdTier(getActivePreset());
+    syncDownloadsUi();
+    refreshStorageLabel();
+    if (dlStatusMsg) dlStatusMsg.textContent = 'HD Pack deleted — Core (41 MB) remains ready.';
   });
 }
 let isWindowFocused = !document.hidden;
@@ -2736,8 +2835,11 @@ function animate() {
     const st = getRendererStats();
     const triK = Math.round(st.triangles / 1000);
     const heapTxt = st.heapMB !== null ? ` · Heap ${st.heapMB}MB` : '';
-    fpsUI.innerText = `FPS : ${fpsInt} · ${st.frameMs}ms | DC ${st.calls} · Tri ${triK}k · Tex ${st.textures}${heapTxt}`;
-    window.__NITRO_STATS__ = { fps: fpsInt, ...st, sim: simClock.getState() };
+    const vramMB = hdLoader.isActive() ? hdLoader.getVramStats().vramMB : 0;
+    setAssetProofVram(vramMB, getAdaptiveScale ? getAdaptiveScale() : 1.0);
+    const proofSnap = getAssetProofSnapshot();
+    fpsUI.innerText = `FPS : ${fpsInt} · ${st.frameMs}ms | DC ${st.calls} · Tri ${triK}k · Tex ${st.textures}${heapTxt}\n${formatAssetProofText()}`;
+    window.__NITRO_STATS__ = { fps: fpsInt, ...st, presetId: getActivePreset().id, assetProof: proofSnap, sim: simClock.getState() };
   }
 
   const envMode = ENVIRONMENT_MODES[envModeIdx];
@@ -2891,6 +2993,7 @@ function animate() {
     drawMinimap();
 
     lighting.updateShadowTarget(carGroup.position.x);
+  lighting.updateCSM();
     setDynamicEffects({ speedRatio: 0, nitro: 0, warmth: envMode.warmth ?? 0 });
     renderFrame();
     return;
@@ -4059,6 +4162,7 @@ function stepSimulation(isLastStep) {
 
   if (isLastStep) drawMinimap();
   lighting.updateShadowTarget(carGroup.position.x);
+  lighting.updateCSM();
   setDynamicEffects({
     speedRatio: Math.min(1, speed / carBoostMaxSpeed),
     nitro: nitroPressed || boostPadActive ? 1 : 0,

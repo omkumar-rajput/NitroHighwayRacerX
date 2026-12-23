@@ -380,6 +380,7 @@ export function createRenderPipeline(scene, camera, options = {}) {
     bloomPass,
     applyQualityPreset,
     getActivePreset,
+    getAdaptiveScale: () => adaptiveScale,
     getQualityGovernorState,
     setDynamicEffects,
     reportFrameTime,

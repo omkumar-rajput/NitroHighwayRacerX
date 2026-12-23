@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
-import { getHd4kBaseUrl } from './assetLoader.js';
+import { CSM } from 'three/addons/csm/CSM.js';
+import { setAssetProofCsm, recordLoadedHdri } from './assetProof.js';
 
 /**
  * Six AAA Cinematic Lighting & Weather Environments backed by Real 1K PolyHaven CC0 Sky HDRIs:
@@ -197,7 +198,7 @@ export const ENVIRONMENT_MODES = [
   },
 ];
 
-export function createLightingSystem(scene, renderer) {
+export function createLightingSystem(scene, renderer, camera = null) {
   // Fast analytical Sky fallback used only during first ~150ms before PolyHaven HDR completes loading
   const fallbackSky = new Sky();
   fallbackSky.scale.setScalar(12000);
@@ -289,6 +290,70 @@ export function createLightingSystem(scene, renderer) {
   const sunVec = new THREE.Vector3();
   const shadowSunOffset = new THREE.Vector3(36, 62, 18);
 
+  // Real 4-Cascade Cascaded Shadow Maps (CSM.js) — active strictly on EXTREME & 4K NATIVE with HD Pack
+  let csm = null;
+  let csmActive = false;
+  let csmFrameTick = 0;
+
+  function enableCSM(enable, preset = null) {
+    if (!enable || !camera) {
+      if (csm) {
+        csm.lights.forEach((l) => { l.visible = false; l.castShadow = false; });
+        csmActive = false;
+      }
+      sunLight.visible = true;
+      sunLight.castShadow = !preset || preset.shadowMapSize >= 512;
+      setAssetProofCsm({ enabled: false, cascades: 0, mapSize: preset?.shadowMapSize || 1024, maxFar: 230 });
+      return;
+    }
+    const mapSize = preset?.id === 'ULTRA_4K' ? 2048 : 1024;
+    const maxFar = preset?.id === 'ULTRA_4K' ? 620 : 440;
+    if (!csm) {
+      csm = new CSM({
+        maxFar,
+        cascades: 4,
+        mode: 'practical',
+        parent: scene,
+        shadowMapSize: mapSize,
+        lightDirection: new THREE.Vector3(-0.42, -0.78, 0.45).normalize(),
+        camera,
+        lightIntensity: activeMode.sunInt * 0.85,
+        shadowBias: -0.0005,
+        lightNear: 1,
+        lightFar: 1200,
+      });
+      csm.fade = true;
+    }
+    csm.lights.forEach((l) => {
+      l.visible = true;
+      l.castShadow = true;
+      l.color.setHex(activeMode.sunColor);
+      l.intensity = activeMode.sunInt * 0.82;
+    });
+    sunLight.castShadow = false; // CSM owns shadows when active — no double shadow pass!
+    sunLight.visible = false;
+    csmActive = true;
+    setAssetProofCsm({ enabled: true, cascades: 4, mapSize, maxFar });
+  }
+
+  function setupCsmMaterial(mat) {
+    if (csm && mat) {
+      try { csm.setupMaterial(mat); } catch { /* safe on custom shaders */ }
+    }
+  }
+
+  function updateCSM() {
+    if (!csm || !csmActive) return;
+    csmFrameTick++;
+    csm.lightDirection.copy(shadowSunOffset).negate().normalize();
+    csm.update();
+    // Throttle far cascades (indices 2 & 3) every 3 frames for cool MacBook FPS
+    if (csm.lights.length >= 4) {
+      csm.lights[2].shadow.autoUpdate = csmFrameTick % 2 === 0;
+      csm.lights[3].shadow.autoUpdate = csmFrameTick % 4 === 0;
+    }
+  }
+
   function loadHdrEntry(url) {
     if (!hdrCache.has(url)) {
       const p = rgbeLoader.loadAsync(url).then((tex) => {
@@ -316,22 +381,15 @@ export function createLightingSystem(scene, renderer) {
     sunVec.setFromSphericalCoords(1, phi, theta);
     uniforms.sunPosition.value.copy(sunVec);
 
-    // Load & apply real PolyHaven HDR skybox + PMREM reflections (upgrades to 4K HDR when ?hd4k=1 local pack mounted!)
-    const hdBase = getHd4kBaseUrl();
-    const hd4kMap = {
-      './assets/hdr/sunny.hdr': hdBase ? `${hdBase}/hdr/kloofendal_48d_partly_cloudy_puresky_4k.hdr` : null,
-      './assets/hdr/sunset.hdr': hdBase ? `${hdBase}/hdr/industrial_sunset_puresky_4k.hdr` : null,
-      './assets/hdr/snow.hdr': hdBase ? `${hdBase}/hdr/kloofendal_28d_misty_puresky_4k.hdr` : null,
-    };
-    const hdrToLoad = hd4kMap[mode.hdrUrl] || mode.hdrUrl;
-    loadHdrEntry(hdrToLoad)
-      .catch(() => loadHdrEntry(mode.hdrUrl))
+    // Base Core HDRIs ALWAYS load on LOW–ULTRA (and as instant boot fallback on EXTREME/4K before HD Pack switches in)
+    loadHdrEntry(mode.hdrUrl)
       .then((entry) => {
         if (token !== requestSerial) return;
         hdrLoaded = true;
         fallbackSky.visible = false;
         scene.background = entry.bgTex;
         scene.environment = entry.envTex;
+        recordLoadedHdri(mode.name, '1K Core', mode.hdrUrl.split('/').pop());
         if ('backgroundIntensity' in scene) {
           scene.backgroundIntensity = mode.bgIntensity ?? 0.92;
         }
@@ -462,9 +520,26 @@ export function createLightingSystem(scene, renderer) {
     return activeMode;
   }
 
+  function applyExternalHdrTexture(bgTex, envIntensity = 1.08, slotLabel = '4K HDR') {
+    if (!bgTex) return;
+    requestSerial++;
+    const envRT = pmremGenerator.fromEquirectangular(bgTex);
+    hdrLoaded = true;
+    fallbackSky.visible = false;
+    scene.background = bgTex;
+    scene.environment = envRT.texture;
+    if ('environmentIntensity' in scene) scene.environmentIntensity = envIntensity;
+    if ('backgroundIntensity' in scene) scene.backgroundIntensity = activeMode.bgIntensity ?? 0.96;
+    return () => envRT.dispose();
+  }
+
   return {
     applyMode,
     applyLobbyHdr,
+    applyExternalHdrTexture,
+    enableCSM,
+    setupCsmMaterial,
+    updateCSM,
     updateQuality,
     updateShadowTarget,
     setShowcaseMode,

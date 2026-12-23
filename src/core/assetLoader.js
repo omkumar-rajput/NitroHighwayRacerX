@@ -8,19 +8,16 @@ export const CDN_ENDPOINTS = {
 };
 
 /**
- * Returns true when running with real local 4K Poly Haven assets mounted
- * (e.g. via `node scripts/serve_4k_local.mjs` -> http://127.0.0.1:8132/?hd4k=1).
+ * Phase 3A: Legacy ?hd4k=1 flag retired — EXTREME & 4K NATIVE strictly use
+ * src/cdn/hdPackManager.js (opt-in Settings > Downloads -> Cache Storage).
+ * LOW / MED / HIGH / ULTRA always render bundled 41 MB Core (assets/).
  */
 export function isHd4kLocalActive() {
-  try {
-    return new URLSearchParams(window.location.search).get('hd4k') === '1';
-  } catch {
-    return false;
-  }
+  return false;
 }
 
 export function getHd4kBaseUrl() {
-  return isHd4kLocalActive() ? '/hd4k' : null;
+  return null;
 }
 
 const PACK_CACHE_NAME = 'nitro-hd-pack-v1';

@@ -217,16 +217,25 @@ export function createRampAsset(scene) {
       group.add(support);
     }
 
-    const railMat = new THREE.MeshStandardMaterial({
+    // Realistic galvanized steel edge curbs + subtle low-profile amber LED markers (no neon sci-fi rails!)
+    const markerMat = new THREE.MeshStandardMaterial({
       color: glowHex,
       emissive: glowHex,
-      emissiveIntensity: 1.35,
+      emissiveIntensity: 0.72,
+      roughness: 0.35,
+      metalness: 0.2,
     });
     for (const rx of [-width * 0.48, width * 0.48]) {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.24, slopeLen), railMat);
-      rail.position.set(rx, height * 0.5 + 0.14, 0);
-      rail.rotation.x = slopeAngle;
-      group.add(rail);
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.22, slopeLen), steelMat);
+      curb.position.set(rx, height * 0.5 + 0.11, 0);
+      curb.rotation.x = slopeAngle;
+      group.add(curb);
+      for (const frac of [-0.32, 0.0, 0.32]) {
+        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.42), markerMat);
+        lamp.position.set(rx, height * (0.5 + frac * 0.85) + 0.22, frac * length);
+        lamp.rotation.x = slopeAngle;
+        group.add(lamp);
+      }
     }
 
     return group;
@@ -238,30 +247,31 @@ export function createRampAsset(scene) {
       map: boostTex,
       emissiveMap: boostTex,
       emissive: 0xffffff,
-      emissiveIntensity: 1.25,
-      roughness: 0.16,
+      emissiveIntensity: 0.62,
+      roughness: 0.38,
+      metalness: 0.22,
     });
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.08, 15.0), padMat);
-    pad.position.y = 0.05;
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(5.2, 0.05, 15.0), padMat);
+    pad.position.y = 0.03;
     group.add(pad);
 
-    // Distinct glowing cyan holographic side rails & corner pylons (flat ground pad aesthetic)
-    const cyanGlowMat = new THREE.MeshStandardMaterial({
-      color: 0x00f5ff,
-      emissive: 0x00f5ff,
-      emissiveIntensity: 2.8,
-      transparent: true,
-      opacity: 0.88,
+    // Flush weathered-steel rumble curbs + subtle recessed amber/blue road studs
+    const stripMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.78,
+      roughness: 0.28,
+      metalness: 0.4,
     });
     for (const sx of [-2.65, 2.65]) {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.16, 15.2), cyanGlowMat);
-      strip.position.set(sx, 0.12, 0);
-      group.add(strip);
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.09, 15.2), steelMat);
+      curb.position.set(sx, 0.045, 0);
+      group.add(curb);
 
       for (const pz of [-6.0, 0, 6.0]) {
-        const fin = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.72, 0.36), cyanGlowMat);
-        fin.position.set(sx, 0.36, pz);
-        group.add(fin);
+        const stud = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.48), stripMat);
+        stud.position.set(sx, 0.1, pz);
+        group.add(stud);
       }
     }
     return group;

@@ -34,7 +34,7 @@ function buildLatticePylonGeometry() {
     parts.push(g);
   };
 
-  // 4 slanted corner legs
+  // 4 slanted corner legs + 4 deep concrete foundation pedestals (prevents floating!)
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
       const dx = sx * (baseSpread - topSpread);
@@ -42,25 +42,48 @@ function buildLatticePylonGeometry() {
       const len = Math.sqrt(H * H + dx * dx + dz * dz);
       const rx = -sz * 0.068;
       const rz = sx * 0.068;
-      pushBox(0.24, len, 0.24, sx * (baseSpread + topSpread) * 0.5, H * 0.5, sz * (baseSpread + topSpread) * 0.5, rx, rz);
+      pushBox(0.28, len, 0.28, sx * (baseSpread + topSpread) * 0.5, H * 0.5, sz * (baseSpread + topSpread) * 0.5, rx, rz);
+      pushBox(1.15, 6.4, 1.15, sx * baseSpread, -2.4, sz * baseSpread);
     }
   }
 
-  // Horizontal structural ring girts & diagonal X-braces up the tower
+  // Horizontal ring girts + diagonal X-bracing on all 4 faces
   for (let tier = 0; tier < 5; tier++) {
-    const t = (tier + 0.5) / 5;
-    const y = t * 23;
-    const sp = baseSpread + (topSpread - baseSpread) * t;
-    pushBox(sp * 2, 0.16, 0.16, 0, y, -sp);
-    pushBox(sp * 2, 0.16, 0.16, 0, y, sp);
-    pushBox(0.16, 0.16, sp * 2, -sp, y, 0);
-    pushBox(0.16, 0.16, sp * 2, sp, y, 0);
+    const t0 = tier / 5;
+    const t1 = (tier + 1) / 5;
+    const y0 = t0 * 22.5;
+    const y1 = t1 * 22.5;
+    const ym = (y0 + y1) * 0.5;
+    const sp0 = baseSpread + (topSpread - baseSpread) * t0;
+    const sp1 = baseSpread + (topSpread - baseSpread) * t1;
+    const spm = (sp0 + sp1) * 0.5;
+    const diagLen = Math.hypot(sp0 + sp1, y1 - y0);
+    const diagAng = Math.atan2(sp0 + sp1, y1 - y0);
+    pushBox(sp1 * 2, 0.18, 0.18, 0, y1, -sp1);
+    pushBox(sp1 * 2, 0.18, 0.18, 0, y1, sp1);
+    pushBox(0.18, 0.18, sp1 * 2, -sp1, y1, 0);
+    pushBox(0.18, 0.18, sp1 * 2, sp1, y1, 0);
+    // X-braces front/back & left/right
+    pushBox(0.12, diagLen, 0.12, 0, ym, spm, 0, diagAng);
+    pushBox(0.12, diagLen, 0.12, 0, ym, spm, 0, -diagAng);
+    pushBox(0.12, diagLen, 0.12, 0, ym, -spm, 0, diagAng);
+    pushBox(0.12, diagLen, 0.12, 0, ym, -spm, 0, -diagAng);
+    pushBox(0.12, diagLen, 0.12, spm, ym, 0, diagAng, 0);
+    pushBox(0.12, diagLen, 0.12, spm, ym, 0, -diagAng, 0);
+    pushBox(0.12, diagLen, 0.12, -spm, ym, 0, diagAng, 0);
+    pushBox(0.12, diagLen, 0.12, -spm, ym, 0, -diagAng, 0);
   }
 
-  // Upper spire cone & twin cross-arm assemblies
-  pushBox(12.4, 0.26, 0.36, 0, 21.5, 0);
-  pushBox(9.6, 0.24, 0.32, 0, 25.4, 0);
-  pushBox(0.26, 4.2, 0.26, 0, 27.2, 0);
+  // Twin cross-arm truss assemblies + hanging ceramic insulator strings + peak ground wire mast
+  pushBox(13.0, 0.34, 0.48, 0, 21.5, 0);
+  pushBox(10.0, 0.30, 0.42, 0, 25.4, 0);
+  pushBox(0.28, 4.4, 0.28, 0, 27.4, 0);
+  for (const ix of [-5.8, -4.2, 4.2, 5.8]) {
+    pushBox(0.26, 1.35, 0.26, ix, 20.65, 0);
+  }
+  for (const ix of [-4.4, 4.4]) {
+    pushBox(0.24, 1.25, 0.24, ix, 24.6, 0);
+  }
 
   // Merge non-indexed geometries cleanly
   let totalVerts = 0;
@@ -206,9 +229,10 @@ export function createMountainDecorAsset(scene, glowTexture) {
   const PYLON_SPAN = PYLON_CORRIDOR_COUNT * PYLON_SPACING;
   const pylonGeo = buildLatticePylonGeometry();
   const pylonMat = new THREE.MeshStandardMaterial({
-    color: 0x5f6b7a,
-    metalness: 0.85,
-    roughness: 0.36,
+    color: 0x8f98a2,
+    metalness: 0.78,
+    roughness: 0.42,
+    envMapIntensity: 0.85,
   });
   const pylonInst = new THREE.InstancedMesh(pylonGeo, pylonMat, PYLON_CORRIDOR_COUNT * 2);
   pylonInst.castShadow = false;

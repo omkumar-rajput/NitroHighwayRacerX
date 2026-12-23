@@ -29,7 +29,7 @@
     <div id="distance">Distance : 0.0 km</div>
     <div id="score">Score : 0</div>
     <div id="bestScore">Best : 0</div>
-    <div id="fps">FPS : 60</div>
+    <div id="fps" style="display: none; white-space: pre-line; font-family: ui-monospace, monospace; font-size: 11px; line-height: 1.35;">FPS : 60</div>
     <div id="nitroContainer">
       <span class="label">NITRO</span>
       <div id="nitroTrack"><div id="nitroBar"></div></div>
@@ -504,14 +504,16 @@
         </div>
         <div class="section-label" style="margin-top: 14px;">DOWNLOADS &amp; ASSET PACKS</div>
         <div id="downloadsPanel" class="downloads-panel">
-          <div class="dl-row"><span>Core Pack (CC0 2K)</span><strong class="dl-ok">40.7 MB · Live CDN</strong></div>
-          <div class="dl-row"><span>HD 4K Pack (Poly Haven)</span><strong id="dlHdState" class="dl-ok">247.9 MB · Live CDN</strong></div>
+          <div class="dl-row"><span>Core Pack (Bundled 41 MB)</span><strong class="dl-ok">Ready · LOW–ULTRA</strong></div>
+          <div class="dl-row"><span>Real-World HD Pack (KTX2 + LOD0–3)</span><strong id="dlHdState" class="dl-ok">1.92 GB · 2,682 files</strong></div>
+          <div class="dl-row"><span>Browser Storage Available</span><strong id="dlStorageInfo" style="color:#94a3b8;font-size:11px;">Checking…</strong></div>
           <div id="dlHdBarWrap" class="dl-bar-wrap" style="display: none;"><div id="dlHdBar" class="dl-bar"></div></div>
           <div class="dl-actions">
-            <button id="dlDownloadHdBtn" class="mini-btn" type="button">Download 4K</button>
-            <button id="dlClearCacheBtn" class="mini-btn" type="button">Clear Cache</button>
+            <button id="dlDownloadHdBtn" class="mini-btn" type="button">Download</button>
+            <button id="dlVerifyHdBtn" class="mini-btn" type="button" style="display: none;">Verify</button>
+            <button id="dlClearCacheBtn" class="mini-btn" type="button">Delete HD Pack</button>
           </div>
-          <span id="dlStatusMsg" class="dl-note">CDN: nitro-assets-core &amp; hd.pages.dev (HTTPS CORS)</span>
+          <span id="dlStatusMsg" class="dl-note">Required only for EXTREME &amp; 4K NATIVE. LOW–ULTRA always use bundled Core.</span>
         </div>
         <div class="section-label" style="margin-top: 14px;">LOBBY AUDIO &amp; ACCESSIBILITY</div>
         <div class="aaa-setting-row">

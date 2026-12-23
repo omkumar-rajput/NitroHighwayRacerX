@@ -105,8 +105,12 @@ export function createRoadsidePropsAsset(scene) {
   }
 
   // ======================
-  // LIVE DIGITAL RADAR SPEED SIGNS
+  // LIVE DIGITAL RADAR SPEED SIGNS (Weathered Galvanized Steel Gantry + Dot-Matrix LED Cabinet)
   // ======================
+  const galvMat = new THREE.MeshStandardMaterial({ color: 0x8e969e, metalness: 0.78, roughness: 0.42, envMapIntensity: 0.9 });
+  const cabinetMat = new THREE.MeshStandardMaterial({ color: 0x262b31, metalness: 0.65, roughness: 0.48 });
+  const concretePlinthMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.92, metalness: 0.04 });
+
   const radarCanvas = document.createElement('canvas');
   radarCanvas.width = 512;
   radarCanvas.height = 512;
@@ -119,25 +123,48 @@ export function createRoadsidePropsAsset(scene) {
     if (speedKMH === lastDrawnKMH) return;
     lastDrawnKMH = speedKMH;
 
-    rctx.fillStyle = '#0f172a';
+    // Dark matte weathered aluminum reflective face (zero cartoon blue!)
+    rctx.fillStyle = '#181c21';
     rctx.fillRect(0, 0, 512, 512);
-    rctx.strokeStyle = '#f8fafc';
-    rctx.lineWidth = 14;
-    rctx.strokeRect(16, 16, 480, 480);
-
-    rctx.fillStyle = '#f8fafc';
+    // Subtle retro-reflective micro-grime border + corner mounting rivets
+    rctx.strokeStyle = '#cbd5e1';
+    rctx.lineWidth = 10;
+    rctx.strokeRect(18, 18, 476, 476);
+    rctx.fillStyle = '#64748b';
+    for (const [rx, ry] of [[38, 38], [474, 38], [38, 474], [474, 474]]) {
+      rctx.beginPath(); rctx.arc(rx, ry, 7, 0, Math.PI * 2); rctx.fill();
+    }
+    // Top reflective header plate
+    rctx.fillStyle = '#e5e7eb';
+    rctx.fillRect(42, 42, 428, 86);
+    rctx.fillStyle = '#111827';
     rctx.textAlign = 'center';
-    rctx.font = 'bold 54px Arial, sans-serif';
-    rctx.fillText('YOUR SPEED', 256, 118);
+    rctx.font = 'bold 50px Arial, sans-serif';
+    rctx.fillText('SPEED LIMIT', 256, 102);
+
+    // Recessed LED dot-matrix dark bay
+    rctx.fillStyle = '#090b0d';
+    rctx.fillRect(44, 152, 424, 240);
+    rctx.strokeStyle = '#334155';
+    rctx.lineWidth = 4;
+    rctx.strokeRect(44, 152, 424, 240);
+
+    // Subtle LED matrix grid dots behind digits
+    rctx.fillStyle = 'rgba(255,255,255,0.035)';
+    for (let gx = 60; gx < 460; gx += 16) {
+      for (let gy = 166; gy < 384; gy += 16) {
+        rctx.fillRect(gx, gy, 6, 6);
+      }
+    }
 
     const fast = speedKMH >= 180;
-    rctx.fillStyle = fast ? '#ef4444' : '#facc15';
-    rctx.font = 'bold 170px monospace';
-    rctx.fillText(String(speedKMH), 256, 320);
+    rctx.fillStyle = fast ? '#ff3b30' : '#ffb020';
+    rctx.font = 'bold 172px monospace';
+    rctx.fillText(String(speedKMH), 256, 330);
 
-    rctx.fillStyle = fast ? '#fb923c' : '#94a3b8';
-    rctx.font = 'bold 46px Arial, sans-serif';
-    rctx.fillText(fast ? 'EXCESSIVE SPEED!' : 'KM/H', 256, 425);
+    rctx.fillStyle = fast ? '#ff6b4a' : '#d1d5db';
+    rctx.font = 'bold 40px Arial, sans-serif';
+    rctx.fillText(fast ? 'SLOW DOWN · KM/H' : 'YOUR SPEED · KM/H', 256, 456);
 
     radarTex.needsUpdate = true;
   }
@@ -147,25 +174,41 @@ export function createRoadsidePropsAsset(scene) {
     map: radarTex,
     emissiveMap: radarTex,
     emissive: 0xffffff,
-    emissiveIntensity: 0.75,
-    roughness: 0.3,
+    emissiveIntensity: 0.55,
+    roughness: 0.34,
+    metalness: 0.25,
   });
 
   const radarSigns = [];
   const RADAR_SPACING = 1150;
   for (let i = 0; i < 2; i++) {
     const g = new THREE.Group();
-    const pole = new THREE.CylinderGeometry(0.14, 0.16, 4.6, 8).translate(0, 2.3, 0).toNonIndexed();
-    const box = new THREE.BoxGeometry(3.4, 3.4, 0.28).translate(0, 4.4, 0).toNonIndexed();
-    const struct = new THREE.Mesh(mergeGeometries([pole, box], false), steelMat);
+    const poleGeos = [
+      new THREE.CylinderGeometry(0.11, 0.135, 5.1, 8).translate(0, 2.75, -0.24).toNonIndexed(),
+      new THREE.BoxGeometry(0.56, 0.10, 0.56).translate(0, 0.32, -0.24).toNonIndexed(),
+      new THREE.BoxGeometry(0.18, 0.18, 0.42).translate(0, 3.6, -0.10).toNonIndexed(),
+      new THREE.BoxGeometry(0.18, 0.18, 0.42).translate(0, 5.0, -0.10).toNonIndexed(),
+      new THREE.BoxGeometry(3.4, 0.16, 0.16).translate(0, 3.6, -0.18).toNonIndexed(),
+      new THREE.BoxGeometry(3.4, 0.16, 0.16).translate(0, 5.0, -0.18).toNonIndexed(),
+    ];
+    const struct = new THREE.Mesh(mergeGeometries(poleGeos, false), galvMat);
     struct.castShadow = true;
     g.add(struct);
 
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(3.15, 3.15), radarMat);
-    screen.position.set(0, 4.4, 0.16);
+    const plinth = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 0.55, 8), concretePlinthMat);
+    plinth.position.set(0, 0.08, -0.24);
+    g.add(plinth);
+
+    const cabinet = new THREE.Mesh(new THREE.BoxGeometry(3.55, 3.55, 0.32), cabinetMat);
+    cabinet.position.set(0, 4.3, 0);
+    cabinet.castShadow = true;
+    g.add(cabinet);
+
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(3.22, 3.22), radarMat);
+    screen.position.set(0, 4.3, 0.17);
     g.add(screen);
 
-    g.userData = { offsetX: 22.2, z: -520 - i * RADAR_SPACING };
+    g.userData = { offsetX: 22.4, z: -520 - i * RADAR_SPACING };
     scene.add(g);
     radarSigns.push(g);
   }
