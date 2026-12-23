@@ -951,6 +951,35 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     spinWheels.length = 0;
   }
 
+  function setHdClearcoat(enabled) {
+    carGroup.traverse((o) => {
+      if (!o.isMesh || !o.material) return;
+      const mats = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of mats) {
+        if (!m.isMeshPhysicalMaterial) continue;
+        if (m.userData._origCC === undefined) {
+          m.userData._origCC = {
+            clearcoat: m.clearcoat ?? 0,
+            clearcoatRoughness: m.clearcoatRoughness ?? 0.1,
+            envMapIntensity: m.envMapIntensity ?? 1.0,
+          };
+        }
+        if (enabled) {
+          if (m.userData._origCC.clearcoat > 0.25) {
+            m.clearcoat = 1.0;
+            m.clearcoatRoughness = 0.04;
+          }
+          m.envMapIntensity = Math.max(m.userData._origCC.envMapIntensity, 1.48);
+        } else {
+          m.clearcoat = m.userData._origCC.clearcoat;
+          m.clearcoatRoughness = m.userData._origCC.clearcoatRoughness;
+          m.envMapIntensity = m.userData._origCC.envMapIntensity;
+        }
+        m.needsUpdate = true;
+      }
+    });
+  }
+
   applyCarConfig(carConfig || { id: 'nitro-xgt', paintHex: 0xb91c1c, accentHex: 0xf97316, caliperHex: 0xf59e0b, wheelHex: 0xf1f5f9 });
 
   return {
@@ -966,6 +995,7 @@ export function createPlayerSupercarAsset(envMap, carbonPBR, glowTexture, carCon
     plateGroup,
     setPlateName,
     applyCarConfig,
+    setHdClearcoat,
     isActiveModelReady,
     isActiveModelPending,
     whenActiveModelSettled,

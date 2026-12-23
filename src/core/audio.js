@@ -754,4 +754,144 @@ export class SoundEngine {
       osc.stop(now + idx * 0.045 + 0.18);
     });
   }
+
+  /**
+   * Streams decoded 48 kHz CC0 HD audio buffers (engine, wind, rain, tire, alpine, snow, whoosh,
+   * exhaust, thunder, tunnel reverb IR) when EXTREME / 4K NATIVE + HD Pack are active.
+   */
+  async loadHdAudioPack(entriesByRole, fetchArrayBufferFn) {
+    this.clearHdAudioPack();
+    const hd = {
+      sources: [],
+      gains: {},
+      reverbConvolver: null,
+      reverbGain: null,
+      whooshBuf: null,
+      thunderBuf: null,
+      exhaustBuf: null,
+      active: true,
+    };
+    this._hdAudio = hd;
+
+    const decode = async (entry) => {
+      if (!entry || !hd.active) return null;
+      const buf = await fetchArrayBufferFn(entry);
+      if (!buf || !hd.active) return null;
+      return await this.ctx.decodeAudioData(buf.slice(0)).catch(() => null);
+    };
+
+    try {
+      const [
+        idleBuf, runBuf, exhaustBuf, windBuf, tireScreechBuf, tireRoarBuf,
+        rainBuf, thunderBuf, alpineBuf, snowBuf, whooshBuf, irBuf,
+      ] = await Promise.all([
+        decode(entriesByRole.engineIdle),
+        decode(entriesByRole.engineRun),
+        decode(entriesByRole.exhaustPop),
+        decode(entriesByRole.wind),
+        decode(entriesByRole.tireScreech),
+        decode(entriesByRole.tireRoar),
+        decode(entriesByRole.rain),
+        decode(entriesByRole.thunder),
+        decode(entriesByRole.alpine),
+        decode(entriesByRole.snow),
+        decode(entriesByRole.whoosh),
+        decode(entriesByRole.reverbIr),
+      ]);
+      if (!hd.active) return false;
+
+      if (idleBuf && this.idleSound) {
+        this._origIdleBuf = this._origIdleBuf || this.idleSound.buffer;
+        this.idleSound.stop();
+        this.idleSound.setBuffer(idleBuf);
+        this.idleSound.setLoop(true);
+        if (this.started) this.idleSound.play();
+      }
+      if (runBuf && this.runSound) {
+        this._origRunBuf = this._origRunBuf || this.runSound.buffer;
+        this.runSound.stop();
+        this.runSound.setBuffer(runBuf);
+        this.runSound.setLoop(true);
+        if (this.started) this.runSound.play();
+      }
+
+      if (irBuf) {
+        const conv = this.ctx.createConvolver();
+        conv.buffer = irBuf;
+        const rGain = this.ctx.createGain();
+        rGain.gain.value = 0.0;
+        conv.connect(rGain);
+        rGain.connect(this.masterGain);
+        hd.reverbConvolver = conv;
+        hd.reverbGain = rGain;
+      }
+
+      hd.whooshBuf = whooshBuf;
+      hd.thunderBuf = thunderBuf;
+      hd.exhaustBuf = exhaustBuf;
+      hd.buffers = { windBuf, tireScreechBuf, tireRoarBuf, rainBuf, alpineBuf, snowBuf };
+      // Start subtle ambient wind/alpine/rain bed loops tied to masterGain
+      for (const [k, b, baseGain] of [
+        ['wind', windBuf, 0.0],
+        ['road', tireRoarBuf, 0.0],
+        ['rain', rainBuf, 0.0],
+        ['alpine', alpineBuf, 0.08],
+        ['snow', snowBuf, 0.0],
+        ['screech', tireScreechBuf, 0.0],
+      ]) {
+        if (!b) continue;
+        const g = this.ctx.createGain();
+        g.gain.value = this.started ? baseGain : 0;
+        g.connect(this.masterGain);
+        const src = this.ctx.createBufferSource();
+        src.buffer = b;
+        src.loop = true;
+        src.connect(g);
+        src.start(0);
+        hd.sources.push(src);
+        hd.gains[k] = g;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  updateHdBeds({ speedRatio = 0, isRain = false, isSnow = false, drifting = false, inTunnel = false } = {}) {
+    const hd = this._hdAudio;
+    if (!hd || !hd.active || !this.started) return;
+    const now = this.ctx.currentTime;
+    const t = 0.12;
+    if (hd.gains.wind) hd.gains.wind.gain.setTargetAtTime(Math.min(0.24, speedRatio * 0.2), now, t);
+    if (hd.gains.road) hd.gains.road.gain.setTargetAtTime(Math.min(0.2, speedRatio * 0.18), now, t);
+    if (hd.gains.rain) hd.gains.rain.gain.setTargetAtTime(isRain ? 0.22 : 0, now, 0.25);
+    if (hd.gains.snow) hd.gains.snow.gain.setTargetAtTime(isSnow ? 0.18 : 0, now, 0.25);
+    if (hd.gains.alpine) hd.gains.alpine.gain.setTargetAtTime(!isRain && !isSnow ? 0.09 : 0.02, now, 0.35);
+    if (hd.gains.screech) hd.gains.screech.gain.setTargetAtTime(drifting ? 0.16 : 0, now, 0.08);
+    if (hd.reverbGain) hd.reverbGain.gain.setTargetAtTime(inTunnel ? 0.32 : 0, now, 0.15);
+  }
+
+  clearHdAudioPack() {
+    if (!this._hdAudio) return;
+    this._hdAudio.active = false;
+    for (const s of this._hdAudio.sources || []) {
+      try { s.stop(); s.disconnect(); } catch { /* safe */ }
+    }
+    for (const g of Object.values(this._hdAudio.gains || {})) {
+      try { g.disconnect(); } catch { /* safe */ }
+    }
+    try { this._hdAudio.reverbConvolver?.disconnect(); } catch { /* safe */ }
+    try { this._hdAudio.reverbGain?.disconnect(); } catch { /* safe */ }
+    if (this._origIdleBuf && this.idleSound) {
+      this.idleSound.stop();
+      this.idleSound.setBuffer(this._origIdleBuf);
+      if (this.started) this.idleSound.play();
+    }
+    if (this._origRunBuf && this.runSound) {
+      this.runSound.stop();
+      this.runSound.setBuffer(this._origRunBuf);
+      if (this.started) this.runSound.play();
+    }
+    this._hdAudio = null;
+  }
 }

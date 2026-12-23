@@ -232,6 +232,7 @@ export function createTreeAsset(scene, barkPBR) {
       }
       if (leavesInst.instanceColor) leavesInst.instanceColor.needsUpdate = true;
 
+      if (treesHidden) { trunkInst.visible = false; trunkInst.userData.neverShow = true; leavesInst.visible = false; leavesInst.userData.neverShow = true; }
       scene.add(trunkInst, leavesInst);
       cb({ trunk: trunkInst, leaves: leavesInst });
     });
@@ -309,6 +310,7 @@ export function createTreeAsset(scene, barkPBR) {
         leavesInst.setColorAt(i, tmp);
       }
       if (leavesInst.instanceColor) leavesInst.instanceColor.needsUpdate = true;
+      if (treesHidden) { trunkInst.visible = false; trunkInst.userData.neverShow = true; leavesInst.visible = false; leavesInst.userData.neverShow = true; }
       scene.add(trunkInst, leavesInst);
       cb({ trunk: trunkInst, leaves: leavesInst });
     });
@@ -339,9 +341,10 @@ export function createTreeAsset(scene, barkPBR) {
     const baked = mergePlantGlb(gltf.scene, 1.5);
     if (!baked) return;
     tuneFoliageMat(baked.material, false, false);
-    const inst = new THREE.InstancedMesh(baked.geometry, baked.material, GRASS_MAX);
+      const inst = new THREE.InstancedMesh(baked.geometry, baked.material, GRASS_MAX);
     inst.receiveShadow = true;
     inst.frustumCulled = false;
+    if (treesHidden) { inst.visible = false; inst.userData.neverShow = true; }
     scene.add(inst);
     lodInst.grass = inst;
   });
@@ -416,6 +419,10 @@ export function createTreeAsset(scene, barkPBR) {
   function update(roadDistance, worldAdvance, speedRatio, playerLaneX, sound, foliageRatio = 1.0, isSnow = false) {
     snowTreeUniform.value = isSnow ? 1.0 : 0.0;
     windTimeUniform.value = performance.now() * 0.001;
+    if (treesHidden) {
+      update.lastHidden = true;
+      return;
+    }
     windTime += 0.016;
     const ratio = THREE.MathUtils.clamp(foliageRatio, 0.28, 1.0);
     const activePines = Math.max(24, Math.floor(PINE_MAX * ratio));
@@ -595,5 +602,22 @@ export function createTreeAsset(scene, barkPBR) {
     }
   }
 
-  return { update };
+  let treesHidden = false;
+  function setVisible(vis) {
+    const flag = Boolean(vis);
+    treesHidden = !flag;
+    for (const key of ['pine0', 'pine1', 'oak0', 'oak1', 'birch']) {
+      const pair = lodInst[key];
+      if (!pair) continue;
+      if (pair.single) { pair.single.visible = flag; pair.single.userData.neverShow = !flag; }
+      if (pair.trunk) { pair.trunk.visible = flag; pair.trunk.userData.neverShow = !flag; }
+      if (pair.leaves) { pair.leaves.visible = flag; pair.leaves.userData.neverShow = !flag; }
+    }
+    for (const key of ['shrub', 'fern', 'grass']) {
+      const single = lodInst[key];
+      if (single) { single.visible = flag; single.userData.neverShow = !flag; }
+    }
+  }
+
+  return { update, setVisible, isVisible: () => !treesHidden };
 }

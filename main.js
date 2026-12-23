@@ -13,6 +13,7 @@ import {
   isHdPackActiveForPreset,
 } from './src/cdn/hdPackManager.js';
 import { createHdRuntimeLoader } from './src/cdn/hdRuntimeLoader.js';
+import { createHdWorldController } from './src/cdn/hdWorldController.js';
 import {
   formatAssetProofText,
   getAssetProofSnapshot,
@@ -500,12 +501,13 @@ const riderSceneObjects = new Set(scene.children.slice(riderStartIdx));
 const hiddenByLobby = new Set();
 
 function setOutdoorWorldVisible(vis) {
+  if (hdWorld) hdWorld.setLobbyMode(!vis);
   if (!vis) {
     // Hide every outdoor world child added synchronously or asynchronously
     // (e.g. instanced trees/rocks loaded via GLTFLoader after init).
     for (let i = outdoorStartIdx; i < scene.children.length; i++) {
       const obj = scene.children[i];
-      if (obj === lobbyShowroom.root || obj === carGroup || riderSceneObjects.has(obj)) continue;
+      if (obj === lobbyShowroom.root || obj === carGroup || riderSceneObjects.has(obj) || (hdWorld && obj === hdWorld.root)) continue;
       let isRemote = false;
       for (const r of remoteRacers.values()) {
         if (r.carAsset.carGroup === obj) {
@@ -659,6 +661,21 @@ for (let i = 0; i < TRAFFIC_COUNT; i++) {
   trafficCars.push(t);
 }
 
+hdWorld = createHdWorldController({
+  scene,
+  hdLoader,
+  lighting,
+  roadAsset,
+  terrainAsset,
+  treeAsset,
+  trafficCars,
+  playerCar,
+  sound,
+  getEnvModeIdx: () => envModeIdx,
+  getEnvMode: () => ENVIRONMENT_MODES[envModeIdx],
+});
+window.__NITRO_HD_WORLD__ = () => hdWorld?.getStatus?.() || null;
+
 // ======================
 // ZERO-GC PARTICLE & DRIFT SKIDMARK POOLS
 // ======================
@@ -805,6 +822,7 @@ function setEnvironmentMode(idx) {
   );
   timeBadgeUI.innerText = mode.name;
   if (mobileSkyIcon) mobileSkyIcon.innerText = THEME_ICONS[idx] || '☀';
+  if (hdWorld?.isActive()) hdWorld.onEnvironmentChanged(idx);
 }
 
 function cycleEnvironmentMode() {
@@ -3674,6 +3692,9 @@ function stepSimulation(isLastStep) {
     showStuntBanner('🪨 MOUNTAIN ROCKSLIDE ON RIDGE!', 1.5);
   }
   rampAsset.update(roadDistance, worldAdvance, dt);
+  if (hdWorld?.isActive()) {
+    hdWorld.update(roadDistance, worldAdvance, dt, envMode, speedRatio, isDrifting);
+  }
 
   // ======================
   // BOT TRAFFIC (SOLO + OPTIONAL MULTIPLAYER TRAFFIC)

@@ -33,6 +33,24 @@ export function createTerrainAsset(scene, terrainPBR) {
 
   const snowThemeUniform = { value: 0.0 };
   const roadDistUniform = { value: 0.0 };
+  const hdUniformRefs = {
+    uGrassMap: null,
+    uCliffMap: null,
+    uCliffNor: null,
+    uPebbleMap: null,
+    uSandMap: null,
+    uSnowMap: null,
+  };
+  const coreMaps = {
+    map: terrainPBR.map,
+    normalMap: terrainPBR.grassNor || terrainPBR.normalMap,
+    grassMap: terrainPBR.grassMap,
+    cliffMap: terrainPBR.cliffMap,
+    cliffNor: terrainPBR.cliffNor || terrainPBR.normalMap,
+    pebbleMap: terrainPBR.pebbleMap,
+    sandMap: terrainPBR.sandMap,
+    snowMap: terrainPBR.snowMap,
+  };
 
   // Custom GLSL detail splatting across vertex world UVs so close-up terrain looks ultra-sharp
   terrainMat.onBeforeCompile = (shader) => {
@@ -44,6 +62,12 @@ export function createTerrainAsset(scene, terrainPBR) {
     shader.uniforms.uSnowMap = { value: terrainPBR.snowMap };
     shader.uniforms.uSnowTheme = snowThemeUniform;
     shader.uniforms.uRoadDist = roadDistUniform;
+    hdUniformRefs.uGrassMap = shader.uniforms.uGrassMap;
+    hdUniformRefs.uCliffMap = shader.uniforms.uCliffMap;
+    hdUniformRefs.uCliffNor = shader.uniforms.uCliffNor;
+    hdUniformRefs.uPebbleMap = shader.uniforms.uPebbleMap;
+    hdUniformRefs.uSandMap = shader.uniforms.uSandMap;
+    hdUniformRefs.uSnowMap = shader.uniforms.uSnowMap;
 
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec4 aSplat;\nvarying vec4 vSplat;\nvarying vec2 vTerUv;\nvarying vec3 vWorldPos;\nvarying vec3 vWorldNorm;')
@@ -387,7 +411,33 @@ export function createTerrainAsset(scene, terrainPBR) {
     updateRibbon(rightTerrain, roadDistance, isSnow);
   }
 
+  function setHdMaps(maps = {}) {
+    if (maps.grassMap && hdUniformRefs.uGrassMap) {
+      hdUniformRefs.uGrassMap.value = maps.grassMap;
+      terrainMat.map = maps.grassMap;
+    }
+    if (maps.grassNor) terrainMat.normalMap = maps.grassNor;
+    if (maps.cliffMap && hdUniformRefs.uCliffMap) hdUniformRefs.uCliffMap.value = maps.cliffMap;
+    if (maps.cliffNor && hdUniformRefs.uCliffNor) hdUniformRefs.uCliffNor.value = maps.cliffNor;
+    if (maps.pebbleMap && hdUniformRefs.uPebbleMap) hdUniformRefs.uPebbleMap.value = maps.pebbleMap;
+    if (maps.sandMap && hdUniformRefs.uSandMap) hdUniformRefs.uSandMap.value = maps.sandMap;
+    if (maps.snowMap && hdUniformRefs.uSnowMap) hdUniformRefs.uSnowMap.value = maps.snowMap;
+    terrainMat.needsUpdate = true;
+  }
+
+  function restoreCoreMaps() {
+    terrainMat.map = coreMaps.map;
+    terrainMat.normalMap = coreMaps.normalMap;
+    if (hdUniformRefs.uGrassMap) hdUniformRefs.uGrassMap.value = coreMaps.grassMap;
+    if (hdUniformRefs.uCliffMap) hdUniformRefs.uCliffMap.value = coreMaps.cliffMap;
+    if (hdUniformRefs.uCliffNor) hdUniformRefs.uCliffNor.value = coreMaps.cliffNor;
+    if (hdUniformRefs.uPebbleMap) hdUniformRefs.uPebbleMap.value = coreMaps.pebbleMap;
+    if (hdUniformRefs.uSandMap) hdUniformRefs.uSandMap.value = coreMaps.sandMap;
+    if (hdUniformRefs.uSnowMap) hdUniformRefs.uSnowMap.value = coreMaps.snowMap;
+    terrainMat.needsUpdate = true;
+  }
+
   update(0, false);
 
-  return { update };
+  return { terrainMat, update, setHdMaps, restoreCoreMaps };
 }

@@ -463,6 +463,11 @@ export function createTrafficVehicle(envMap) {
     lod0Group,
     lod1Group,
     setLod(isFar) {
+      if (group.userData.hdOverride) {
+        lod0Group.visible = false;
+        lod1Group.visible = false;
+        return;
+      }
       if (lod1Group.visible === isFar) return;
       lod0Group.visible = !isFar;
       lod1Group.visible = isFar;
