@@ -54,3 +54,20 @@ recompute the addon closure from the game's `three/addons/...` imports,
 and update the hashes above. Note the PeerJS *signalling* service used
 for hosting/joining rooms is a separate network service and is not
 affected by vendoring the client library.
+
+## 4K/8K Overhaul Additions (`three@0.165.0` CSM, KTX2, Basis, Meshopt, SSAO, Bokeh)
+
+```
+d9dc9320dd213cb1ff50d211a72541df27e83f7840ded790053ce33fce50597b  three@0.165.0/examples/jsm/csm/CSM.js
+4376eb87e9f7c61135322559afcdcee9be746e9455b8bf6a890975e41af240e2  three@0.165.0/examples/jsm/csm/CSMFrustum.js
+8b03fce02430c2fa4aa46ec4df0e562cc07c4fe31ab426ee1cb6671939a382e0  three@0.165.0/examples/jsm/csm/CSMShader.js
+0ed556b20aee3477ddae6f6c3d4cf4a80102400775c52cf403e728880c950a7a  three@0.165.0/examples/jsm/loaders/KTX2Loader.js
+94ff7b608caf3b827ffa95bd6092b9d174732b856915b38ed006b4f049f95675  three@0.165.0/examples/jsm/utils/WorkerPool.js
+f73948e7bbf8db386076fda0458160bdb50ce2e11e88fa7da0f339e1ec547493  three@0.165.0/examples/jsm/libs/ktx-parse.module.js
+5cbf818e842628a4464e748594a6deae18ceddda3c2f541e7b3a0ff5fc7611e2  three@0.165.0/examples/jsm/libs/zstddec.module.js
+01f48524f4bac6141eaba07e94cc36e7ee56f311796fa6117c159842941b0468  three@0.165.0/examples/jsm/libs/meshopt_decoder.module.js
+48a0ef319a28bf0224ee88ded34f74eaf97c175bba9eb18b47fb9720510ad6c4  three@0.165.0/examples/jsm/libs/basis/basis_transcoder.js
+79ae97d781e10a566659c689b7bb1de91726453f55f9f5e3bcc07a4e3904070f  three@0.165.0/examples/jsm/libs/basis/basis_transcoder.wasm
+6882d5572932054e2ca0aa664cbc4ea2e362e4aef77461f9b7eec6f49dfbc6e4  three@0.165.0/examples/jsm/postprocessing/SSAOPass.js
+581ad606035764f92a6c5124980ddeb78c09cb076d2bdeb6c760ca9d0a8332ec  three@0.165.0/examples/jsm/postprocessing/BokehPass.js
+```

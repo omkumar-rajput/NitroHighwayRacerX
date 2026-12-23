@@ -67,3 +67,909 @@ All Poly Haven CC0 1.0 Universal:
 - **`modular_chainlink_fence`** — James Ray Cock, Amal Kumar — https://polyhaven.com/a/modular_chainlink_fence
 - **`rock_07` / `rock_09`** — Jenelle van Heerden — https://polyhaven.com/a/rock_07
 - **`rock_moss_set_01`** — Kless Gyzen — https://polyhaven.com/a/rock_moss_set_01
+
+## Step 1 External CC0 Library (`../nitro-cdn-source/library/`, 883 unique assets, 8.95 GB)
+
+All assets below are strictly CC0 1.0 Universal (public domain, commercial use allowed, zero ripped commercial IP). Stored outside git so Core stays 41 MB.
+
+### 01_roads_asphalt_decals (78 assets, 1391.2 MB)
+- **Asphalt 02** (Poly Haven, 4K, 47.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/asphalt_02
+- **Asphalt 04** (Poly Haven, 4K, 57.9 MB) — CC0 1.0 — Jenelle van Heerden, Sergej Majboroda — https://polyhaven.com/a/asphalt_04
+- **Asphalt Snow** (Poly Haven, 4K, 70.1 MB) — CC0 1.0 — eye-candy.xyz — https://polyhaven.com/a/asphalt_snow
+- **Asphalt Track** (Poly Haven, 4K, 49.4 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/asphalt_track
+- **Concrete Layers** (Poly Haven, 4K, 39.6 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/concrete_layers
+- **Concrete Layers 02** (Poly Haven, 4K, 41.6 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/concrete_layers_02
+- **Road Damaged** (Poly Haven, 4K, 48.6 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/road_damaged
+- **Road Damaged 2** (Poly Haven, 4K, 51.7 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/road_damaged_2
+- **Aerial Asphalt 01** (Poly Haven, 2K, 9.0 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/aerial_asphalt_01
+- **Road Damaged Clean** (Poly Haven, 4K, 49.6 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/road_damaged_clean
+- **Asphalt 01** (Poly Haven, 2K, 14.3 MB) — CC0 1.0 — Dario Barresi, Charlotte Baglioni — https://polyhaven.com/a/asphalt_01
+- **Asphalt 03** (Poly Haven, 2K, 15.6 MB) — CC0 1.0 — Dario Barresi, Charlotte Baglioni — https://polyhaven.com/a/asphalt_03
+- **Asphalt 05** (Poly Haven, 2K, 16.3 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/asphalt_05
+- **Asphalt 06** (Poly Haven, 2K, 11.8 MB) — CC0 1.0 — Jan Martens — https://polyhaven.com/a/asphalt_06
+- **Asphalt Floor** (Poly Haven, 2K, 17.6 MB) — CC0 1.0 — eye-candy.xyz — https://polyhaven.com/a/asphalt_floor
+- **Asphalt Pit Lane** (Poly Haven, 2K, 13.7 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/asphalt_pit_lane
+- **Asphalt 07** (Poly Haven, 2K, 14.5 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/asphalt_07
+- **Clean Asphalt** (Poly Haven, 2K, 14.0 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/clean_asphalt
+- **Concrete Floor Worn 001** (Poly Haven, 2K, 3.3 MB) — CC0 1.0 — Dimitrios Savva, Rico Cilliers — https://polyhaven.com/a/concrete_floor_worn_001
+- **Concrete Wall 003** (Poly Haven, 2K, 3.6 MB) — CC0 1.0 — Dimitrios Savva, Rico Cilliers — https://polyhaven.com/a/concrete_wall_003
+- **Concrete Floor Worn 02** (Poly Haven, 2K, 11.4 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/concrete_floor_worn_02
+- **Concrete Wall 001** (Poly Haven, 2K, 2.4 MB) — CC0 1.0 — Dimitrios Savva, Rico Cilliers — https://polyhaven.com/a/concrete_wall_001
+- **Concrete Wall 004** (Poly Haven, 2K, 12.0 MB) — CC0 1.0 — Dario Barresi, Charlotte Baglioni — https://polyhaven.com/a/concrete_wall_004
+- **Concrete Wall 006** (Poly Haven, 2K, 13.8 MB) — CC0 1.0 — Dario Barresi, Charlotte Baglioni — https://polyhaven.com/a/concrete_wall_006
+- **Concrete Wall 007** (Poly Haven, 2K, 10.7 MB) — CC0 1.0 — Dario Barresi, Rico Cilliers, Charlotte Baglioni — https://polyhaven.com/a/concrete_wall_007
+- **Concrete Wall 005** (Poly Haven, 2K, 8.1 MB) — CC0 1.0 — Dario Barresi, Dimitrios Savva — https://polyhaven.com/a/concrete_wall_005
+- **Concrete Wall 008** (Poly Haven, 2K, 9.5 MB) — CC0 1.0 — Dario Barresi, Charlotte Baglioni — https://polyhaven.com/a/concrete_wall_008
+- **Concrete Wall 009** (Poly Haven, 2K, 9.5 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/concrete_wall_009
+- **Cracked Concrete Wall** (Poly Haven, 2K, 13.3 MB) — CC0 1.0 — Dimitrios Savva, Rico Cilliers — https://polyhaven.com/a/cracked_concrete_wall
+- **Flower Scattered Asphalt** (Poly Haven, 2K, 14.4 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/flower_scattered_asphalt
+- **Patterned Concrete Wall** (Poly Haven, 2K, 10.8 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/patterned_concrete_wall
+- **Precast Concrete Wall** (Poly Haven, 2K, 11.6 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/precast_concrete_wall
+- **Preconcrete Wall 001** (Poly Haven, 2K, 3.1 MB) — CC0 1.0 — Dimitrios Savva, Rico Cilliers — https://polyhaven.com/a/preconcrete_wall_001
+- **Preconcrete Wall 001 Long** (Poly Haven, 2K, 3.9 MB) — CC0 1.0 — Dimitrios Savva, Rico Cilliers — https://polyhaven.com/a/preconcrete_wall_001_long
+- **Concrete Wall 002** (Poly Haven, 2K, 10.5 MB) — CC0 1.0 — Dimitrios Savva, Rico Cilliers — https://polyhaven.com/a/t_concrete_wall_002
+- **Worn Asphalt** (Poly Haven, 2K, 17.2 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/worn_asphalt
+- **Wood Inlaid Concrete Wall** (Poly Haven, 2K, 10.8 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/wood_inlaid_concrete_wall
+- **Leaking 013 A** (ambientCG, 2K, 2.0 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Leaking013A
+- **Leaking 012 A** (ambientCG, 2K, 3.8 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Leaking012A
+- **Leaking 019 C** (ambientCG, 2K, 3.7 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Leaking019C
+- **Leaking 016 A** (ambientCG, 2K, 2.5 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Leaking016A
+- **Leaking 012 C** (ambientCG, 2K, 6.8 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Leaking012C
+- **Leaking 017 B** (ambientCG, 2K, 3.2 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Leaking017B
+- **Leaking 019 A** (ambientCG, 2K, 4.0 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Leaking019A
+- **Manhole Cover 011** (ambientCG, 2K, 24.5 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=ManholeCover011
+- **Road Lines 022 A** (ambientCG, 2K, 18.1 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=RoadLines022A
+- **Road Lines 019 A** (ambientCG, 2K, 16.6 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=RoadLines019A
+- **Manhole Cover 010** (ambientCG, 2K, 21.6 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=ManholeCover010
+- **Leaking 017 A** (ambientCG, 2K, 2.6 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Leaking017A
+- **Leaking 014 A** (ambientCG, 2K, 2.6 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Leaking014A
+- **Leaking 013 C** (ambientCG, 2K, 7.6 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Leaking013C
+- **Road Lines 022 B** (ambientCG, 2K, 19.8 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=RoadLines022B
+- **Leaking 018 A** (ambientCG, 2K, 3.0 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Leaking018A
+- **Leaking 015 A** (ambientCG, 2K, 2.2 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Leaking015A
+- **Leaking 017 C** (ambientCG, 2K, 3.6 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Leaking017C
+- **Leaking 019 B** (ambientCG, 2K, 8.4 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Leaking019B
+- **Road Lines 020 A** (ambientCG, 2K, 14.4 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=RoadLines020A
+- **Road Lines 019 B** (ambientCG, 2K, 19.4 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=RoadLines019B
+- **Road Lines 020 B** (ambientCG, 2K, 16.3 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=RoadLines020B
+- **Leaking 012 B** (ambientCG, 2K, 5.5 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Leaking012B
+- **Road Lines 020 C** (ambientCG, 2K, 15.5 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=RoadLines020C
+- **Sign 031 B** (ambientCG, 2K, 16.2 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Sign031B
+- **Sign 031 A** (ambientCG, 2K, 15.8 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Sign031A
+- **Sign 032 A** (ambientCG, 2K, 16.7 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Sign032A
+- **Sign 032 B** (ambientCG, 2K, 18.7 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Sign032B
+- **Concrete 049** (ambientCG, 2K, 34.7 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Concrete049
+- **Paving Stones 152** (ambientCG, 2K, 27.1 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=PavingStones152
+- **Concrete 034** (ambientCG, 2K, 10.1 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Concrete034
+- **Asphalt 033** (ambientCG, 2K, 34.2 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Asphalt033
+- **Road 012 A** (ambientCG, 2K, 32.2 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Road012A
+- **Asphalt 031** (ambientCG, 2K, 29.4 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Asphalt031
+- **Paving Stones 150** (ambientCG, 2K, 15.3 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=PavingStones150
+- **Concrete 047 A** (ambientCG, 2K, 31.4 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Concrete047A
+- **Concrete 046** (ambientCG, 2K, 22.1 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Concrete046
+- **Road 007** (ambientCG, 2K, 25.6 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Road007
+- **Paving Stones 138** (ambientCG, 2K, 14.5 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=PavingStones138
+- **Concrete 042 A** (ambientCG, 2K, 25.3 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Concrete042A
+- **Road 008 A** (ambientCG, 2K, 31.2 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Road008A
+
+### 02_terrain_biomes_heightmaps (122 assets, 1683 MB)
+- **Aerial Grass Rock** (Poly Haven, 4K, 39.9 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/aerial_grass_rock
+- **Forest Ground 01** (Poly Haven, 4K, 41.8 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/forrest_ground_01
+- **Ganges River Pebbles** (Poly Haven, 4K, 48.9 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/ganges_river_pebbles
+- **Red Sandstone Pavement** (Poly Haven, 4K, 43.4 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/red_sandstone_pavement
+- **Red Sand** (Poly Haven, 4K, 49.8 MB) — CC0 1.0 — Rohit Seervi — https://polyhaven.com/a/red_sand
+- **Red Sandstone Tiles** (Poly Haven, 4K, 27.5 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/red_sandstone_tiles
+- **Red Sandstone Wall** (Poly Haven, 4K, 40.5 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/red_sandstone_wall
+- **Aerial Beach 01** (Poly Haven, 2K, 3.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/aerial_beach_01
+- **Snow 02** (Poly Haven, 4K, 31.2 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/snow_02
+- **Aerial Ground Rock** (Poly Haven, 2K, 8.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/aerial_ground_rock
+- **Aerial Mud 1** (Poly Haven, 2K, 8.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/aerial_mud_1
+- **Aerial Rocks 02** (Poly Haven, 2K, 9.9 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/aerial_rocks_02
+- **Aerial Beach 02** (Poly Haven, 2K, 4.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/aerial_beach_02
+- **Aerial Beach 03** (Poly Haven, 2K, 3.6 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/aerial_beach_03
+- **Aerial Rocks 01** (Poly Haven, 2K, 11.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/aerial_rocks_01
+- **Aerial Sand** (Poly Haven, 2K, 7.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/aerial_sand
+- **Aerial Rocks 04** (Poly Haven, 2K, 10.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/aerial_rocks_04
+- **Aerial Wood Snips** (Poly Haven, 2K, 12.0 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/aerial_wood_snips
+- **Baseball Playground** (Poly Haven, 2K, 13.6 MB) — CC0 1.0 — Guillaume Monsergent — https://polyhaven.com/a/baseball_playground
+- **Brown Mud** (Poly Haven, 2K, 8.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brown_mud
+- **Brown Mud 03** (Poly Haven, 2K, 8.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brown_mud_03
+- **Brown Mud 02** (Poly Haven, 2K, 9.8 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brown_mud_02
+- **Brown Mud Dry** (Poly Haven, 2K, 12.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brown_mud_dry
+- **Brown Mud Rocks 01** (Poly Haven, 2K, 11.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brown_mud_rocks_01
+- **Brown Mud Leaves 01** (Poly Haven, 2K, 17.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brown_mud_leaves_01
+- **Burned Ground 01** (Poly Haven, 2K, 9.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/burned_ground_01
+- **Coast Sand 01** (Poly Haven, 2K, 12.8 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/coast_sand_01
+- **Coast Sand 02** (Poly Haven, 2K, 12.7 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/coast_sand_02
+- **Clean Pebbles** (Poly Haven, 2K, 14.6 MB) — CC0 1.0 — Dario Barresi, Charlotte Baglioni — https://polyhaven.com/a/clean_pebbles
+- **Coast Sand Rocks 02** (Poly Haven, 2K, 13.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/coast_sand_rocks_02
+- **Coast Sand 04** (Poly Haven, 2K, 16.1 MB) — CC0 1.0 — Rob Tuytel, Dario Barresi — https://polyhaven.com/a/coast_sand_04
+- **Coast Sand 05** (Poly Haven, 2K, 13.7 MB) — CC0 1.0 — Rob Tuytel, Dario Barresi — https://polyhaven.com/a/coast_sand_05
+- **Coast Sand 03** (Poly Haven, 2K, 16.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/coast_sand_03
+- **Coral Ground 02** (Poly Haven, 2K, 11.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/coral_ground_02
+- **Coral Mud 01** (Poly Haven, 2K, 9.8 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/coral_mud_01
+- **Cracked Red Ground** (Poly Haven, 2K, 12.5 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/cracked_red_ground
+- **Damp Beach Sand** (Poly Haven, 2K, 13.1 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/damp_beach_sand
+- **Damp Beach Sand 02** (Poly Haven, 2K, 12.8 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/damp_beach_sand_02
+- **Damp Sand** (Poly Haven, 2K, 15.1 MB) — CC0 1.0 — eye-candy.xyz — https://polyhaven.com/a/damp_sand
+- **Dirt Aerial 03** (Poly Haven, 2K, 4.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/dirt_aerial_03
+- **Dirt Aerial 02** (Poly Haven, 2K, 7.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/dirt_aerial_02
+- **Dense Sand** (Poly Haven, 2K, 11.4 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/dense_sand
+- **Dry Ground 01** (Poly Haven, 2K, 7.2 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/dry_ground_01
+- **Dry Mud Field 001** (Poly Haven, 2K, 6.5 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/dry_mud_field_001
+- **Dry Ground Rocks** (Poly Haven, 2K, 13.2 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/dry_ground_rocks
+- **Dry Decay Leaves** (Poly Haven, 2K, 12.2 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/dry_decay_leaves
+- **Dry River Pebbles** (Poly Haven, 2K, 12.6 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/dry_river_pebbles
+- **Excavated Soil Wall** (Poly Haven, 2K, 12.2 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/excavated_soil_wall
+- **Farm Soil** (Poly Haven, 2K, 14.5 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/farm_soil
+- **Floor Pebbles 01** (Poly Haven, 2K, 8.8 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/floor_pebbles_01
+- **Forest Floor** (Poly Haven, 2K, 18.1 MB) — CC0 1.0 — eye-candy.xyz — https://polyhaven.com/a/forest_floor
+- **Forest Ground 04** (Poly Haven, 2K, 15.2 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/forest_ground_04
+- **Forest Leaves 02** (Poly Haven, 2K, 6.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/forest_leaves_02
+- **Forest Leaves 03** (Poly Haven, 2K, 14.6 MB) — CC0 1.0 — Rob Tuytel, Dimitrios Savva — https://polyhaven.com/a/forest_leaves_03
+- **Forest Ground 05** (Poly Haven, 2K, 12.9 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/forest_ground_05
+- **Forest Leaves 04** (Poly Haven, 2K, 6.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/forest_leaves_04
+- **Forest Ground 06** (Poly Haven, 2K, 17.0 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/forest_ground_06
+- **Forest Ground 03** (Poly Haven, 2K, 15.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/forrest_ground_03
+- **Forest Sand 01** (Poly Haven, 2K, 11.0 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/forrest_sand_01
+- **Grass Path 2** (Poly Haven, 2K, 8.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/grass_path_2
+- **Grass Ground** (Poly Haven, 2K, 17.2 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/grass_ground
+- **Grass Path 3** (Poly Haven, 2K, 8.2 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/grass_path_3
+- **Grass Concrete Pavement** (Poly Haven, 2K, 18.2 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/grass_concrete_pavement
+- **Grassy Cobblestone** (Poly Haven, 2K, 12.5 MB) — CC0 1.0 — Dario Barresi, Charlotte Baglioni — https://polyhaven.com/a/grassy_cobblestone
+- **Ground Grey** (Poly Haven, 2K, 8.9 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/ground_grey
+- **Large Sandstone Blocks 01** (Poly Haven, 2K, 9.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/large_sandstone_blocks_01
+- **Large Sandstone Blocks** (Poly Haven, 2K, 8.7 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/large_sandstone_blocks
+- **Leafy Grass** (Poly Haven, 2K, 18.9 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/leafy_grass
+- **Large Pebbles** (Poly Haven, 2K, 11.3 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/large_pebbles
+- **Leaves Forest Ground** (Poly Haven, 2K, 15.8 MB) — CC0 1.0 — Dario Barresi, Dimitrios Savva — https://polyhaven.com/a/leaves_forest_ground
+- **Mud Cracked Dry 03** (Poly Haven, 2K, 14.8 MB) — CC0 1.0 — Dario Barresi, Dimitrios Savva — https://polyhaven.com/a/mud_cracked_dry_03
+- **Mud Forest** (Poly Haven, 2K, 15.1 MB) — CC0 1.0 — eye-candy.xyz — https://polyhaven.com/a/mud_forest
+- **Mossy Sandstone** (Poly Haven, 2K, 11.9 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/mossy_sandstone
+- **Muddy Tracks** (Poly Haven, 2K, 15.4 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/muddy_tracks
+- **Multicolored Pebble Floor** (Poly Haven, 2K, 11.8 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/multicolored_pebble_floor
+- **Old Sandstone 02** (Poly Haven, 2K, 11.9 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/old_sandstone_02
+- **Park Sand** (Poly Haven, 2K, 12.8 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/park_sand
+- **Pebble Cemented Floor** (Poly Haven, 2K, 17.6 MB) — CC0 1.0 — Dario Barresi, Dimitrios Savva — https://polyhaven.com/a/pebble_cemented_floor
+- **Pebble Bricks** (Poly Haven, 2K, 18.1 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/pebble_bricks
+- **Pebble Ground 01** (Poly Haven, 2K, 8.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/pebble_ground_01
+- **Pebbles** (Poly Haven, 2K, 15.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/pebbles
+- **Playground Sand** (Poly Haven, 2K, 14.2 MB) — CC0 1.0 — eye-candy.xyz — https://polyhaven.com/a/playground_sand
+- **Red Dirt Mud 01** (Poly Haven, 2K, 10.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/red_dirt_mud_01
+- **Red Laterite Soil Stones** (Poly Haven, 2K, 17.6 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/red_laterite_soil_stones
+- **Red Mud Stones** (Poly Haven, 2K, 11.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/red_mud_stones
+- **Rock Ground** (Poly Haven, 2K, 13.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/rock_ground
+- **Rocks Ground 02** (Poly Haven, 2K, 12.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/rocks_ground_02
+- **Rock Ground 02** (Poly Haven, 2K, 14.0 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/rock_ground_02
+- **Rocks Ground 01** (Poly Haven, 2K, 11.2 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/rocks_ground_01
+- **Rocks Ground 04** (Poly Haven, 2K, 9.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/rocks_ground_04
+- **Rocks Ground 05** (Poly Haven, 2K, 11.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/rocks_ground_05
+- **Rocks Ground 03** (Poly Haven, 2K, 13.6 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/rocks_ground_03
+- **Rocks Ground 06** (Poly Haven, 2K, 11.2 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/rocks_ground_06
+- **Rocky Terrain 02** (Poly Haven, 2K, 11.0 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/rocky_terrain_02
+- **Rocky Terrain** (Poly Haven, 2K, 11.6 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/rocky_terrain
+- **Rocks Ground 09** (Poly Haven, 2K, 11.8 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/rocks_ground_09
+- **Rocks Ground 08** (Poly Haven, 2K, 13.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/rocks_ground_08
+- **Rocky Terrain 03** (Poly Haven, 2K, 13.1 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/rocky_terrain_03
+- **Sand 01** (Poly Haven, 2K, 6.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/sand_01
+- **Sandstone Blocks 04** (Poly Haven, 2K, 7.6 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/sandstone_blocks_04
+- **Sand 02** (Poly Haven, 2K, 15.0 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/sand_02
+- **Sand 03** (Poly Haven, 2K, 11.5 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/sand_03
+- **Sandstone Blocks 08** (Poly Haven, 2K, 3.8 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/sandstone_blocks_08
+- **Sandstone Blocks 05** (Poly Haven, 2K, 9.0 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/sandstone_blocks_05
+- **Sandstone Cracks** (Poly Haven, 2K, 11.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/sandstone_cracks
+- **Snow 03** (Poly Haven, 2K, 11.2 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/snow_03
+- **Sandstone Brick Wall 01** (Poly Haven, 2K, 13.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/sandstone_brick_wall_01
+- **Snow 04** (Poly Haven, 2K, 11.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/snow_04
+- **Snow 01** (Poly Haven, 2K, 9.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/snow_01
+- **Seaworn Sandstone Brick** (Poly Haven, 2K, 10.4 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/seaworn_sandstone_brick
+- **Snow Field Aerial** (Poly Haven, 2K, 8.0 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/snow_field_aerial
+- **Sparse Grass** (Poly Haven, 2K, 16.8 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/sparse_grass
+- **Snow 05** (Poly Haven, 2K, 10.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/snow_05
+- **Snow Floor** (Poly Haven, 2K, 13.7 MB) — CC0 1.0 — eye-candy.xyz — https://polyhaven.com/a/snow_floor
+- **White Sandstone Blocks 02** (Poly Haven, 2K, 11.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/white_sandstone_blocks_02
+- **Terrain Red 01** (Poly Haven, 2K, 7.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/terrain_red_01
+- **White Sandstone Bricks 03** (Poly Haven, 2K, 7.6 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/white_sandstone_bricks_03
+- **White Sandstone Bricks** (Poly Haven, 2K, 7.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/white_sandstone_bricks
+- **Withered Grass** (Poly Haven, 2K, 20.0 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/withered_grass
+- **Bark 016** (ambientCG, 2K, 28.8 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Bark016
+- **Sign 029 B** (ambientCG, 2K, 20.4 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Sign029B
+- **Sign 028 A** (ambientCG, 2K, 16.7 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Sign028A
+
+### 03_foliage_atlases_trees_plants (143 assets, 1986.5 MB)
+- **Knotted Pine Bark** (Poly Haven, 4K, 52.3 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/knotted_pine_bark
+- **Bark Brown 02** (Poly Haven, 2K, 9.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/bark_brown_02
+- **Bark Brown 01** (Poly Haven, 2K, 10.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/bark_brown_01
+- **Bark Platanus** (Poly Haven, 2K, 12.2 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/bark_platanus
+- **Bark Willow 02** (Poly Haven, 2K, 15.9 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/bark_willow_02
+- **Bark Blue gum** (Poly Haven, 2K, 11.7 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/bark_bluegum
+- **Bark Willow** (Poly Haven, 2K, 14.5 MB) — CC0 1.0 — Dario Barresi, Dimitrios Savva — https://polyhaven.com/a/bark_willow
+- **Brick Moss 001** (Poly Haven, 2K, 3.5 MB) — CC0 1.0 — Dimitrios Savva, Rico Cilliers — https://polyhaven.com/a/brick_moss_001
+- **Chinese Cedar Bark** (Poly Haven, 2K, 11.1 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/chinese_cedar_bark
+- **Chinese Hackberry Bark** (Poly Haven, 2K, 19.3 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/chinese_hackberry_bark
+- **Concrete Moss** (Poly Haven, 2K, 8.7 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/concrete_moss
+- **Eucalyptus Bark** (Poly Haven, 2K, 12.8 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/eucalyptus_bark
+- **Fever Tree Bark** (Poly Haven, 2K, 11.4 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/fever_tree_bark
+- **Japanese Camphor Bark** (Poly Haven, 2K, 16.2 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/japanese_camphor_bark
+- **Japanese Cedar Bark** (Poly Haven, 2K, 21.0 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/japanese_cedar_bark
+- **Japanese Hackberry Bark** (Poly Haven, 2K, 14.9 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/japanese_hackberry_bark
+- **Jolcham Oak Bark 01** (Poly Haven, 2K, 29.1 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/jolcham_oak_bark_01
+- **Japanese Zelkova Bark** (Poly Haven, 2K, 14.2 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/japanese_zelkova_bark
+- **Metasequoia Bark** (Poly Haven, 2K, 12.0 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/metasequoia_bark
+- **Moss Wood** (Poly Haven, 2K, 10.0 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/moss_wood
+- **Mossy Rock** (Poly Haven, 2K, 14.0 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/mossy_rock
+- **Mossy Brick** (Poly Haven, 2K, 11.2 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/mossy_brick
+- **Mossy Brick Floor** (Poly Haven, 2K, 13.2 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/mossy_brick_floor
+- **Mossy Cobblestone** (Poly Haven, 2K, 14.5 MB) — CC0 1.0 — Sơn Nguyễn — https://polyhaven.com/a/mossy_cobblestone
+- **Mossy Stone Wall** (Poly Haven, 2K, 14.1 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/mossy_stone_wall
+- **Palm Tree Bark** (Poly Haven, 2K, 26.1 MB) — CC0 1.0 — Dimitrios Savva, Rico Cilliers — https://polyhaven.com/a/palm_tree_bark
+- **Palm Bark** (Poly Haven, 2K, 13.4 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/palm_bark
+- **Pine Bark** (Poly Haven, 2K, 13.4 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/pine_bark
+- **Rock Pitted Mossy** (Poly Haven, 2K, 13.5 MB) — CC0 1.0 — Dimitrios Savva, Rico Cilliers — https://polyhaven.com/a/rock_pitted_mossy
+- **Sakura Bark** (Poly Haven, 2K, 15.2 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/sakura_bark
+- **Tree Bark 03** (Poly Haven, 2K, 10.9 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/tree_bark_03
+- **Trident Maple Bark** (Poly Haven, 2K, 11.9 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/trident_maple_bark
+- **Winter Leaves** (Poly Haven, 2K, 17.4 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/winter_leaves
+- **Worn Mossy Plasterwall** (Poly Haven, 2K, 13.5 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/worn_mossy_plasterwall
+- **Dead Tree Trunk** (Poly Haven, 2K, 10.8 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/dead_tree_trunk
+- **Dead Tree Trunk 02** (Poly Haven, 2K, 12.7 MB) — CC0 1.0 — Jenelle van Heerden, Rico Cilliers — https://polyhaven.com/a/dead_tree_trunk_02
+- **Fern 02** (Poly Haven, 2K, 3.2 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/fern_02
+- **Fire Alarm** (Poly Haven, 2K, 6.4 MB) — CC0 1.0 — Slinc — https://polyhaven.com/a/fire_alarm
+- **Fir Sapling** (Poly Haven, 2K, 33.0 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/fir_sapling
+- **Grass Bermuda 01** (Poly Haven, 2K, 4.6 MB) — CC0 1.0 — Rico Cilliers — https://polyhaven.com/a/grass_bermuda_01
+- **Grass Medium 01** (Poly Haven, 2K, 7.6 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/grass_medium_01
+- **Fire Hydrant** (Poly Haven, 2K, 14.0 MB) — CC0 1.0 — Gonçalo Felício — https://polyhaven.com/a/fire_hydrant
+- **Grass Medium 02** (Poly Haven, 2K, 1.7 MB) — CC0 1.0 — Rico Cilliers — https://polyhaven.com/a/grass_medium_02
+- **Fir Sapling Medium** (Poly Haven, 2K, 83.5 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/fir_sapling_medium
+- **Island Tree 02** (Poly Haven, 2K, 56.4 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/island_tree_02
+- **Island Tree 01** (Poly Haven, 2K, 76.1 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/island_tree_01
+- **Korean Fire Extinguisher 01** (Poly Haven, 2K, 5.2 MB) — CC0 1.0 — UM JOORIN — https://polyhaven.com/a/korean_fire_extinguisher_01
+- **Island Tree 03** (Poly Haven, 2K, 93.1 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/island_tree_03
+- **Modular Fire Escape** (Poly Haven, 2K, 16.0 MB) — CC0 1.0 — Juniix — https://polyhaven.com/a/modular_fire_escape
+- **Modular Street Seating** (Poly Haven, 2K, 25.2 MB) — CC0 1.0 — Stuart Attenborrow — https://polyhaven.com/a/modular_street_seating
+- **Pine Roots** (Poly Haven, 2K, 25.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/pine_roots
+- **Pine Sapling Small** (Poly Haven, 2K, 30.7 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/pine_sapling_small
+- **Quiver Tree 02** (Poly Haven, 2K, 10.6 MB) — CC0 1.0 — Dario Barresi, Rico Cilliers — https://polyhaven.com/a/quiver_tree_02
+- **Quiver Tree 01** (Poly Haven, 2K, 20.6 MB) — CC0 1.0 — James Ray Cock, Dario Barresi, Rico Cilliers — https://polyhaven.com/a/quiver_tree_01
+- **Shrub 01** (Poly Haven, 2K, 10.3 MB) — CC0 1.0 — Rico Cilliers — https://polyhaven.com/a/shrub_01
+- **Shrub 02** (Poly Haven, 2K, 4.6 MB) — CC0 1.0 — Rico Cilliers — https://polyhaven.com/a/shrub_02
+- **Shrub 03** (Poly Haven, 2K, 4.3 MB) — CC0 1.0 — Rico Cilliers — https://polyhaven.com/a/shrub_03
+- **Shrub Sorrel 01** (Poly Haven, 2K, 3.5 MB) — CC0 1.0 — Rico Cilliers — https://polyhaven.com/a/shrub_sorrel_01
+- **Shrub 04** (Poly Haven, 2K, 4.2 MB) — CC0 1.0 — Rico Cilliers — https://polyhaven.com/a/shrub_04
+- **Street Lamp 01** (Poly Haven, 2K, 5.6 MB) — CC0 1.0 — Josh Dean — https://polyhaven.com/a/street_lamp_01
+- **Street Lamp 02** (Poly Haven, 2K, 4.9 MB) — CC0 1.0 — Josh Dean — https://polyhaven.com/a/street_lamp_02
+- **Street Rat** (Poly Haven, 2K, 9.2 MB) — CC0 1.0 — Sean Buckley — https://polyhaven.com/a/street_rat
+- **Stone Fire Pit** (Poly Haven, 2K, 9.2 MB) — CC0 1.0 — Sebastian Platen — https://polyhaven.com/a/stone_fire_pit
+- **Tree Stump 01** (Poly Haven, 2K, 10.8 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/tree_stump_01
+- **Wild Rooibos Bush** (Poly Haven, 2K, 5.7 MB) — CC0 1.0 — James Ray Cock, Jenelle van Heerden — https://polyhaven.com/a/wild_rooibos_bush
+- **Tree Stump 02** (Poly Haven, 2K, 12.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/tree_stump_02
+- **Tree Small 02** (Poly Haven, 2K, 110.0 MB) — CC0 1.0 — Rico Cilliers — https://polyhaven.com/a/tree_small_02
+- **Leaf Set 030** (ambientCG, 4K, 109.2 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=LeafSet030
+- **Leaf Set 024** (ambientCG, 4K, 179.3 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=LeafSet024
+- **Leaf Set 026** (ambientCG, 4K, 70.7 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=LeafSet026
+- **Foliage 001** (ambientCG, 4K, 165.4 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Foliage001
+- **Pine Tree** (mint.gg CC0, 2K, 2.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/pine-tree
+- **Autumn Larch Tree** (mint.gg CC0, 2K, 3.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/autumn-larch-tree
+- **Autumn Beech Tree** (mint.gg CC0, 2K, 3.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/autumn-beech-tree
+- **Autumn Red Maple Tree** (mint.gg CC0, 2K, 3.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/autumn-red-maple-tree
+- **Autumn Aspen Tree** (mint.gg CC0, 2K, 3.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/autumn-aspen-tree
+- **Autumn Yellow Birch Tree** (mint.gg CC0, 2K, 3.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/autumn-yellow-birch-tree
+- **Oak Tree** (mint.gg CC0, 2K, 3.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/oak-tree
+- **Bristlecone Pine Tree** (mint.gg CC0, 2K, 3.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/bristlecone-pine-tree
+- **Blue Spruce Tree** (mint.gg CC0, 2K, 4.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-spruce-tree
+- **Dead Pine Tree** (mint.gg CC0, 2K, 3.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/dead-pine-tree
+- **Fir Tree** (mint.gg CC0, 2K, 3.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/fir-tree
+- **Cedar Tree** (mint.gg CC0, 2K, 3.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cedar-tree
+- **Golden Autumn Oak Tree** (mint.gg CC0, 2K, 3.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/golden-autumn-oak-tree
+- **Italian Stone Pine Tree** (mint.gg CC0, 2K, 3.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/italian-stone-pine-tree
+- **Japanese Black Pine Tree** (mint.gg CC0, 2K, 2.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/japanese-black-pine-tree
+- **Cork Oak Tree** (mint.gg CC0, 2K, 3.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cork-oak-tree
+- **Large Green Oak Tree** (mint.gg CC0, 2K, 3.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/large-green-oak-tree
+- **Norfolk Island Pine Tree** (mint.gg CC0, 2K, 2.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/norfolk-island-pine-tree
+- **Norway Spruce Tree** (mint.gg CC0, 2K, 3.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/norway-spruce-tree
+- **Ponderosa Pine Tree** (mint.gg CC0, 2K, 2.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/ponderosa-pine-tree
+- **Old Oak Tree** (mint.gg CC0, 2K, 3.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/old-oak-tree
+- **Red Autumn Oak Tree** (mint.gg CC0, 2K, 3.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/red-autumn-oak-tree
+- **Scots Pine Tree** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/scots-pine-tree
+- **Snow Covered Spruce Tree** (mint.gg CC0, 2K, 2.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/snow-covered-spruce-tree
+- **Southern Live Oak Tree** (mint.gg CC0, 2K, 4.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/southern-live-oak-tree
+- **Tall Green Pine Tree** (mint.gg CC0, 2K, 2.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/tall-green-pine-tree
+- **Boxwood Hedge Section** (mint.gg CC0, 2K, 2.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/boxwood-hedge-section
+- **Blueberry Bush** (mint.gg CC0, 2K, 3.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blueberry-bush
+- **Cattail Reeds Clump** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cattail-reeds-clump
+- **Green Fern Frond** (mint.gg CC0, 2K, 2.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/green-fern-frond
+- **Green Grass Clump** (mint.gg CC0, 2K, 2.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/green-grass-clump
+- **Green Moss Ball** (mint.gg CC0, 2K, 2.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/green-moss-ball
+- **Japanese Maple Tree** (mint.gg CC0, 2K, 2.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/japanese-maple-tree
+- **Kokedama Moss Plant** (mint.gg CC0, 2K, 3.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/kokedama-moss-plant
+- **Lemongrass Plant** (mint.gg CC0, 2K, 2.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/lemongrass-plant
+- **Snowy Winter Oak Tree** (mint.gg CC0, 2K, 4.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/snowy-winter-oak-tree
+- **Pampas Grass Plant** (mint.gg CC0, 2K, 2.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/pampas-grass-plant
+- **Red Maple Leaf** (mint.gg CC0, 2K, 1.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/red-maple-leaf
+- **Purple Lilac Bush** (mint.gg CC0, 2K, 3.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/purple-lilac-bush
+- **Pink Azalea Bush** (mint.gg CC0, 2K, 3.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/pink-azalea-bush
+- **Round Green Bush** (mint.gg CC0, 2K, 3.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/round-green-bush
+- **Staghorn Fern Mounted** (mint.gg CC0, 2K, 2.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/staghorn-fern-mounted
+- **Sword Fern Plant** (mint.gg CC0, 2K, 2.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/sword-fern-plant
+- **Tall Wild Grass Clump** (mint.gg CC0, 2K, 2.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/tall-wild-grass-clump
+- **Tall Tree Fern Plant** (mint.gg CC0, 2K, 3.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/tall-tree-fern-plant
+- **White Gardenia Bush** (mint.gg CC0, 2K, 2.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/white-gardenia-bush
+- **Yellow Autumn Leaf** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/yellow-autumn-leaf
+- **Alder Tree** (mint.gg CC0, 2K, 3.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/alder-tree
+- **Bald Cypress Tree** (mint.gg CC0, 2K, 3.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/bald-cypress-tree
+- **Copper Beech Tree** (mint.gg CC0, 2K, 2.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/copper-beech-tree
+- **Cut Tree Stump** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cut-tree-stump
+- **Birch Tree Cluster** (mint.gg CC0, 2K, 3.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/birch-tree-cluster
+- **Cypress Tree** (mint.gg CC0, 2K, 2.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cypress-tree
+- **Ash Tree** (mint.gg CC0, 2K, 3.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/ash-tree
+- **Drooping Willow Tree** (mint.gg CC0, 2K, 4.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/drooping-willow-tree
+- **Eastern Hemlock Tree** (mint.gg CC0, 2K, 3.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/eastern-hemlock-tree
+- **Fallen Tree Log** (mint.gg CC0, 2K, 3.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/fallen-tree-log
+- **Italian Cypress Tree** (mint.gg CC0, 2K, 2.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/italian-cypress-tree
+- **Horse Chestnut Tree** (mint.gg CC0, 2K, 3.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/horse-chestnut-tree
+- **Giant Redwood Tree** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/giant-redwood-tree
+- **Jungle Rainforest Tree** (mint.gg CC0, 2K, 3.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/jungle-rainforest-tree
+- **Elm Tree** (mint.gg CC0, 2K, 3.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/elm-tree
+- **Juniper Tree** (mint.gg CC0, 2K, 3.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/juniper-tree
+- **Larch Tree** (mint.gg CC0, 2K, 3.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/larch-tree
+- **Mixed Forest Tree Cluster** (mint.gg CC0, 2K, 3.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/mixed-forest-tree-cluster
+- **Monterey Cypress Tree** (mint.gg CC0, 2K, 2.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/monterey-cypress-tree
+- **Leyland Cypress Tree** (mint.gg CC0, 2K, 3.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/leyland-cypress-tree
+- **Quaking Aspen Tree** (mint.gg CC0, 2K, 3.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/quaking-aspen-tree
+- **Sugar Maple Tree** (mint.gg CC0, 2K, 3.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/sugar-maple-tree
+- **Sweet Chestnut Tree** (mint.gg CC0, 2K, 2.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/sweet-chestnut-tree
+- **Tall Poplar Tree** (mint.gg CC0, 2K, 3.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/tall-poplar-tree
+- **Red Japanese Maple** (mint.gg CC0, 2K, 3.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/red-japanese-maple
+
+### 04_rocks_cliffs_geology (81 assets, 997.2 MB)
+- **Cliff Side** (Poly Haven, 4K, 36.6 MB) — CC0 1.0 — James Ray Cock, Jenelle van Heerden, Dario Barresi — https://polyhaven.com/a/cliff_side
+- **Rock Face 03** (Poly Haven, 4K, 51.5 MB) — CC0 1.0 — Dario Barresi, Rico Cilliers — https://polyhaven.com/a/rock_face_03
+- **Granite Tile** (Poly Haven, 2K, 10.7 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/granite_tile
+- **Granite Tile 02** (Poly Haven, 2K, 10.1 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/granite_tile_02
+- **Granite Tile 03** (Poly Haven, 2K, 11.4 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/granite_tile_03
+- **Granite Wall** (Poly Haven, 2K, 12.0 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/granite_wall
+- **Granite Tile 04** (Poly Haven, 2K, 11.9 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/granite_tile_04
+- **Marble Cliff 01** (Poly Haven, 2K, 9.7 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/marble_cliff_01
+- **Marble Cliff 03** (Poly Haven, 2K, 9.4 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/marble_cliff_03
+- **Marble Cliff 02** (Poly Haven, 2K, 15.4 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/marble_cliff_02
+- **Marble Cliff 04** (Poly Haven, 2K, 11.9 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/marble_cliff_04
+- **Marble Cliff 05** (Poly Haven, 2K, 10.6 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/marble_cliff_05
+- **Marble Cliff 06** (Poly Haven, 2K, 10.9 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/marble_cliff_06
+- **Quarry Wall 02** (Poly Haven, 2K, 12.4 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/quarry_wall_02
+- **Quarry Wall** (Poly Haven, 2K, 14.1 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/quarry_wall
+- **Rock Boulder Dry** (Poly Haven, 2K, 11.8 MB) — CC0 1.0 — Dimitrios Savva, Rico Cilliers — https://polyhaven.com/a/rock_boulder_dry
+- **Rock Face** (Poly Haven, 2K, 10.1 MB) — CC0 1.0 — Greg Zaal, Dario Barresi — https://polyhaven.com/a/rock_face
+- **Rock Boulder Cracked** (Poly Haven, 2K, 11.8 MB) — CC0 1.0 — Dario Barresi, Dimitrios Savva — https://polyhaven.com/a/rock_boulder_cracked
+- **Rock Face 04** (Poly Haven, 2K, 12.4 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/rock_face_04
+- **Boulder 01** (Poly Haven, 2K, 12.9 MB) — CC0 1.0 — Rico Cilliers — https://polyhaven.com/a/boulder_01
+- **Coast Land Rocks 02** (Poly Haven, 2K, 45.3 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/coast_land_rocks_02
+- **Coast Land Rocks 03** (Poly Haven, 2K, 39.7 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/coast_land_rocks_03
+- **Coast Land Rocks 04** (Poly Haven, 2K, 39.5 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/coast_land_rocks_04
+- **Coast Rocks 01** (Poly Haven, 2K, 27.3 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/coast_rocks_01
+- **Coast Rocks 02** (Poly Haven, 2K, 44.0 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/coast_rocks_02
+- **Coast Rocks 03** (Poly Haven, 2K, 31.4 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/coast_rocks_03
+- **Coast Rocks 05** (Poly Haven, 2K, 32.0 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/coast_rocks_05
+- **Coastal Cliff 01** (Poly Haven, 2K, 19.9 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/coastal_cliff_01
+- **Coastal Cliff 02** (Poly Haven, 2K, 34.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/coastal_cliff_02
+- **Coastal Cliff 04** (Poly Haven, 2K, 51.6 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/coastal_cliff_04
+- **Moon Rock 01** (Poly Haven, 2K, 4.5 MB) — CC0 1.0 — Greg Zaal, Rico Cilliers, Jenelle van Heerden, Dario Barresi — https://polyhaven.com/a/moon_rock_01
+- **Moon Rock 02** (Poly Haven, 2K, 4.9 MB) — CC0 1.0 — Rico Cilliers, Greg Zaal, Jenelle van Heerden — https://polyhaven.com/a/moon_rock_02
+- **Moon Rock 05** (Poly Haven, 2K, 4.6 MB) — CC0 1.0 — Greg Zaal, Rico Cilliers, Jenelle van Heerden — https://polyhaven.com/a/moon_rock_05
+- **Moon Rock 03** (Poly Haven, 2K, 4.7 MB) — CC0 1.0 — Greg Zaal, Rico Cilliers, Jenelle van Heerden — https://polyhaven.com/a/moon_rock_03
+- **Moon Rock 07** (Poly Haven, 2K, 4.3 MB) — CC0 1.0 — Greg Zaal, Rico Cilliers, Jenelle van Heerden — https://polyhaven.com/a/moon_rock_07
+- **Moon Rock 04** (Poly Haven, 2K, 4.8 MB) — CC0 1.0 — Greg Zaal, Rico Cilliers, Jenelle van Heerden — https://polyhaven.com/a/moon_rock_04
+- **Moon Rock 06** (Poly Haven, 2K, 4.6 MB) — CC0 1.0 — Greg Zaal, Jenelle van Heerden, Rico Cilliers — https://polyhaven.com/a/moon_rock_06
+- **Namaqualand Boulder 03** (Poly Haven, 2K, 9.7 MB) — CC0 1.0 — Jenelle van Heerden, Dario Barresi — https://polyhaven.com/a/namaqualand_boulder_03
+- **Namaqualand Boulder 02** (Poly Haven, 2K, 12.4 MB) — CC0 1.0 — Greg Zaal, Rico Cilliers — https://polyhaven.com/a/namaqualand_boulder_02
+- **Namaqualand Boulder 04** (Poly Haven, 2K, 9.7 MB) — CC0 1.0 — Jenelle van Heerden — https://polyhaven.com/a/namaqualand_boulder_04
+- **Namaqualand Boulder 05** (Poly Haven, 2K, 11.4 MB) — CC0 1.0 — Jenelle van Heerden, Dario Barresi — https://polyhaven.com/a/namaqualand_boulder_05
+- **Namaqualand Cliff 01** (Poly Haven, 2K, 10.7 MB) — CC0 1.0 — Jenelle van Heerden, Rico Cilliers — https://polyhaven.com/a/namaqualand_cliff_01
+- **Namaqualand Boulder 06** (Poly Haven, 2K, 12.6 MB) — CC0 1.0 — Greg Zaal, Jenelle van Heerden — https://polyhaven.com/a/namaqualand_boulder_06
+- **Namaqualand Boulders 01** (Poly Haven, 2K, 10.0 MB) — CC0 1.0 — Greg Zaal, Jenelle van Heerden — https://polyhaven.com/a/namaqualand_boulders_01
+- **Namaqualand Cliff 02** (Poly Haven, 2K, 14.8 MB) — CC0 1.0 — Dario Barresi, Rico Cilliers — https://polyhaven.com/a/namaqualand_cliff_02
+- **Namaqualand Stones 01** (Poly Haven, 2K, 10.2 MB) — CC0 1.0 — Greg Zaal, Jenelle van Heerden — https://polyhaven.com/a/namaqualand_stones_01
+- **Namaqualand Rocks 01** (Poly Haven, 2K, 11.5 MB) — CC0 1.0 — Greg Zaal, Jenelle van Heerden — https://polyhaven.com/a/namaqualand_rocks_01
+- **Rock 07** (Poly Haven, 2K, 6.0 MB) — CC0 1.0 — Jenelle van Heerden — https://polyhaven.com/a/rock_07
+- **Rock 09** (Poly Haven, 2K, 5.6 MB) — CC0 1.0 — Jenelle van Heerden — https://polyhaven.com/a/rock_09
+- **Rock Face 02** (Poly Haven, 2K, 10.6 MB) — CC0 1.0 — Dario Barresi, Rico Cilliers — https://polyhaven.com/a/rock_face_02
+- **Rock Face 01** (Poly Haven, 2K, 9.7 MB) — CC0 1.0 — Dario Barresi — https://polyhaven.com/a/rock_face_01
+- **Rock Moss Set 01** (Poly Haven, 2K, 3.1 MB) — CC0 1.0 — Kless Gyzen — https://polyhaven.com/a/rock_moss_set_01
+- **Rock Moss Set 02** (Poly Haven, 2K, 3.4 MB) — CC0 1.0 — Kless Gyzen — https://polyhaven.com/a/rock_moss_set_02
+- **Stone 01** (Poly Haven, 2K, 9.7 MB) — CC0 1.0 — Dario Barresi, Rico Cilliers — https://polyhaven.com/a/stone_01
+- **Sand Rocks Small 01** (Poly Haven, 2K, 29.5 MB) — CC0 1.0 — Rob Tuytel, Rico Cilliers — https://polyhaven.com/a/sand_rocks_small_01
+- **Travertine 009** (ambientCG, 2K, 8.7 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Travertine009
+- **Onyx 015** (ambientCG, 2K, 10.1 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Onyx015
+- **Rock 058** (ambientCG, 2K, 25.8 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Rock058
+- **Onyx 013** (ambientCG, 2K, 11.7 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Onyx013
+- **Marble 006** (ambientCG, 2K, 14.1 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Marble006
+- **Limestone Boulder** (mint.gg CC0, 2K, 1.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/limestone-boulder
+- **Desert Sandstone Rock** (mint.gg CC0, 2K, 1.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/desert-sandstone-rock
+- **Basalt Column Rock** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/basalt-column-rock
+- **Granite Cliff Rock** (mint.gg CC0, 2K, 3.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/granite-cliff-rock
+- **Pink Granite Rock Sample** (mint.gg CC0, 2K, 2.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/pink-granite-rock-sample
+- **Mossy Boulder** (mint.gg CC0, 2K, 3.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/mossy-boulder
+- **Desert Rock Spire** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/desert-rock-spire
+- **Flat Slate Rock** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/flat-slate-rock
+- **Cairn Stone Stack** (mint.gg CC0, 2K, 1.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cairn-stone-stack
+- **Flat Stepping Stone** (mint.gg CC0, 2K, 1.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/flat-stepping-stone
+- **Metamorphic Marble Rock** (mint.gg CC0, 2K, 1.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/metamorphic-marble-rock
+- **Natural Stone Arch** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/natural-stone-arch
+- **Geode Rock Half** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/geode-rock-half
+- **Rock Cycle Model** (mint.gg CC0, 2K, 1.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/rock-cycle-model
+- **Rocky Cave Entrance** (mint.gg CC0, 2K, 2.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/rocky-cave-entrance
+- **Sedimentary Rock Layers** (mint.gg CC0, 2K, 2.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/sedimentary-rock-layers
+- **Smooth River Stone** (mint.gg CC0, 2K, 1.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/smooth-river-stone
+- **Stalagmite Rock** (mint.gg CC0, 2K, 2.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/stalagmite-rock
+- **Rocky Waterfall** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/rocky-waterfall
+- **Standing Menhir Stone** (mint.gg CC0, 2K, 2.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/standing-menhir-stone
+- **Pumice Igneous Rock** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/pumice-igneous-rock
+
+### 05_buildings_bridges_structures (163 assets, 1146.6 MB)
+- **Black Painted Planks** (Poly Haven, 2K, 9.0 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/black_painted_planks
+- **Blue Plaster Wall** (Poly Haven, 2K, 10.2 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/blue_plaster_wall
+- **Blue Plaster Weathered** (Poly Haven, 2K, 9.3 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/blue_plaster_weathered
+- **Blue Painted Planks** (Poly Haven, 2K, 7.7 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/blue_painted_planks
+- **Brick 4** (Poly Haven, 2K, 5.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brick_4
+- **Brick Floor** (Poly Haven, 2K, 6.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brick_floor
+- **Brick Floor 003** (Poly Haven, 2K, 3.3 MB) — CC0 1.0 — Rob Tuytel, Dimitrios Savva — https://polyhaven.com/a/brick_floor_003
+- **Brick Crosswalk** (Poly Haven, 2K, 10.6 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/brick_crosswalk
+- **Brick Floor 02** (Poly Haven, 2K, 13.6 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/brick_floor_02
+- **Brick Floor 04** (Poly Haven, 2K, 12.6 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/brick_floor_04
+- **Brick Pavement** (Poly Haven, 2K, 13.0 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/brick_pavement
+- **Brick Pavement 03** (Poly Haven, 2K, 11.3 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/brick_pavement_03
+- **Brick Wall 001** (Poly Haven, 2K, 5.3 MB) — CC0 1.0 — Rob Tuytel, Dimitrios Savva — https://polyhaven.com/a/brick_wall_001
+- **Brick Pavement 02** (Poly Haven, 2K, 13.9 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/brick_pavement_02
+- **Brick Pavement 04** (Poly Haven, 2K, 14.5 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/brick_pavement_04
+- **Brick Villa Floor** (Poly Haven, 2K, 14.2 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/brick_villa_floor
+- **Brick Wall 003** (Poly Haven, 2K, 10.1 MB) — CC0 1.0 — Rob Tuytel, Dimitrios Savva — https://polyhaven.com/a/brick_wall_003
+- **Brick Wall 006** (Poly Haven, 2K, 12.3 MB) — CC0 1.0 — Jan Burghardt — https://polyhaven.com/a/brick_wall_006
+- **Brick Wall 02** (Poly Haven, 2K, 14.0 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/brick_wall_02
+- **Brick Wall 005** (Poly Haven, 2K, 12.6 MB) — CC0 1.0 — Dario Barresi, Dimitrios Savva — https://polyhaven.com/a/brick_wall_005
+- **Brick Wall 08** (Poly Haven, 2K, 12.0 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/brick_wall_08
+- **Brick Wall 10** (Poly Haven, 2K, 11.4 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/brick_wall_10
+- **Brick Wall 04** (Poly Haven, 2K, 13.7 MB) — CC0 1.0 — Dario Barresi, Dimitrios Savva, Rico Cilliers — https://polyhaven.com/a/brick_wall_04
+- **Brick Wall 07** (Poly Haven, 2K, 14.1 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/brick_wall_07
+- **Brick Wall 09** (Poly Haven, 2K, 12.9 MB) — CC0 1.0 — Rob Tuytel, Matterfield — https://polyhaven.com/a/brick_wall_09
+- **Broken Brick Wall** (Poly Haven, 2K, 11.5 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/broken_brick_wall
+- **Brick Wall 13** (Poly Haven, 2K, 9.8 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brick_wall_13
+- **Brick Wall 11** (Poly Haven, 2K, 10.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brick_wall_11
+- **Brick Wall 12** (Poly Haven, 2K, 13.0 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/brick_wall_12
+- **Brown Brick 02** (Poly Haven, 2K, 5.6 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brown_brick_02
+- **Brown Planks 03** (Poly Haven, 2K, 7.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brown_planks_03
+- **Brown Planks 05** (Poly Haven, 2K, 6.6 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brown_planks_05
+- **Brown Planks 04** (Poly Haven, 2K, 2.9 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brown_planks_04
+- **Brown Planks 09** (Poly Haven, 2K, 7.6 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brown_planks_09
+- **Brown Planks 07** (Poly Haven, 2K, 5.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brown_planks_07
+- **Ceramic Roof 01** (Poly Haven, 2K, 6.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/ceramic_roof_01
+- **Brown Planks 08** (Poly Haven, 2K, 9.2 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/brown_planks_08
+- **Clay Plaster** (Poly Haven, 2K, 8.3 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/clay_plaster
+- **Clay Roof Tiles 02** (Poly Haven, 2K, 10.9 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/clay_roof_tiles_02
+- **Clay Roof Tiles** (Poly Haven, 2K, 11.3 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/clay_roof_tiles
+- **Clay Roof Tiles 03** (Poly Haven, 2K, 12.0 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/clay_roof_tiles_03
+- **Concrete Brick Wall 001** (Poly Haven, 2K, 3.1 MB) — CC0 1.0 — Dimitrios Savva, Rico Cilliers — https://polyhaven.com/a/concrete_brick_wall_001
+- **Coral Stone Wall** (Poly Haven, 2K, 12.9 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/coral_stone_wall
+- **Damaged Plaster** (Poly Haven, 2K, 10.6 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/damaged_plaster
+- **Dark Wooden Planks** (Poly Haven, 2K, 9.8 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/dark_wooden_planks
+- **Dark Brick Wall** (Poly Haven, 2K, 14.3 MB) — CC0 1.0 — Dario Barresi, Dimitrios Savva — https://polyhaven.com/a/dark_brick_wall
+- **Dark Planks** (Poly Haven, 2K, 6.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/dark_planks
+- **Distressed Painted Planks** (Poly Haven, 2K, 5.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/distressed_painted_planks
+- **Double Brick Floor** (Poly Haven, 2K, 13.2 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/double_brick_floor
+- **Factory Brick** (Poly Haven, 2K, 13.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/factory_brick
+- **Floor Bricks 02** (Poly Haven, 2K, 5.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/floor_bricks_02
+- **Green Rough Planks** (Poly Haven, 2K, 7.2 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/green_rough_planks
+- **Grey Plaster** (Poly Haven, 2K, 8.7 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/grey_plaster
+- **Grey Plaster 03** (Poly Haven, 2K, 8.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/grey_plaster_03
+- **Grey Plaster 02** (Poly Haven, 2K, 10.0 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/grey_plaster_02
+- **Grey Roof 01** (Poly Haven, 2K, 5.7 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/grey_roof_01
+- **Grey Roof Tiles 02** (Poly Haven, 2K, 6.9 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/grey_roof_tiles_02
+- **Grey Roof Tiles** (Poly Haven, 2K, 5.8 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/grey_roof_tiles
+- **Hinoki Planks** (Poly Haven, 2K, 7.7 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/hinoki_planks
+- **Japanese Cedar Planks** (Poly Haven, 2K, 12.6 MB) — CC0 1.0 — Charlotte Baglioni, Rico Cilliers — https://polyhaven.com/a/japanese_cedar_planks
+- **Japanese Stone Wall** (Poly Haven, 2K, 13.7 MB) — CC0 1.0 — Rico Cilliers, Charlotte Baglioni, Dario Barresi — https://polyhaven.com/a/japanese_stone_wall
+- **Large Red Bricks** (Poly Haven, 2K, 7.8 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/large_red_bricks
+- **Mixed Brick Wall** (Poly Haven, 2K, 12.6 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/mixed_brick_wall
+- **Oak Wood Planks** (Poly Haven, 2K, 11.2 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/oak_wood_planks
+- **Old Planks 02** (Poly Haven, 2K, 6.0 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/old_planks_02
+- **Old Stone Wall** (Poly Haven, 2K, 11.2 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/old_stone_wall
+- **Painted Metal Shutter** (Poly Haven, 2K, 9.6 MB) — CC0 1.0 — Dario Barresi, Rico Cilliers, Charlotte Baglioni — https://polyhaven.com/a/painted_metal_shutter
+- **Old Stone Wall 02** (Poly Haven, 2K, 11.0 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/old_stone_wall_02
+- **Painted Plaster Wall** (Poly Haven, 2K, 11.9 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/painted_plaster_wall
+- **Painted Brick** (Poly Haven, 2K, 11.7 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/painted_brick
+- **Painted Worn Brick** (Poly Haven, 2K, 13.4 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/painted_worn_brick
+- **Patterned Brick Floor 03** (Poly Haven, 2K, 11.4 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/patterned_brick_floor_03
+- **Patterned Brick Floor** (Poly Haven, 2K, 14.9 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/patterned_brick_floor
+- **Patterned Brick Floor 02** (Poly Haven, 2K, 15.4 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/patterned_brick_floor_02
+- **Patterned Brick Wall** (Poly Haven, 2K, 13.4 MB) — CC0 1.0 — Dario Barresi, Dimitrios Savva — https://polyhaven.com/a/patterned_brick_wall
+- **Patterned Clay Plaster** (Poly Haven, 2K, 10.4 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/patterned_clay_plaster
+- **Patterned Brick Wall 02** (Poly Haven, 2K, 10.6 MB) — CC0 1.0 — Dario Barresi, Charlotte Baglioni — https://polyhaven.com/a/patterned_brick_wall_02
+- **Patterned Brick Wall 03** (Poly Haven, 2K, 9.7 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/patterned_brick_wall_03
+- **Patterned Plaster Wall** (Poly Haven, 2K, 11.7 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/patterned_plaster_wall
+- **Planks Brown 10** (Poly Haven, 2K, 4.6 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/planks_brown_10
+- **Plaster Brick 01** (Poly Haven, 2K, 8.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/plaster_brick_01
+- **Plaster Stone Wall 01** (Poly Haven, 2K, 9.8 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/plaster_stone_wall_01
+- **Plaster Grey 04** (Poly Haven, 2K, 9.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/plaster_grey_04
+- **Plaster Brick Pattern** (Poly Haven, 2K, 11.6 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/plaster_brick_pattern
+- **Plastered Wall 02** (Poly Haven, 2K, 9.8 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/plastered_wall_02
+- **Plastered Wall** (Poly Haven, 2K, 13.1 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/plastered_wall
+- **Plastered Wall 04** (Poly Haven, 2K, 4.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/plastered_wall_04
+- **Plastered Stone Wall** (Poly Haven, 2K, 11.8 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/plastered_stone_wall
+- **Plastered Wall 03** (Poly Haven, 2K, 6.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/plastered_wall_03
+- **Plaster Stone Wall 02** (Poly Haven, 2K, 11.9 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/plaster_stone_wall_02
+- **Plastered Wall 05** (Poly Haven, 2K, 12.3 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/plastered_wall_05
+- **Random Bricks Thick** (Poly Haven, 2K, 9.6 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/random_bricks_thick
+- **Red Brick 03** (Poly Haven, 2K, 9.8 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/red_brick_03
+- **Red Brick** (Poly Haven, 2K, 11.5 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/red_brick
+- **Recycled Brick Floor** (Poly Haven, 2K, 12.4 MB) — CC0 1.0 — Dimitrios Savva — https://polyhaven.com/a/recycled_brick_floor
+- **Red Brick Plaster Patch 02** (Poly Haven, 2K, 7.3 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/red_brick_plaster_patch_02
+- **Red Bricks 04** (Poly Haven, 2K, 4.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/red_bricks_04
+- **Red Brick Floor** (Poly Haven, 2K, 9.7 MB) — CC0 1.0 — Charlotte Baglioni — https://polyhaven.com/a/red_brick_floor
+- **Red Brick Pavers** (Poly Haven, 2K, 7.6 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/red_brick_pavers
+- **Red Bricks 02** (Poly Haven, 2K, 8.2 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/red_bricks_02
+- **Red Plaster Weathered** (Poly Haven, 2K, 12.1 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/red_plaster_weathered
+- **Reed Roof 03** (Poly Haven, 2K, 2.4 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/reed_roof_03
+- **Red Slate Roof Tiles 01** (Poly Haven, 2K, 3.6 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/red_slate_roof_tiles_01
+- **Auto Repair Garage** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/auto-repair-garage
+- **Abandoned Gas Station** (mint.gg CC0, 2K, 2.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/abandoned-gas-station
+- **Abandoned Cabin** (mint.gg CC0, 2K, 3.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/abandoned-cabin
+- **Cabin in the Woods** (mint.gg CC0, 2K, 2.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cabin-in-the-woods
+- **Carriage House Garage** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/carriage-house-garage
+- **Concrete Parking Garage** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/concrete-parking-garage
+- **A-Frame Cabin** (mint.gg CC0, 2K, 2.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/a-frame-cabin
+- **Cast Iron Arch Bridge** (mint.gg CC0, 2K, 3.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cast-iron-arch-bridge
+- **Detached Two-Car Garage** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/detached-two-car-garage
+- **Flyover Bridge** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/flyover-bridge
+- **Garage Door** (mint.gg CC0, 2K, 1.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/garage-door
+- **Gambrel Barn Shed** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/gambrel-barn-shed
+- **Highway Toll Plaza** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/highway-toll-plaza
+- **Metal Prefab Garage** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/metal-prefab-garage
+- **Metal Barndominium** (mint.gg CC0, 2K, 2.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/metal-barndominium
+- **Italian Stone Farmhouse** (mint.gg CC0, 2K, 3.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/italian-stone-farmhouse
+- **Modern Farmhouse** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/modern-farmhouse
+- **Modern Flat Roof Garage** (mint.gg CC0, 2K, 1.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/modern-flat-roof-garage
+- **House with Garage** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/house-with-garage
+- **Modern Gas Station** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/modern-gas-station
+- **Passenger Elevator Cabin** (mint.gg CC0, 2K, 1.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/passenger-elevator-cabin
+- **Open Hay Barn** (mint.gg CC0, 2K, 2.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/open-hay-barn
+- **Old Farmhouse** (mint.gg CC0, 2K, 2.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/old-farmhouse
+- **Mountain Chalet** (mint.gg CC0, 2K, 3.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/mountain-chalet
+- **Pole Barn Garage** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/pole-barn-garage
+- **Red Wooden Barn** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/red-wooden-barn
+- **Quonset Hut Garage** (mint.gg CC0, 2K, 2.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/quonset-hut-garage
+- **Rialto Bridge** (mint.gg CC0, 2K, 2.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/rialto-bridge
+- **Red Suspension Bridge** (mint.gg CC0, 2K, 2.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/red-suspension-bridge
+- **Three-Car Garage** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/three-car-garage
+- **Rope Bridge** (mint.gg CC0, 2K, 3.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/rope-bridge
+- **Stone Arch Bridge** (mint.gg CC0, 2K, 3.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/stone-arch-bridge
+- **Round Barn** (mint.gg CC0, 2K, 2.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/round-barn
+- **Underground Parking Garage** (mint.gg CC0, 2K, 1.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/underground-parking-garage
+- **Vintage Gas Station** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/vintage-gas-station
+- **White Barn** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/white-barn
+- **Tower Bridge** (mint.gg CC0, 2K, 3.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/tower-bridge
+- **Wooden Log Cabin** (mint.gg CC0, 2K, 2.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/wooden-log-cabin
+- **10 Marla House** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/10-marla-house
+- **30x40 House** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/30x40-house
+- **Wooden Farmhouse** (mint.gg CC0, 2K, 2.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/wooden-farmhouse
+- **5 Marla House** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/5-marla-house
+- **Abandoned Brick House** (mint.gg CC0, 2K, 4.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/abandoned-brick-house
+- **1 Kanal House** (mint.gg CC0, 2K, 2.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1-kanal-house
+- **Abandoned Lighthouse** (mint.gg CC0, 2K, 2.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/abandoned-lighthouse
+- **Abandoned Warehouse Building** (mint.gg CC0, 2K, 2.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/abandoned-warehouse-building
+- **Abandoned House** (mint.gg CC0, 2K, 3.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/abandoned-house
+- **African Village House** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/african-village-house
+- **Ancient Egyptian House** (mint.gg CC0, 2K, 2.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/ancient-egyptian-house
+- **Art Deco House** (mint.gg CC0, 2K, 1.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/art-deco-house
+- **Architectural House Model** (mint.gg CC0, 2K, 1.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/architectural-house-model
+- **Bahay na Bato House** (mint.gg CC0, 2K, 2.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/bahay-na-bato-house
+- **Asian Shophouse Row** (mint.gg CC0, 2K, 2.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/asian-shophouse-row
+- **Bauhaus Style House** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/bauhaus-style-house
+- **Bangladeshi Village House** (mint.gg CC0, 2K, 2.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/bangladeshi-village-house
+- **Beach House on Stilts** (mint.gg CC0, 2K, 2.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/beach-house-on-stilts
+- **Bike Storage Shed** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/bike-storage-shed
+- **Blue Suburban House** (mint.gg CC0, 2K, 2.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-suburban-house
+- **Bed and Breakfast House** (mint.gg CC0, 2K, 3.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/bed-and-breakfast-house
+- **Brazilian House** (mint.gg CC0, 2K, 2.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/brazilian-house
+
+### 06_roadside_props_infrastructure (136 assets, 768.1 MB)
+- **Box Profile Metal Sheet** (Poly Haven, 2K, 8.0 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/box_profile_metal_sheet
+- **Green Metal Rust** (Poly Haven, 2K, 4.1 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/green_metal_rust
+- **Metal Grate Rusty** (Poly Haven, 2K, 11.7 MB) — CC0 1.0 — Rob Tuytel, Dimitrios Savva — https://polyhaven.com/a/metal_grate_rusty
+- **Rust Coarse 01** (Poly Haven, 2K, 13.7 MB) — CC0 1.0 — Dimitrios Savva, Rico Cilliers — https://polyhaven.com/a/rust_coarse_01
+- **Rusty Metal 02** (Poly Haven, 2K, 6.2 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/rusty_metal_02
+- **Rusty Metal 04** (Poly Haven, 2K, 11.2 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/rusty_metal_04
+- **Rusty Metal** (Poly Haven, 2K, 6.6 MB) — CC0 1.0 — Rob Tuytel — https://polyhaven.com/a/rusty_metal
+- **Rusty Metal 03** (Poly Haven, 2K, 10.1 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/rusty_metal_03
+- **Rusty Metal 05** (Poly Haven, 2K, 8.7 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/rusty_metal_05
+- **Rusty Painted Metal** (Poly Haven, 2K, 7.3 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/rusty_painted_metal
+- **Rusty Metal Sheet** (Poly Haven, 2K, 9.8 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/rusty_metal_sheet
+- **Rusty Metal Grid** (Poly Haven, 2K, 7.8 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/rusty_metal_grid
+- **Barrel 02** (Poly Haven, 2K, 1.1 MB) — CC0 1.0 — Jorge Camacho — https://polyhaven.com/a/Barrel_02
+- **Wet Floor Sign 01** (Poly Haven, 2K, 0.7 MB) — CC0 1.0 — Fran Calvente — https://polyhaven.com/a/WetFloorSign_01
+- **Barrel_01** (Poly Haven, 2K, 2.3 MB) — CC0 1.0 — Jorge Camacho — https://polyhaven.com/a/Barrel_01
+- **Lantern 01** (Poly Haven, 2K, 2.9 MB) — CC0 1.0 — Rajil Jose Macatangay — https://polyhaven.com/a/Lantern_01
+- **Barrel 03** (Poly Haven, 2K, 2.0 MB) — CC0 1.0 — Serhii Khromov — https://polyhaven.com/a/barrel_03
+- **Bench Vice 01** (Poly Haven, 2K, 8.8 MB) — CC0 1.0 — Yann Kervran, Antanas Kep — https://polyhaven.com/a/bench_vice_01
+- **Barrel Stove** (Poly Haven, 2K, 7.0 MB) — CC0 1.0 — MP — https://polyhaven.com/a/barrel_stove
+- **Brass Diya Lantern** (Poly Haven, 2K, 5.2 MB) — CC0 1.0 — Bhargav Kubal — https://polyhaven.com/a/brass_diya_lantern
+- **Concrete Road Barrier** (Poly Haven, 2K, 10.5 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/concrete_road_barrier
+- **Concrete Road Barrier 02** (Poly Haven, 2K, 9.4 MB) — CC0 1.0 — Amal Kumar — https://polyhaven.com/a/concrete_road_barrier_02
+- **Exterior Aircon Unit** (Poly Haven, 2K, 24.3 MB) — CC0 1.0 — Monsta3D — https://polyhaven.com/a/exterior_aircon_unit
+- **Hanging Industrial Lamp** (Poly Haven, 2K, 11.4 MB) — CC0 1.0 — Kuutti Siitonen — https://polyhaven.com/a/hanging_industrial_lamp
+- **Industrial Pipe Lamp** (Poly Haven, 2K, 8.3 MB) — CC0 1.0 — Mateusz Sadek — https://polyhaven.com/a/industrial_pipe_lamp
+- **Industrial Wall Lamp** (Poly Haven, 2K, 13.3 MB) — CC0 1.0 — Kuutti Siitonen — https://polyhaven.com/a/industrial_wall_lamp
+- **Modern Ceiling Lamp 01** (Poly Haven, 2K, 1.0 MB) — CC0 1.0 — James Ray Cock — https://polyhaven.com/a/modern_ceiling_lamp_01
+- **Metal Trash Can** (Poly Haven, 2K, 16.7 MB) — CC0 1.0 — GurJas Studios — https://polyhaven.com/a/metal_trash_can
+- **Modular Chainlink Fence** (Poly Haven, 2K, 15.5 MB) — CC0 1.0 — James Ray Cock, Amal Kumar — https://polyhaven.com/a/modular_chainlink_fence
+- **Old Tyre** (Poly Haven, 2K, 8.3 MB) — CC0 1.0 — MP — https://polyhaven.com/a/old_tyre
+- **Old Military Crate** (Poly Haven, 2K, 8.9 MB) — CC0 1.0 — Jack Mavar — https://polyhaven.com/a/old_military_crate
+- **Painted Wooden Bench** (Poly Haven, 2K, 7.6 MB) — CC0 1.0 — Kirill Sannikov — https://polyhaven.com/a/painted_wooden_bench
+- **Plastic Crate 01** (Poly Haven, 2K, 8.6 MB) — CC0 1.0 — PierreB3D — https://polyhaven.com/a/plastic_crate_01
+- **Plastic Crate 02** (Poly Haven, 2K, 5.0 MB) — CC0 1.0 — Fabi_G — https://polyhaven.com/a/plastic_crate_02
+- **Propane Tank** (Poly Haven, 2K, 7.5 MB) — CC0 1.0 — Slinc — https://polyhaven.com/a/propane_tank
+- **Plastic Crate 03** (Poly Haven, 2K, 8.7 MB) — CC0 1.0 — Pacific Penguin — https://polyhaven.com/a/plastic_crate_03
+- **Propane Torch 02** (Poly Haven, 2K, 5.7 MB) — CC0 1.0 — Divine — https://polyhaven.com/a/propane_torch_02
+- **Propane Torch** (Poly Haven, 2K, 5.5 MB) — CC0 1.0 — Jan W — https://polyhaven.com/a/propane_torch
+- **Rollershutter Door** (Poly Haven, 2K, 8.3 MB) — CC0 1.0 — MP — https://polyhaven.com/a/rollershutter_door
+- **Rollershutter Window 02** (Poly Haven, 2K, 7.6 MB) — CC0 1.0 — MP — https://polyhaven.com/a/rollershutter_window_02
+- **Rusted Wheel Rim 01** (Poly Haven, 2K, 7.3 MB) — CC0 1.0 — John Hutcheson — https://polyhaven.com/a/rusted_wheel_rim_01
+- **Rollershutter Window 01** (Poly Haven, 2K, 8.0 MB) — CC0 1.0 — MP — https://polyhaven.com/a/rollershutter_window_01
+- **Rollershutter Window 03** (Poly Haven, 2K, 8.0 MB) — CC0 1.0 — MP — https://polyhaven.com/a/rollershutter_window_03
+- **Rusted Wheel Rim 02** (Poly Haven, 2K, 7.5 MB) — CC0 1.0 — John Hutcheson — https://polyhaven.com/a/rusted_wheel_rim_02
+- **Signal Flashlight** (Poly Haven, 2K, 7.0 MB) — CC0 1.0 — Jiří Ptáček — https://polyhaven.com/a/signal_flashlight
+- **Tire Pump** (Poly Haven, 2K, 5.5 MB) — CC0 1.0 — Garrison Gager — https://polyhaven.com/a/tire_pump
+- **Vintage Oil Lamp** (Poly Haven, 2K, 6.3 MB) — CC0 1.0 — Monsta3D — https://polyhaven.com/a/vintage_oil_lamp
+- **Wooden Crate 01** (Poly Haven, 2K, 7.9 MB) — CC0 1.0 — James Ray Cock — https://polyhaven.com/a/wooden_crate_01
+- **Wooden Crate 02** (Poly Haven, 2K, 7.8 MB) — CC0 1.0 — James Ray Cock, Jurita Burger — https://polyhaven.com/a/wooden_crate_02
+- **Wooden Barrels 01** (Poly Haven, 2K, 22.7 MB) — CC0 1.0 — James Ray Cock — https://polyhaven.com/a/wooden_barrels_01
+- **Wooden Lantern 01** (Poly Haven, 2K, 13.3 MB) — CC0 1.0 — James Ray Cock — https://polyhaven.com/a/wooden_lantern_01
+- **Wooden Military Crate** (Poly Haven, 2K, 9.7 MB) — CC0 1.0 — Prabhjinder Singh — https://polyhaven.com/a/wooden_military_crate
+- **Metal 064** (ambientCG, 2K, 22.9 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Metal064
+- **Metal 063** (ambientCG, 2K, 17.5 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Metal063
+- **Metal 049 A** (ambientCG, 2K, 6.9 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Metal049A
+- **Metal 048 A** (ambientCG, 2K, 6.1 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Metal048A
+- **Metal 055 A** (ambientCG, 2K, 13.3 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Metal055A
+- **Metal 032** (ambientCG, 2K, 12.4 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Metal032
+- **Metal 048 C** (ambientCG, 2K, 12.4 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Metal048C
+- **Metal 061 B** (ambientCG, 2K, 12.5 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Metal061B
+- **Metal 009** (ambientCG, 2K, 15.9 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Metal009
+- **Metal Walkway 014** (ambientCG, 2K, 27.1 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=MetalWalkway014
+- **Metal 053 C** (ambientCG, 2K, 17.0 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Metal053C
+- **Metal 050 A** (ambientCG, 2K, 6.5 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Metal050A
+- **Metal 041 A** (ambientCG, 2K, 12.7 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Metal041A
+- **Metal 046 A** (ambientCG, 2K, 16.6 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=Metal046A
+- **Aerial Refueling Tanker Plane** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/aerial-refueling-tanker-plane
+- **Air Cargo Container** (mint.gg CC0, 2K, 2.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/air-cargo-container
+- **Air Ambulance Helicopter** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/air-ambulance-helicopter
+- **Aircraft Fuel Tanker Truck** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/aircraft-fuel-tanker-truck
+- **Aircraft Ground Power Unit** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/aircraft-ground-power-unit
+- **Coast Guard Rescue Helicopter** (mint.gg CC0, 2K, 2.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/coast-guard-rescue-helicopter
+- **Civilian Utility Helicopter** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/civilian-utility-helicopter
+- **Coaxial Rotor Helicopter** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/coaxial-rotor-helicopter
+- **Firefighting Helicopter** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/firefighting-helicopter
+- **Flight Data Recorder** (mint.gg CC0, 2K, 1.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/flight-data-recorder
+- **Black Executive Helicopter** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/black-executive-helicopter
+- **Hot Air Balloon Wicker Basket** (mint.gg CC0, 2K, 3.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/hot-air-balloon-wicker-basket
+- **Light Twin Engine Airplane** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/light-twin-engine-airplane
+- **Police Patrol Helicopter** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/police-helicopter
+- **Powered Paraglider Paramotor** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/powered-paraglider-paramotor
+- **Military Transport Helicopter** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/military-transport-helicopter
+- **Radar Dome Surveillance Plane** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/radar-dome-surveillance-plane
+- **Rainbow Hot Air Balloon** (mint.gg CC0, 2K, 2.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/rainbow-hot-air-balloon
+- **Sightseeing Tour Helicopter** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/sightseeing-tour-helicopter
+- **Remote Control Helicopter** (mint.gg CC0, 2K, 2.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/remote-control-helicopter
+- **Small Two-Seat Helicopter** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/small-two-seat-helicopter
+- **Sky Crane Heavy Lift Helicopter** (mint.gg CC0, 2K, 3.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/sky-crane-heavy-lift-helicopter
+- **Solar Powered Aircraft** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/solar-powered-aircraft
+- **Tandem Rotor Cargo Helicopter** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/tandem-rotor-cargo-helicopter
+- **Ultralight Trike Microlight** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/ultralight-trike-microlight
+- **Ultralight Aircraft** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/ultralight-aircraft
+- **Weather Balloon** (mint.gg CC0, 2K, 1.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/weather-balloon
+- **Blue Plastic Barrel** (mint.gg CC0, 2K, 1.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-plastic-barrel
+- **40 Foot Shipping Container** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/40-foot-shipping-container
+- **Concrete Jersey Barrier** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/concrete-jersey-barrier
+- **Construction Site Office Container** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/construction-site-office-container
+- **Open Shipping Container** (mint.gg CC0, 2K, 1.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/open-shipping-container
+- **Orange Traffic Cone** (mint.gg CC0, 2K, 1.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/orange-traffic-cone
+- **Pallet Jack** (mint.gg CC0, 2K, 1.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/pallet-jack
+- **Plastic Water-Filled Barrier** (mint.gg CC0, 2K, 1.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/plastic-water-filled-barrier
+- **Portable Light Tower** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/portable-light-tower
+- **Red Oil Drum** (mint.gg CC0, 2K, 1.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/red-oil-drum
+- **Port Container Crane** (mint.gg CC0, 2K, 2.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/port-container-crane
+- **Road Barricade** (mint.gg CC0, 2K, 1.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/road-barricade
+- **Shipping Container** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/shipping-container
+- **Solar Power Farm** (mint.gg CC0, 2K, 2.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/solar-power-farm
+- **Steel Scaffolding Section** (mint.gg CC0, 2K, 2.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/steel-scaffolding-section
+- **Sandbag Wall Barricade** (mint.gg CC0, 2K, 3.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/sandbag-wall-barricade
+- **Warehouse Pallet Rack** (mint.gg CC0, 2K, 2.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/warehouse-pallet-rack
+- **Wind Turbine** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/wind-turbine
+- **Wooden Crate** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/wooden-crate
+- **Wooden Pallet** (mint.gg CC0, 2K, 2.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/wooden-pallet
+- **Blank Shop Signboard** (mint.gg CC0, 2K, 1.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blank-shop-signboard
+- **Blank A-Frame Sidewalk Sign** (mint.gg CC0, 2K, 1.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blank-a-frame-sidewalk-sign
+- **Blank Roadside Billboard** (mint.gg CC0, 2K, 3.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blank-roadside-billboard
+- **Concrete Block Bench** (mint.gg CC0, 2K, 1.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/concrete-block-bench
+- **Blank Wooden Sign Post** (mint.gg CC0, 2K, 3.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blank-wooden-sign-post
+- **Bus Stop Shelter** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/bus-stop-shelter
+- **Concrete Sphere Bollard** (mint.gg CC0, 2K, 1.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/concrete-sphere-bollard
+- **Double Arm Street Lamp** (mint.gg CC0, 2K, 1.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/double-arm-street-lamp
+- **Flag on Pole** (mint.gg CC0, 2K, 1.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/flag-on-pole
+- **Helicopter Landing Pad** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/helicopter-landing-pad
+- **Green Metal Dumpster** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/green-metal-dumpster
+- **Modern LED Street Light** (mint.gg CC0, 2K, 1.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/modern-led-street-light
+- **Parking Boom Barrier Gate** (mint.gg CC0, 2K, 1.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/parking-boom-barrier-gate
+- **Railroad Crossing Signal** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/railroad-crossing-signal
+- **Pedestrian Crossing Signal** (mint.gg CC0, 2K, 1.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/pedestrian-crossing-signal
+- **Red Octagonal Stop Sign** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/red-octagonal-stop-sign
+- **Red Fire Hydrant** (mint.gg CC0, 2K, 2.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/red-fire-hydrant
+- **Steel Street Bollard** (mint.gg CC0, 2K, 1.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/steel-street-bollard
+- **Steel Highway Guardrail** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/steel-highway-guardrail
+- **Striped Road Barricade** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/striped-road-barricade
+- **Three Lamp Traffic Light** (mint.gg CC0, 2K, 1.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/three-lamp-traffic-light
+- **Victorian Street Lamp** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/victorian-street-lamp
+- **Utility Gas Meter** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/utility-gas-meter
+
+### 07_vehicles_traffic (110 assets, 210.9 MB)
+- **1950s European Sports Car** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1950s-european-sports-car
+- **1950s Classic Station Wagon** (mint.gg CC0, 2K, 2.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1950s-classic-station-wagon
+- **1950s Tailfin Convertible** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1950s-tailfin-convertible
+- **1950s Classic Sedan** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1950s-classic-sedan
+- **1960s Classic Convertible** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1960s-classic-convertible
+- **1960s Fastback Coupe** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1960s-fastback-coupe
+- **1950s Luxury Coupe** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1950s-luxury-coupe
+- **1960s Italian Sports Car** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1960s-italian-sports-car
+- **1960s Luxury Sedan** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1960s-luxury-sedan
+- **1970s Compact Hatchback** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1970s-compact-hatchback
+- **1970s Custom Van** (mint.gg CC0, 2K, 2.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1970s-custom-van
+- **1970s Japanese Coupe** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1970s-japanese-coupe
+- **1970s Personal Luxury Coupe** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1970s-personal-luxury-coupe
+- **1970s Two-Door SUV** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1970s-two-door-suv
+- **1980s Boxy Hatchback** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1980s-boxy-hatchback
+- **1980s Boxy Station Wagon** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1980s-boxy-station-wagon
+- **1960s British Roadster** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1960s-british-roadster
+- **1980s Square Body Pickup** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1980s-square-body-pickup
+- **1990s Boxy SUV** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1990s-boxy-suv
+- **1990s Compact Hatchback** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1990s-compact-hatchback
+- **1990s Family Sedan** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1990s-family-sedan
+- **1990s Luxury Sedan** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1990s-luxury-sedan
+- **1990s Minivan** (mint.gg CC0, 2K, 1.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1990s-minivan
+- **1980s Boxy Sedan** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1980s-boxy-sedan
+- **1990s Supercar** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1990s-supercar
+- **1980s Wedge Sports Car** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1980s-wedge-sports-car
+- **1990s Tuner Coupe** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/1990s-tuner-coupe
+- **2000s Sport Compact Car** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/2000s-sport-compact-car
+- **Adventure Touring Motorcycle** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/adventure-touring-motorcycle
+- **Airport Fire Truck** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/airport-fire-truck
+- **Aerial Ladder Fire Truck** (mint.gg CC0, 2K, 3.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/aerial-ladder-fire-truck
+- **Airport Shuttle Bus** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/airport-shuttle-bus
+- **All-Terrain Station Wagon** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/all-terrain-station-wagon
+- **Armored Black SUV** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/armored-black-suv
+- **Army Cargo Truck** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/army-cargo-truck
+- **Armored Security Van** (mint.gg CC0, 2K, 2.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/armored-security-van
+- **Autonomous Robotaxi Pod** (mint.gg CC0, 2K, 1.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/autonomous-robotaxi-pod
+- **Baja Trophy Truck** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/baja-trophy-truck
+- **Beige Sedan Car** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/beige-sedan-car
+- **Beige Hatchback Car** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/beige-hatchback-car
+- **Beverage Delivery Truck** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/beverage-delivery-truck
+- **Black and White Police Car** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/black-and-white-police-car
+- **Black City Taxi** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/black-city-taxi
+- **Beige Vintage Pickup Truck** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/beige-vintage-pickup-truck
+- **Black Coupe SUV** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/black-coupe-suv
+- **Black Crossover SUV** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/black-crossover-suv
+- **Black Electric Pickup Truck** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/black-electric-pickup-truck
+- **Black Cruiser Motorcycle** (mint.gg CC0, 2K, 2.4 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/black-cruiser-motorcycle
+- **Black Electric SUV** (mint.gg CC0, 2K, 1.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/black-electric-suv
+- **Black Sedan Car** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/black-sedan-car
+- **Black Sports Car** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/black-sports-car
+- **Black Stretch Limousine** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/black-stretch-limousine
+- **Black SUV** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/black-suv
+- **Blue Crossover SUV** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-crossover-suv
+- **Blue Electric Hatchback** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-electric-hatchback
+- **Blue Hatchback Car** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-hatchback-car
+- **Blue Electric SUV** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-electric-suv
+- **Blue Minivan** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-minivan
+- **Blue Monster Truck** (mint.gg CC0, 2K, 2.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-monster-truck
+- **Blue Motocross Bike** (mint.gg CC0, 2K, 2.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-motocross-bike
+- **Blue Pickup Truck** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-pickup-truck
+- **Blue Rally Hatchback** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-rally-hatchback
+- **Blue Recycling Truck** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-recycling-truck
+- **Blue Sedan Car** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-sedan-car
+- **Blue Sports Car** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-sports-car
+- **Blue Sport Bike Motorcycle** (mint.gg CC0, 2K, 2.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-sport-bike-motorcycle
+- **Blue Street Motorbike** (mint.gg CC0, 2K, 2.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-street-motorbike
+- **Blue Vintage Panel Van** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-vintage-panel-van
+- **BMX Bike** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/bmx-bike
+- **Blue SUV** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/blue-suv
+- **Bobber Motorcycle** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/bobber-motorcycle
+- **Box Ambulance Truck** (mint.gg CC0, 2K, 2.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/box-ambulance-truck
+- **Bronze Luxury Sedan** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/bronze-luxury-sedan
+- **Boxer Engine** (mint.gg CC0, 2K, 2.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/boxer-engine
+- **Bronze Sedan Car** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/bronze-sedan-car
+- **Brown Hatchback Car** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/brown-hatchback-car
+- **Brown Luxury Sedan** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/brown-luxury-sedan
+- **Brown SUV** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/brown-suv
+- **Brown Sedan Car** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/brown-sedan-car
+- **Bucket Lift Truck** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/bucket-lift-truck
+- **Burgundy Coupe Car** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/burgundy-coupe-car
+- **Burgundy Hatchback Car** (mint.gg CC0, 2K, 1.9 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/burgundy-hatchback-car
+- **Burgundy Luxury Sedan** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/burgundy-luxury-sedan
+- **Burgundy Sedan Car** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/burgundy-sedan-car
+- **Cafe Racer Motorcycle** (mint.gg CC0, 2K, 2.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cafe-racer-motorcycle
+- **Camouflage Off-Road 4x4** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/camouflage-off-road-4x4
+- **Camper Van With Awning** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/camper-van-with-awning
+- **Car Gearbox Transmission** (mint.gg CC0, 2K, 2.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/car-gearbox-transmission
+- **Cargo Bike** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cargo-bike
+- **Cargo Lorry** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cargo-lorry
+- **Cement Mixer Truck** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cement-mixer-truck
+- **Champagne Gold SUV** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/champagne-gold-suv
+- **Cargo Motor Tricycle** (mint.gg CC0, 2K, 2.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cargo-motor-tricycle
+- **Champagne Luxury Sedan** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/champagne-luxury-sedan
+- **City Transit Bus** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/city-transit-bus
+- **Classic Rally Car** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/classic-rally-car
+- **Chopper Motorcycle** (mint.gg CC0, 2K, 3.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/chopper-motorcycle
+- **Classic Indian Sedan Car** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/classic-indian-sedan-car
+- **Compact Cargo Van** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/compact-cargo-van
+- **Coach Tour Bus** (mint.gg CC0, 2K, 1.5 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/coach-tour-bus
+- **Compact Boxy Minivan** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/compact-boxy-minivan
+- **Compact SUV** (mint.gg CC0, 2K, 1.7 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/compact-suv
+- **Compact Pickup Truck** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/compact-pickup-truck
+- **Container Truck** (mint.gg CC0, 2K, 2.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/container-truck
+- **Copper Coupe Car** (mint.gg CC0, 2K, 1.6 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/copper-coupe-car
+- **Cream Hatchback Car** (mint.gg CC0, 2K, 2.1 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cream-hatchback-car
+- **Covered Pioneer Wagon** (mint.gg CC0, 2K, 2.3 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/covered-pioneer-wagon
+- **Classic Roadster Bicycle** (mint.gg CC0, 2K, 2.0 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/classic-roadster-bicycle
+- **Cyberpunk Sports Car** (mint.gg CC0, 2K, 1.2 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cyberpunk-sports-car
+- **Cyberpunk Motorcycle** (mint.gg CC0, 2K, 1.8 MB) — CC0 1.0 — mint.gg — https://mint.gg/free-3d-models/cyberpunk-motorcycle
+
+### 08_hdris_skies (38 assets, 975.3 MB)
+- **Aarfontein Dirt Road** (Poly Haven, 4K, 24.2 MB) — CC0 1.0 — Jarod Guest, Dario Barresi — https://polyhaven.com/a/aarfontein_dirt_road
+- **Aarfontein Dawn 2** (Poly Haven, 4K, 24.2 MB) — CC0 1.0 — Dario Barresi — https://polyhaven.com/a/aarfontein_dawn_2
+- **Aarfontein Dawn** (Poly Haven, 4K, 24.4 MB) — CC0 1.0 — Jarod Guest, Greg Zaal — https://polyhaven.com/a/aarfontein_dawn
+- **Aarfontein Night** (Poly Haven, 4K, 27.0 MB) — CC0 1.0 — Greg Zaal — https://polyhaven.com/a/aarfontein_night
+- **Adams Place Bridge** (Poly Haven, 4K, 25.0 MB) — CC0 1.0 — Andreas Mischok — https://polyhaven.com/a/adams_place_bridge
+- **Aarfontein Sunrise** (Poly Haven, 4K, 25.1 MB) — CC0 1.0 — Dario Barresi — https://polyhaven.com/a/aarfontein_sunrise
+- **Autumn Field** (Poly Haven, 4K, 24.5 MB) — CC0 1.0 — Sergej Majboroda — https://polyhaven.com/a/autumn_field
+- **Aristea Wreck (Pure Sky)** (Poly Haven, 4K, 18.2 MB) — CC0 1.0 — Greg Zaal, Jarod Guest — https://polyhaven.com/a/aristea_wreck_puresky
+- **Autumn Field (Pure Sky)** (Poly Haven, 4K, 16.2 MB) — CC0 1.0 — Jarod Guest, Sergej Majboroda — https://polyhaven.com/a/autumn_field_puresky
+- **Autumn Crossing** (Poly Haven, 4K, 27.8 MB) — CC0 1.0 — Greg Zaal — https://polyhaven.com/a/autumn_crossing
+- **Autumn Forest 01** (Poly Haven, 4K, 28.0 MB) — CC0 1.0 — Andreas Mischok — https://polyhaven.com/a/autumn_forest_01
+- **Autumn Forest 02** (Poly Haven, 4K, 28.4 MB) — CC0 1.0 — Andreas Mischok — https://polyhaven.com/a/autumn_forest_02
+- **Autumn Forest 03** (Poly Haven, 4K, 28.4 MB) — CC0 1.0 — Andreas Mischok — https://polyhaven.com/a/autumn_forest_03
+- **Autumn Forest 04** (Poly Haven, 4K, 28.8 MB) — CC0 1.0 — Alexander Scholten — https://polyhaven.com/a/autumn_forest_04
+- **Autumn Hill View** (Poly Haven, 4K, 24.2 MB) — CC0 1.0 — Grzegorz Wronkowski — https://polyhaven.com/a/autumn_hill_view
+- **Autumn Ground** (Poly Haven, 4K, 27.7 MB) — CC0 1.0 — Greg Zaal — https://polyhaven.com/a/autumn_ground
+- **Autumn Hilly Field** (Poly Haven, 4K, 23.5 MB) — CC0 1.0 — Grzegorz Wronkowski — https://polyhaven.com/a/autumn_hilly_field
+- **Autumn Meadow** (Poly Haven, 4K, 24.7 MB) — CC0 1.0 — Sergej Majboroda — https://polyhaven.com/a/autumn_meadow
+- **Autumn Hockey** (Poly Haven, 4K, 27.2 MB) — CC0 1.0 — Greg Zaal — https://polyhaven.com/a/autumn_hockey
+- **Autumn Park** (Poly Haven, 4K, 24.0 MB) — CC0 1.0 — Sergej Majboroda — https://polyhaven.com/a/autumn_park
+- **Bambanani Sunset** (Poly Haven, 4K, 24.5 MB) — CC0 1.0 — Dimitrios Savva, Jarod Guest — https://polyhaven.com/a/bambanani_sunset
+- **Autumn Road** (Poly Haven, 4K, 26.0 MB) — CC0 1.0 — Sergej Majboroda — https://polyhaven.com/a/autumn_road
+- **Beach Cloudy Bridge** (Poly Haven, 4K, 25.2 MB) — CC0 1.0 — Dimitrios Savva, Jarod Guest — https://polyhaven.com/a/beach_cloudy_bridge
+- **Belfast Sunset** (Poly Haven, 4K, 23.9 MB) — CC0 1.0 — Greg Zaal, Dimitrios Savva — https://polyhaven.com/a/belfast_sunset
+- **Belfast Sunset (Pure Sky)** (Poly Haven, 4K, 16.6 MB) — CC0 1.0 — Greg Zaal, Dimitrios Savva, Jarod Guest — https://polyhaven.com/a/belfast_sunset_puresky
+- **Bell Park Dawn** (Poly Haven, 4K, 25.9 MB) — CC0 1.0 — Greg Zaal — https://polyhaven.com/a/bell_park_dawn
+- **Evening Sky HDRI 049 B** (ambientCG, 4K, 15.4 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=EveningSkyHDRI049B
+- **Night Environment HDRI 012** (ambientCG, 4K, 33.4 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=NightEnvironmentHDRI012
+- **Night Environment HDRI 011** (ambientCG, 4K, 39.3 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=NightEnvironmentHDRI011
+- **Day Sky HDRI 072 B** (ambientCG, 4K, 13.9 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=DaySkyHDRI072B
+- **Day Environment HDRI 113** (ambientCG, 4K, 45.3 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=DayEnvironmentHDRI113
+- **Day Sky HDRI 069 A** (ambientCG, 4K, 35.9 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=DaySkyHDRI069A
+- **Day Environment HDRI 114** (ambientCG, 4K, 33.7 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=DayEnvironmentHDRI114
+- **Evening Sky HDRI 046 B** (ambientCG, 4K, 16.5 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=EveningSkyHDRI046B
+- **Evening Sky HDRI 049 A** (ambientCG, 4K, 32.9 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=EveningSkyHDRI049A
+- **Day Sky HDRI 069 B** (ambientCG, 4K, 17.7 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=DaySkyHDRI069B
+- **Evening Sky HDRI 048 B** (ambientCG, 4K, 16.9 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=EveningSkyHDRI048B
+- **Day Sky HDRI 072 A** (ambientCG, 4K, 30.9 MB) — CC0 1.0 — Lennart Demes / ambientCG — https://ambientcg.com/view?id=DaySkyHDRI072A
+
+### 09_audio_sfx (12 assets, 1.8 MB)
+- **engine_idle_loop.ogg** (ffmpeg procedural CC0, 48kHz Stereo, 0.1 MB) — CC0 1.0 — Original procedural synthesis — local://scripts/step1_download_library.mjs
+- **engine_high_rev_loop.ogg** (ffmpeg procedural CC0, 48kHz Stereo, 0.1 MB) — CC0 1.0 — Original procedural synthesis — local://scripts/step1_download_library.mjs
+- **exhaust_pop_crackle.ogg** (ffmpeg procedural CC0, 48kHz Stereo, 0.0 MB) — CC0 1.0 — Original procedural synthesis — local://scripts/step1_download_library.mjs
+- **wind_rush_hq.ogg** (ffmpeg procedural CC0, 48kHz Stereo, 0.2 MB) — CC0 1.0 — Original procedural synthesis — local://scripts/step1_download_library.mjs
+- **tire_screech_loop.ogg** (ffmpeg procedural CC0, 48kHz Stereo, 0.1 MB) — CC0 1.0 — Original procedural synthesis — local://scripts/step1_download_library.mjs
+- **tire_road_roar.ogg** (ffmpeg procedural CC0, 48kHz Stereo, 0.1 MB) — CC0 1.0 — Original procedural synthesis — local://scripts/step1_download_library.mjs
+- **rain_storm_ambience.ogg** (ffmpeg procedural CC0, 48kHz Stereo, 0.2 MB) — CC0 1.0 — Original procedural synthesis — local://scripts/step1_download_library.mjs
+- **thunder_rumble.ogg** (ffmpeg procedural CC0, 48kHz Stereo, 0.1 MB) — CC0 1.0 — Original procedural synthesis — local://scripts/step1_download_library.mjs
+- **alpine_breeze_ambience.ogg** (ffmpeg procedural CC0, 48kHz Stereo, 0.2 MB) — CC0 1.0 — Original procedural synthesis — local://scripts/step1_download_library.mjs
+- **doppler_whoosh_pass.ogg** (ffmpeg procedural CC0, 48kHz Stereo, 0.0 MB) — CC0 1.0 — Original procedural synthesis — local://scripts/step1_download_library.mjs
+- **tunnel_reverb_ir.wav** (ffmpeg procedural CC0, 48kHz Stereo, 0.4 MB) — CC0 1.0 — Original procedural synthesis — local://scripts/step1_download_library.mjs
+- **snow_crunch_ambience.ogg** (ffmpeg procedural CC0, 48kHz Stereo, 0.2 MB) — CC0 1.0 — Original procedural synthesis — local://scripts/step1_download_library.mjs
+

@@ -1,17 +1,16 @@
-# CDN Deploy Status & Optional Browser-Login Assets
+# Manual Assets Needed (Optional Upgrades)
 
-## 1. FREE Cloudflare Pages Direct Upload CDN — **LIVE ✅**
-Deployed with zero API keys/tokens in repo (`npx wrangler login` OAuth + auto `logout`):
-- **Core Pack (`40.7 MB`, `75` files)**: https://nitro-assets-core.pages.dev/manifest.json
-  - Verified `HTTP/2 200`, `access-control-allow-origin: https://omkumar-rajput.github.io`, `cache-control: public, max-age=31536000, immutable`, `etag`, `content-length`.
-- **HD 4K Pack (`247.9 MB`, `22` files, `4` auto-chunked at `16 MiB`)**: https://nitro-assets-hd.pages.dev/manifest.json
-  - Verified `HTTP/2 200`, `access-control-allow-origin: https://omkumar-rajput.github.io`, `cache-control: public, max-age=31536000, immutable`, SHA-256 checksums per chunk & file.
+The Step 1 external CC0 library (`../nitro-cdn-source/library/`, 730 unique assets, 8.56 GB) covers roads, road-line/leak decals, terrain heightmaps, foliage cutout atlases, 3D trees/plants, rocks/cliffs, alpine buildings/bridges, highway props, 110 realistic CC0 vehicle/traffic GLBs, and 38 4K sky HDRIs with zero account or login required.
 
-To re-deploy updated packs anytime:
-```bash
-cd /Users/omkumar/Desktop/GameCRE/NitroHighwayRacerX && ./scripts/deploy_cdn.sh
-```
+The following slots can optionally be upgraded later with browser-login or field-recorded CC0/CC-BY assets:
 
-## 2. Optional Future Packs Requiring Browser Login (No CLI Access)
-- **Quixel Megascans via Fab (free tier)**: https://www.fab.com/sellers/Quixel
-- **Sketchfab CC0/CC-BY higher-poly hero cars**: https://sketchfab.com/3d-models?features=downloadable&licenses=7c23a1ba438d4306920229c12afcb5f9
+1. **Hero Player Supercars (Optional Higher-Poly Photoreal Upgrades):** Current 5 player cars in `assets/models/` remain completely untouched. If you want bespoke interior/engine-bay scans (Sketchfab requires free login):
+   - https://sketchfab.com/search?features=downloadable&licenses=322a749bcfa841b29fec1e7a1bb92e3d&q=supercar&type=models
+2. **Real Field-Recorded Supercar Exhaust / Tire / Thunder Audio:** Current `09_audio_sfx/` contains 12 stereo 48 kHz procedural CC0 beds/SFX synthesized via `ffmpeg`. For real-world dyno V10/V12 exhaust stems or recorded mountain thunder (Freesound requires free login):
+   - https://freesound.org/search/?q=sports+car+exhaust+acceleration&f=license%3A%22Creative+Commons+0%22
+   - https://freesound.org/search/?q=tire+screech+asphalt&f=license%3A%22Creative+Commons+0%22
+   - https://freesound.org/search/?q=highway+rain+thunder&f=license%3A%22Creative+Commons+0%22
+3. **High-Detail Non-AI Conifer Scans (Optional):** Poly Haven `fir_tree_01` (486.6 MB) and `pine_tree_01` (936.7 MB) were intentionally skipped in Step 1 so they would not consume 1.4 GB of the 9.5 GB budget for just 2 raw meshes. Either can be fetched individually in Step 2 if wanted:
+   - https://polyhaven.com/a/fir_tree_01
+   - https://polyhaven.com/a/pine_tree_01
+4. **Custom 4-Lane Highway Tunnel Portal Span:** Neither Poly Haven nor mint.gg publishes a wide 4-lane highway tunnel portal span; Step 2 can kitbash one with downloaded `concrete_layers` / `rock_face_03` / `galvanized` 2K/4K PBR sets.
