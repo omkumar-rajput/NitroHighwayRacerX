@@ -8,15 +8,16 @@ import {
   createRoadFrame,
   createBiomeResult,
 } from '../core/roadSpline.js';
-import { ridgedTerrainHeight } from './terrainAsset.js';
+import { ridgedTerrainHeight } from '../core/terrainMath.js';
 import { getHd4kBaseUrl } from '../core/assetLoader.js';
+import { isTreePlacementValid } from '../core/worldPlacement.js';
 
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('./assets/draco/');
 const envLoader = new GLTFLoader();
 envLoader.setDRACOLoader(dracoLoader);
 
-function mergePlantGlb(sceneRoot) {
+function mergePlantGlb(sceneRoot, maxHorizontalSpan = 2.4) {
   sceneRoot.updateMatrixWorld(true);
   const geos = [];
   let chosenMat = null;
@@ -45,8 +46,15 @@ function mergePlantGlb(sceneRoot) {
   if (!merged) return null;
   merged.computeBoundingBox();
   const c = new THREE.Vector3();
+  const sz = new THREE.Vector3();
   merged.boundingBox.getCenter(c);
+  merged.boundingBox.getSize(sz);
   merged.translate(-c.x, -merged.boundingBox.min.y, -c.z);
+  const maxHoriz = Math.max(sz.x, sz.z);
+  if (maxHorizontalSpan > 0 && maxHoriz > maxHorizontalSpan) {
+    const sc = maxHorizontalSpan / maxHoriz;
+    merged.scale(sc, sc, sc);
+  }
   return { geometry: merged, material: chosenMat };
 }
 
@@ -130,15 +138,17 @@ export function createTreeAsset(scene, barkPBR) {
   const _frame = createRoadFrame();
   const _biome = createBiomeResult();
   const dummy = new THREE.Object3D();
-  const PINE_MAX = 540;
-  const OAK_MAX = 290;
-  const BIRCH_MAX = 150;
+  const PINE_MAX = 460;
+  const OAK_MAX = 240;
+  const BIRCH_MAX = 140;
   const TREE_MAX = PINE_MAX + OAK_MAX;
-  const SHRUB_MAX = 56;
-  const FERN_MAX = 42;
-  const GRASS_MAX = 22;
+  const SHRUB_MAX = 36;
+  const FERN_MAX = 24;
+  const GRASS_MAX = 18;
   const SPAN = 2100;
-  const LOD_SPLIT_Z = getHd4kBaseUrl() ? -58 : -110;
+  // Smooth game-ready multi-LOD bands using full alpha-bough canopies (zero shredded stick confetti!)
+  const LOD0_SPLIT_Z = -240;
+  const LOD1_SPLIT_Z = -480;
 
   const lodInst = {
     pine0: null, // { trunk, leaves }
@@ -316,34 +326,17 @@ export function createTreeAsset(scene, barkPBR) {
   setupTreeLod('./assets/models/env/broadleaf_lod1.glb', OAK_MAX, 'Trunk', 'Leaves', oakPalette, false, (r) => {
     lodInst.oak1 = r;
   });
-  setupTreeLod('./assets/models/env/broadleaf_lod1.glb', BIRCH_MAX, 'Trunk', 'Leaves', birchPalette, false, (r) => {
+  setupTreeLod('./assets/models/env/broadleaf_lod0.glb', BIRCH_MAX, 'Trunk', 'Leaves', birchPalette, false, (r) => {
     if (!lodInst.birch) lodInst.birch = r;
   });
 
-  if (hdBase) {
-    // Swap near-field LOD0 slots with genuine high-detail Poly Haven CC0 trees once loaded!
-    upgradeSingleMeshGlb(`${hdBase}/models/fir_sapling.glb`, PINE_MAX, pinePalette, true, false, 14.5, (r) => {
-      if (r.trunk && r.leaves) {
-        if (lodInst.pine0) { scene.remove(lodInst.pine0.trunk, lodInst.pine0.leaves); }
-        lodInst.pine0 = r;
-      }
-    });
-    upgradeSingleMeshGlb(`${hdBase}/models/island_tree_02.glb`, OAK_MAX, oakPalette, false, true, 12.5, (r) => {
-      if (r.trunk && r.leaves) {
-        if (lodInst.oak0) { scene.remove(lodInst.oak0.trunk, lodInst.oak0.leaves); }
-        lodInst.oak0 = r;
-      }
-    });
-    upgradeSingleMeshGlb(`${hdBase}/models/searsia_lucida.glb`, BIRCH_MAX, birchPalette, false, true, 10.5, (r) => {
-      if (r.trunk && r.leaves) {
-        if (lodInst.birch) { scene.remove(lodInst.birch.trunk, lodInst.birch.leaves); }
-        lodInst.birch = r;
-      }
-    });
-  }
+  // Note: raw Poly Haven fir_sapling (433k), island_tree_02 (1.07M), and searsia_lucida (377k) use
+  // individual modeled needles/twigs instead of alpha cards; aggressive meshoptimizer decimation shreds
+  // them into bare black confetti dust. Keep our lush hand-authored alpha-bough pine_lod0/1 & broadleaf_lod0/1
+  // canopies (~10x fewer tris, 100% full foliage crowns, seamless LOD0<->LOD1 matching!).
 
-  envLoader.load('./assets/models/env/grass_medium_01.glb', (gltf) => {
-    const baked = mergePlantGlb(gltf.scene);
+  envLoader.load('./assets/models/env/grass_medium_02.glb', (gltf) => {
+    const baked = mergePlantGlb(gltf.scene, 1.5);
     if (!baked) return;
     tuneFoliageMat(baked.material, false, false);
     const inst = new THREE.InstancedMesh(baked.geometry, baked.material, GRASS_MAX);
@@ -353,8 +346,8 @@ export function createTreeAsset(scene, barkPBR) {
     lodInst.grass = inst;
   });
 
-  envLoader.load(hdBase ? `${hdBase}/models/shrub_01.glb` : './assets/models/env/shrub_02.glb', (gltf) => {
-    const baked = mergePlantGlb(gltf.scene);
+  envLoader.load('./assets/models/env/shrub_02.glb', (gltf) => {
+    const baked = mergePlantGlb(gltf.scene, 2.4);
     if (!baked) return;
     tuneFoliageMat(baked.material, false, false);
     const inst = new THREE.InstancedMesh(baked.geometry, baked.material, SHRUB_MAX);
@@ -365,7 +358,7 @@ export function createTreeAsset(scene, barkPBR) {
   });
 
   envLoader.load('./assets/models/env/fern_02.glb', (gltf) => {
-    const baked = mergePlantGlb(gltf.scene);
+    const baked = mergePlantGlb(gltf.scene, 1.9);
     if (!baked) return;
     tuneFoliageMat(baked.material, false, false);
     const inst = new THREE.InstancedMesh(baked.geometry, baked.material, FERN_MAX);
@@ -410,8 +403,8 @@ export function createTreeAsset(scene, barkPBR) {
       isFern,
       isGrass,
       sideSign,
-      distFromRoad: isGrass ? 1.4 + Math.random() * 6.5 : 2.8 + Math.random() * 28,
-      scale: isGrass ? 1.15 + Math.random() * 0.85 : isFern ? 1.3 + Math.random() * 1.1 : 0.65 + Math.random() * 0.75,
+      distFromRoad: isGrass ? 4.2 + Math.random() * 8.5 : 5.2 + Math.random() * 28,
+      scale: isGrass ? 0.9 + Math.random() * 0.55 : isFern ? 1.0 + Math.random() * 0.65 : 0.72 + Math.random() * 0.58,
       z: 150 - (i / (SHRUB_MAX + FERN_MAX + GRASS_MAX)) * SPAN + (Math.random() - 0.5) * 10,
       yaw: Math.random() * Math.PI * 2,
       windPhase: Math.random() * 12,
@@ -437,8 +430,8 @@ export function createTreeAsset(scene, barkPBR) {
     let o1Idx = 0;
     let o2Idx = 0;
     let bIdx = 0;
-    const lod2SplitZ = ratio < 0.5 ? -170 : ratio < 0.85 ? -260 : -340;
-    const lod0SplitZ = ratio < 0.5 ? -80 : LOD_SPLIT_Z;
+    const lod2SplitZ = ratio < 0.5 ? -210 : ratio < 0.85 ? LOD1_SPLIT_Z : -360;
+    const lod0SplitZ = ratio < 0.5 ? -90 : LOD0_SPLIT_Z;
 
     for (let i = 0; i < TREE_MAX; i++) {
       const t = trees[i];
@@ -461,18 +454,15 @@ export function createTreeAsset(scene, barkPBR) {
 
       const s = roadDistance - t.z;
       const b = getHighwayBiomeAtDistanceInto(_biome, s);
-      // Skip close trees inside viaduct drop-off directly or submerged inside river water!
-      const lxRel = t.sideSign * (19.4 + t.distFromRoad);
-      if (b.viaductWeight > 0.42 && t.distFromRoad < 32) continue;
-      if (b.riverPresence > 0.15 && Math.sign(b.riverCenterOffset) === t.sideSign) {
-        if (Math.abs(lxRel - b.riverCenterOffset) < b.riverHalfWidth * 1.15 + 11.5) continue;
-      }
+      // Authoritative clearance contract: never touch asphalt, shoulder, guardrail, or river bank!
+      if (!isTreePlacementValid(t.distFromRoad, s, t.sideSign, t.scale * 0.4)) continue;
       // Canyon sparse zones keep hardy pines out of bare cliff faces
       if (b.canyonWeight > 0.55 && t.densitySeed > 0.36) continue;
 
+      const lxRel = t.sideSign * (19.55 + t.distFromRoad);
       const f = getRoadFrameInto(_frame, roadDistance, t.z);
       const terrainH = ridgedTerrainHeight(t.distFromRoad, s, t.sideSign);
-      const wy = f.y + terrainH - 0.15;
+      const wy = f.y + terrainH - (t.distFromRoad > 20 ? 2.15 : 0.72);
       const sway = Math.sin(windTime * 1.4 + t.windPhase) * 0.015;
 
       dummy.position.set(f.x + lxRel, wy, t.z);
@@ -555,7 +545,7 @@ export function createTreeAsset(scene, barkPBR) {
       lodInst.birch.leaves.instanceMatrix.needsUpdate = true;
     }
 
-    const activeGrass = Math.max(20, Math.floor(GRASS_MAX * ratio));
+    const activeGrass = Math.max(8, Math.floor(GRASS_MAX * ratio));
     let shIdx = 0;
     let fnIdx = 0;
     let grIdx = 0;
@@ -570,11 +560,8 @@ export function createTreeAsset(scene, barkPBR) {
 
       const s = roadDistance - sh.z;
       const b = getHighwayBiomeAtDistanceInto(_biome, s);
-      if (b.viaductWeight > 0.35 && sh.distFromRoad < 24) continue;
-      const lxRel = sh.sideSign * (19.4 + sh.distFromRoad);
-      if (b.riverPresence > 0.25 && Math.sign(b.riverCenterOffset) === sh.sideSign) {
-        if (Math.abs(lxRel - b.riverCenterOffset) < b.riverHalfWidth + 1.5) continue;
-      }
+      if (!isTreePlacementValid(sh.distFromRoad, s, sh.sideSign, sh.scale * 1.25)) continue;
+      const lxRel = sh.sideSign * (19.55 + sh.distFromRoad);
 
       const f = getRoadFrameInto(_frame, roadDistance, sh.z);
       const terrainH = ridgedTerrainHeight(sh.distFromRoad, s, sh.sideSign);

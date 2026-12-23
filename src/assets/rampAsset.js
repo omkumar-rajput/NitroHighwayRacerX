@@ -513,7 +513,7 @@ export function createRampAsset(scene) {
   // Swap road pickups/drums/barriers with real Poly Haven CC0 3D scans when local 4K pack is mounted!
   if (hdBase) {
     const loadNormalized = (file, targetH, cb) => {
-      rampLoader.load(`${hdBase}/models/${file}`, (gltf) => {
+      rampLoader.load(`${hdBase}/lods/${file}`, (gltf) => {
         const root = gltf.scene;
         const box = new THREE.Box3().setFromObject(root);
         const sz = new THREE.Vector3(); box.getSize(sz);
@@ -525,7 +525,7 @@ export function createRampAsset(scene) {
       });
     };
 
-    loadNormalized('propane_tank.glb', 2.05, (proto) => {
+    loadNormalized('propane_tank_lod0.glb', 2.05, (proto) => {
       proto.traverse((o) => {
         if (o.isMesh && o.material) {
           o.material = o.material.clone();
@@ -547,7 +547,7 @@ export function createRampAsset(scene) {
       }
     });
 
-    loadNormalized('Barrel_01.glb', 1.38, (proto) => {
+    loadNormalized('Barrel_01_lod0.glb', 1.38, (proto) => {
       const offsets = [[-0.78, 0, 0.3], [0.78, 0, 0.3], [0, 0, -0.75], [0, 1.36, 0.05]];
       for (const bg of barrelClusterSlots) {
         bg.clear();
@@ -559,7 +559,7 @@ export function createRampAsset(scene) {
       }
     });
 
-    loadNormalized('concrete_road_barrier.glb', 1.12, (proto) => {
+    loadNormalized('concrete_road_barrier_lod0.glb', 1.12, (proto) => {
       for (const sg of smashBarrierSlots) {
         sg.clear();
         for (const ox of [-1.2, 1.2]) {

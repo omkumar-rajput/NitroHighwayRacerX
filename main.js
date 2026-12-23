@@ -494,6 +494,7 @@ function setOutdoorWorldVisible(vis) {
     }
   } else if (hiddenByLobby.size > 0) {
     for (const obj of hiddenByLobby) {
+      if (obj.userData?.neverShow) continue;
       obj.visible = true;
     }
     hiddenByLobby.clear();
@@ -2703,6 +2704,7 @@ function animate() {
   requestAnimationFrame(animate);
   if (isTabHidden) return;
   if (gamePhase === 'paused') return;
+  if (gamePhase === 'lobby' && !isWindowFocused) return;
 
   const now = performance.now();
   const elapsedMs = now - lastTime;

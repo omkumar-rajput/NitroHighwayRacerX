@@ -319,7 +319,7 @@ export function createRoadsidePropsAsset(scene) {
   // Mount real Poly Haven CC0 props on the service plaza when local 4K pack is present!
   if (hdBase) {
     const placeStationProp = (file, pos, rotY, targetH, onLoaded) => {
-      propLoader.load(`${hdBase}/models/${file}`, (gltf) => {
+      propLoader.load(`${hdBase}/lods/${file}`, (gltf) => {
         const obj = gltf.scene;
         const box = new THREE.Box3().setFromObject(obj);
         const sz = new THREE.Vector3(); box.getSize(sz);
@@ -332,13 +332,13 @@ export function createRoadsidePropsAsset(scene) {
         if (onLoaded) onLoaded(obj);
       });
     };
-    placeStationProp('rollershutter_door.glb', [2.12, 0.18, 4.2], -Math.PI / 2, 3.2);
-    placeStationProp('exterior_aircon_unit.glb', [2.1, 2.75, 1.2], -Math.PI / 2, 0.82);
-    placeStationProp('old_tyre.glb', [2.8, 0.18, 8.2], 0.4, 0.72);
-    placeStationProp('old_tyre.glb', [2.8, 0.56, 8.2], 1.1, 0.72);
-    placeStationProp('metal_trash_can.glb', [1.4, 0.18, -1.5], 0.2, 0.95);
-    placeStationProp('fire_hydrant.glb', [-9.8, 0.18, -10.5], 0, 0.85);
-    placeStationProp('modular_chainlink_fence.glb', [10.5, 0.18, 12.0], Math.PI / 2, 2.3);
+    placeStationProp('rollershutter_door_lod0.glb', [2.12, 0.18, 4.2], -Math.PI / 2, 3.2);
+    placeStationProp('exterior_aircon_unit_lod0.glb', [2.1, 2.75, 1.2], -Math.PI / 2, 0.82);
+    placeStationProp('old_tyre_lod0.glb', [2.8, 0.18, 8.2], 0.4, 0.72);
+    placeStationProp('old_tyre_lod0.glb', [2.8, 0.56, 8.2], 1.1, 0.72);
+    placeStationProp('metal_trash_can_lod0.glb', [1.4, 0.18, -1.5], 0.2, 0.95);
+    placeStationProp('fire_hydrant_lod0.glb', [-9.8, 0.18, -10.5], 0, 0.85);
+    placeStationProp('modular_chainlink_fence_lod0.glb', [10.5, 0.18, 12.0], Math.PI / 2, 2.3);
   }
 
   restArea.userData = { z: -480, offsetX: 33.5 };

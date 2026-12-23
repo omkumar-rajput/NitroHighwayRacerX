@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { getRoadFrameInto, createRoadFrame } from '../core/roadSpline.js';
+import { getRoadFrameInto, getHighwayBiomeAtDistanceInto, createRoadFrame, createBiomeResult } from '../core/roadSpline.js';
+import { ridgedTerrainHeight } from '../core/terrainMath.js';
 
 function normColoredGeo(geo, hex, x = 0, y = 0, z = 0, sx = 1, sy = 1, sz = 1, ry = 0) {
   const g = geo.index ? geo.toNonIndexed() : geo.clone();
@@ -44,6 +45,7 @@ function normPlainGeo(geo, tx = 0, ty = 0, tz = 0, rx = 0, ry = 0, rz = 0) {
 export function createScenicSkyAsset(scene) {
   // Per-frame scratch result for the road helper (zero-alloc hot loop).
   const _frame = createRoadFrame();
+  const _biome = createBiomeResult();
   // ======================
   // HOT AIR BALLOONS
   // ======================
@@ -226,7 +228,16 @@ export function createScenicSkyAsset(scene) {
         t.z -= TOTAL_TURBINE_SPAN;
       }
       const f = getRoadFrameInto(_frame, roadDistance, t.z);
-      _dummy.position.set(f.x + t.offsetX, f.y, t.z);
+      const s = roadDistance - t.z;
+      const sideSign = Math.sign(t.offsetX) || 1;
+      const bio = getHighwayBiomeAtDistanceInto(_biome, s);
+      let tDist = Math.max(38, Math.abs(t.offsetX) - 19.4);
+      if (bio.riverPresence > 0.12 && Math.sign(bio.riverCenterOffset) === sideSign) {
+        const riverOuter = Math.abs(bio.riverCenterOffset) + bio.riverHalfWidth - 19.4 + 22;
+        if (tDist < riverOuter) tDist = riverOuter;
+      }
+      const th = ridgedTerrainHeight(tDist, s, sideSign);
+      _dummy.position.set(f.x + sideSign * (19.4 + tDist), f.y + th - 2.8, t.z);
       _dummy.rotation.set(0, t.yaw, 0);
       _dummy.scale.set(1, 1, 1);
       _dummy.updateMatrix();

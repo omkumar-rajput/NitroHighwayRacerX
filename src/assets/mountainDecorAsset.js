@@ -7,8 +7,9 @@ import {
   createRoadFrame,
   createBiomeResult,
 } from '../core/roadSpline.js';
-import { ridgedTerrainHeight } from './terrainAsset.js';
+import { ridgedTerrainHeight } from '../core/terrainMath.js';
 import { getHd4kBaseUrl } from '../core/assetLoader.js';
+import { isStructurePlacementValid } from '../core/worldPlacement.js';
 
 const dracoLoader = new DRACOLoader();
 dracoLoader.setDecoderPath('./assets/draco/');
@@ -286,7 +287,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
   scene.add(rockInst);
 
   if (hdBaseM) {
-    envLoader.load(`${hdBaseM}/models/rock_07.glb`, (gltf) => {
+    envLoader.load(`${hdBaseM}/lods/rock_07_lod0.glb`, (gltf) => {
       let g = null;
       let m = null;
       gltf.scene.traverse((o) => {
@@ -384,9 +385,9 @@ export function createMountainDecorAsset(scene, glowTexture) {
         float foam = smoothstep(0.32, 0.85, stream);
         float bottomSpray = smoothstep(0.24, 0.0, vUv.y);
         float topFade = smoothstep(1.0, 0.86, vUv.y);
-        vec3 waterCol = mix(vec3(0.55, 0.72, 0.84), vec3(0.94, 0.98, 1.0), clamp(foam + bottomSpray * 0.6, 0.0, 1.0));
-        waterCol *= mix(1.0, 0.85, uSnowTint);
-        float alpha = edgeFade * topFade * clamp(0.32 + foam * 0.5 + bottomSpray * 0.35, 0.0, 0.85);
+        vec3 waterCol = mix(vec3(0.28, 0.44, 0.52), vec3(0.76, 0.85, 0.90), clamp(foam * 0.72 + bottomSpray * 0.5, 0.0, 0.82));
+        waterCol *= mix(1.0, 0.82, uSnowTint);
+        float alpha = edgeFade * topFade * clamp(0.18 + foam * 0.34 + bottomSpray * 0.22, 0.0, 0.52);
         gl_FragColor = vec4(waterCol, alpha);
         #include <fog_fragment>
       }
@@ -396,20 +397,20 @@ export function createMountainDecorAsset(scene, glowTexture) {
   for (let i = 0; i < FALL_COUNT; i++) {
     const sideSign = i % 2 === 0 ? 1 : -1;
     const wfGroup = new THREE.Group();
-    const fall = new THREE.Mesh(new THREE.PlaneGeometry(8.5, 68), fallMat);
+    const fall = new THREE.Mesh(new THREE.PlaneGeometry(5.5, 42), fallMat);
     wfGroup.add(fall);
     if (glowTexture) {
       const mist = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: glowTexture,
-          color: 0xe0f2fe,
+          color: 0xc8dce8,
           transparent: true,
-          opacity: 0.42,
+          opacity: 0.26,
           depthWrite: false,
         })
       );
-      mist.scale.set(20, 14, 1);
-      mist.position.y = -32;
+      mist.scale.set(14, 10, 1);
+      mist.position.y = -20;
       wfGroup.add(mist);
     }
     wfGroup.userData = {
@@ -442,7 +443,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
       dust = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: glowTexture,
-          color: 0xa89f91,
+          color: 0x7b7164,
           transparent: true,
           opacity: 0,
           depthWrite: false,
@@ -469,7 +470,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
     });
   }
 
-  envLoader.load('./assets/models/env/boulder_01.glb', (gltf) => {
+  envLoader.load(hdBaseM ? `${hdBaseM}/lods/rock_09_lod0.glb` : './assets/models/env/boulder_01.glb', (gltf) => {
     let bGeo = null;
     let bMat = null;
     gltf.scene.traverse((o) => {
@@ -531,7 +532,7 @@ export function createMountainDecorAsset(scene, glowTexture) {
     boulderMat.color.setHex(isSnow ? 0x94a3b8 : 0x6b645c);
     rockMat.color.setHex(isSnow ? 0x94a3b8 : 0x5c5852);
 
-    // 1. Pitched-roof Chalets & Glowing Windows (strictly on gentle slopes with deeply seated foundations!)
+    // 1. Multi-part Alpine Timber Chalets (authoritative worldPlacement clearance + 5.5m sunken retaining foundation!)
     let vIdx = 0;
     for (let i = 0; i < VILLAGE_COUNT; i++) {
       const v = villages[i];
@@ -539,22 +540,10 @@ export function createMountainDecorAsset(scene, glowTexture) {
       if (v.z > 280) v.z -= VILLAGE_SPAN;
 
       const s = roadDistance - v.z;
-      const bio = getHighwayBiomeAtDistanceInto(_biome, s);
-      const lx = v.sideSign * (19.4 + v.distFromRoad);
-      if (bio.canyonWeight > 0.45) continue;
-      if (bio.riverPresence > 0.25 && Math.sign(bio.riverCenterOffset) === v.sideSign) {
-        if (Math.abs(lx - bio.riverCenterOffset) < bio.riverHalfWidth + 10.5) continue;
-      }
-
-      const terrainH = ridgedTerrainHeight(v.distFromRoad, s, v.sideSign);
-      if (terrainH < -2.0) continue;
-      const hL = ridgedTerrainHeight(Math.max(4, v.distFromRoad - 8), s, v.sideSign);
-      const hR = ridgedTerrainHeight(v.distFromRoad + 8, s, v.sideSign);
-      const hF = ridgedTerrainHeight(v.distFromRoad, s + 16, v.sideSign);
-      const hB = ridgedTerrainHeight(v.distFromRoad, s - 16, v.sideSign);
-      // Skip steep hillsides where bilinear mesh triangles dip below analytical height
-      if (Math.max(Math.abs(hR - hL), Math.abs(hF - hB)) > 4.2) continue;
-      const minH = Math.min(terrainH, hL, hR, hF, hB);
+      const check = isStructurePlacementValid(v.distFromRoad, s, v.sideSign, 8, 16, 4.0);
+      if (!check.ok) continue;
+      const lx = v.sideSign * (19.55 + v.distFromRoad);
+      const minH = check.fp.hMin;
       const f = getRoadFrameInto(_frame, roadDistance, v.z);
 
       // Foundation box is 5.2m tall centered at minH - 1.3 * scale -> extends -3.9*scale below turf!
@@ -615,9 +604,15 @@ export function createMountainDecorAsset(scene, glowTexture) {
       if (p.z > 260) p.z -= PYLON_SPAN;
       const s = roadDistance - p.z;
       const f = getRoadFrameInto(_frame, roadDistance, p.z);
-      const th = ridgedTerrainHeight(p.distFromRoad, s, p.sideSign);
-      p.wx = f.x + p.sideSign * (19.4 + p.distFromRoad);
-      p.wy = f.y + th - 1.2;
+      const bio = getHighwayBiomeAtDistanceInto(_biome, s);
+      let pylonDist = p.distFromRoad;
+      if (bio.riverPresence > 0.12 && Math.sign(bio.riverCenterOffset) === p.sideSign) {
+        const riverOuter = Math.abs(bio.riverCenterOffset) + bio.riverHalfWidth - 19.4 + 14;
+        if (pylonDist < riverOuter) pylonDist = Math.max(pylonDist, riverOuter);
+      }
+      const th = ridgedTerrainHeight(pylonDist, s, p.sideSign);
+      p.wx = f.x + p.sideSign * (19.4 + pylonDist);
+      p.wy = f.y + th - 2.4;
       p.yaw = f.yaw;
       dummy.position.set(p.wx, p.wy, p.z);
       dummy.rotation.set(0, f.yaw, 0);
@@ -725,7 +720,8 @@ export function createMountainDecorAsset(scene, glowTexture) {
       const z = wf.userData.z;
       const s = roadDistance - z;
       const bio = getHighwayBiomeAtDistanceInto(_biome, s);
-      if (bio.valleyWeight > 0.65) {
+      // Only show cliff waterfalls recessed along genuine steep canyon faces (never bright white streaks over grass!)
+      if (bio.canyonWeight < 0.35 || bio.valleyWeight > 0.5) {
         wf.visible = false;
         continue;
       }
