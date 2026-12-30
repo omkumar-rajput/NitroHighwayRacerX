@@ -102,3 +102,61 @@ test('checkTrafficCollision: longitudinal window uses halfZ', () => {
   traffic.userData.z = -4.86;
   assert.equal(checkTrafficCollision(0, 0, traffic), false);
 });
+
+test('checkTrafficCollision: catches a car skipped in one low-FPS frame', () => {
+  const car = stubCar('car');
+  car.userData.halfZ = 2.38;
+  car.userData.z = 6.6; // moved from -6.6 to 6.6, past the 10.5-deep hit zone
+  assert.equal(checkTrafficCollision(0, 0, car), false);
+  assert.equal(checkTrafficCollision(0, 0, car, { trafficZ: -6.6 }), true);
+});
+
+test('checkTrafficCollision: sweep adds no false hits', () => {
+  const car = stubCar('car');
+  car.userData.halfZ = 2.38;
+  car.userData.z = -8;
+  assert.equal(checkTrafficCollision(0, 0, car, { trafficZ: -12 }), false);
+  car.userData.laneX = 6;
+  car.userData.z = 7;
+  assert.equal(checkTrafficCollision(0, 0, car, { trafficZ: -7 }), false); // other lane
+  car.userData.laneX = 0;
+  assert.equal(checkTrafficCollision(0, 3, car, { trafficZ: -7 }), false); // airborne
+  car.userData.z = -2;
+  assert.equal(checkTrafficCollision(0, 0, car, { trafficZ: -5 }), true);
+  assert.equal(checkTrafficCollision(0, 0, car), true);
+});
+
+  test('checkTrafficCollision: swerving through a passing car is a hit', () => {
+    const car = stubCar('car');
+    car.userData.halfZ = 2.38;
+    car.userData.z = 7;
+    const out = {};
+    assert.equal(checkTrafficCollision(6, 0, car, { playerLaneX: -6, trafficZ: -7 }, out), true);
+    assert.ok(Math.abs(out.timeOfImpact - 0.29) < 1e-9); // (6 - 2.52) / 12
+});
+
+  test('checkTrafficCollision: clearing the corner is a miss', () => {
+    // x and z each overlap at some point, but never at the same time
+    const car = stubCar('car');
+    car.userData.halfZ = 2.38;
+    car.userData.z = 8;
+    assert.equal(checkTrafficCollision(-2, 0, car, { playerLaneX: -8, trafficZ: -8 }), false);
+});
+
+test('checkTrafficCollision: traffic changing lanes into the player', () => {
+    const car = stubCar('car');
+    car.userData.halfZ = 2.38;
+    car.userData.z = 1;
+    assert.equal(checkTrafficCollision(0, 0, car, { playerLaneX: 6, trafficZ: 1 }), true);
+});
+
+test('checkTrafficCollision: very long frame', () => {
+    const car = stubCar('car');
+    car.userData.halfZ = 2.38;
+    car.userData.laneX = 1;
+    car.userData.z = 30;
+    assert.equal(checkTrafficCollision(0, 0, car, { trafficZ: -30 }), true);
+    car.userData.laneX = 5;
+    assert.equal(checkTrafficCollision(0, 0, car, { trafficZ: -30 }), false);
+});
+
